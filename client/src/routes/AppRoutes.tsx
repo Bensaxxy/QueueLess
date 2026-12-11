@@ -1,57 +1,40 @@
 import { Routes, Route, Link } from "react-router-dom";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Compass } from "lucide-react";
 
 import HomePage from "../pages/HomePage";
 
 import AuthLayout from "../components/layouts/AuthLayout";
 
-import Button from "../components/ui/Button";
+import LoginPage from "../features/auth/pages/LoginPage";
 
-function AuthPlaceholder({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div>
-      <Link
-        to="/"
-        className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-primary-700"
-      >
-        <ArrowLeft size={16} />
-        Back to home
-      </Link>
-
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-
-      <p className="mt-3 leading-relaxed text-muted">{description}</p>
-
-      <div className="mt-8 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm leading-relaxed text-primary-900">
-        Our authentication layout is ready. The complete form will be
-        implemented in the next phase.
-      </div>
-    </div>
-  );
-}
+import RegisterPage from "../features/auth/pages/RegisterPage";
+import WelcomePage from "../features/auth/pages/WelcomePage";
 
 function NotFoundPage() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
-      <span className="text-7xl font-bold text-primary-700">404</span>
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-6 text-center">
+      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-primary-50 text-primary-700">
+        <Compass size={40} strokeWidth={1.5} aria-hidden="true" />
+      </div>
 
-      <h1 className="mt-5 text-2xl font-semibold">Page not found</h1>
+      <span className="text-7xl font-bold tracking-tighter text-primary-700">
+        404
+      </span>
 
-      <p className="mt-3 text-muted">
-        The page you're looking for doesn't exist.
+      <h1 className="mt-5 text-2xl font-semibold tracking-tight">
+        Page not found
+      </h1>
+
+      <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
+        The page you're looking for doesn't exist or may have been moved.
       </p>
 
       <Link
         to="/"
-        className="mt-8 inline-flex h-11 items-center justify-center rounded-xl bg-primary-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-800"
+        className="mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-800"
       >
+        <ArrowLeft size={17} aria-hidden="true" />
         Back to home
       </Link>
     </main>
@@ -61,29 +44,23 @@ function NotFoundPage() {
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* Public routes */}
+
       <Route path="/" element={<HomePage />} />
 
-      <Route element={<AuthLayout />}>
-        <Route
-          path="/login"
-          element={
-            <AuthPlaceholder
-              title="Welcome back."
-              description="Sign in to manage your business and queues."
-            />
-          }
-        />
+      {/* Authentication routes */}
 
-        <Route
-          path="/register"
-          element={
-            <AuthPlaceholder
-              title="Create your account."
-              description="Start managing your queues with QueueLess."
-            />
-          }
-        />
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+
+        <Route path="/register" element={<RegisterPage />} />
       </Route>
+
+      {/* Temporary onboarding preview */}
+
+      <Route path="/welcome" element={<WelcomePage />} />
+
+      {/* Not found */}
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
