@@ -1,6 +1,10 @@
+
 import rateLimit from "express-rate-limit";
 
-import type { Request, Response } from "express";
+import type {
+  Request,
+  Response,
+} from "express";
 
 const createRateLimiter = (
   windowMs: number,
@@ -9,7 +13,7 @@ const createRateLimiter = (
 
   message: string,
 
-  skipSuccessfulRequests = false,
+  skipSuccessfulRequests = false
 ) => {
   return rateLimit({
     windowMs,
@@ -25,7 +29,7 @@ const createRateLimiter = (
     handler: (
       _req: Request,
 
-      res: Response,
+      res: Response
     ) => {
       res.status(429).json({
         success: false,
@@ -44,72 +48,104 @@ const createRateLimiter = (
 // GENERAL AUTHENTICATION
 // ========================================
 
-export const authRateLimiter = createRateLimiter(
-  15 * 60 * 1000,
+export const authRateLimiter =
+  createRateLimiter(
+    15 * 60 * 1000,
 
-  100,
+    100,
 
-  "Too many authentication requests. Please try again later.",
-);
+    "Too many authentication requests. Please try again later."
+  );
 
 // ========================================
 // REGISTRATION
 // ========================================
 
-export const registerRateLimiter = createRateLimiter(
-  60 * 60 * 1000,
+export const registerRateLimiter =
+  createRateLimiter(
+    60 * 60 * 1000,
 
-  10,
+    10,
 
-  "Too many registration attempts. Please try again later.",
-);
+    "Too many registration attempts. Please try again later."
+  );
 
 // ========================================
 // LOGIN
 // ========================================
 
-export const loginRateLimiter = createRateLimiter(
-  15 * 60 * 1000,
+export const loginRateLimiter =
+  createRateLimiter(
+    15 * 60 * 1000,
 
-  10,
+    10,
 
-  "Too many login attempts. Please try again later.",
+    "Too many login attempts. Please try again later.",
 
-  true,
-);
+    true
+  );
 
 // ========================================
 // REFRESH TOKEN
 // ========================================
 
-export const refreshRateLimiter = createRateLimiter(
-  15 * 60 * 1000,
+export const refreshRateLimiter =
+  createRateLimiter(
+    15 * 60 * 1000,
 
-  30,
+    30,
 
-  "Too many token refresh requests. Please try again later.",
-);
+    "Too many token refresh requests. Please try again later."
+  );
 
 // ========================================
 // FORGOT PASSWORD
 // ========================================
 
-export const forgotPasswordRateLimiter = createRateLimiter(
-  15 * 60 * 1000,
+export const forgotPasswordRateLimiter =
+  createRateLimiter(
+    15 * 60 * 1000,
 
-  5,
+    5,
 
-  "Too many password reset requests. Please try again in 15 minutes.",
-);
+    "Too many password reset requests. Please try again in 15 minutes."
+  );
 
 // ========================================
 // RESET PASSWORD
 // ========================================
 
-export const resetPasswordRateLimiter = createRateLimiter(
-  15 * 60 * 1000,
+export const resetPasswordRateLimiter =
+  createRateLimiter(
+    15 * 60 * 1000,
 
-  10,
+    10,
 
-  "Too many password reset attempts. Please try again later.",
-);
+    "Too many password reset attempts. Please try again later."
+  );
+
+// ========================================
+// RESEND VERIFICATION EMAIL
+// ========================================
+
+export const resendVerificationRateLimiter =
+  createRateLimiter(
+    15 * 60 * 1000,
+
+    5,
+
+    "Too many verification email requests. Please try again later."
+  );
+
+// ========================================
+// VERIFY EMAIL
+// ========================================
+
+export const verifyEmailRateLimiter =
+  createRateLimiter(
+    15 * 60 * 1000,
+
+    10,
+
+    "Too many email verification attempts. Please try again later."
+  );

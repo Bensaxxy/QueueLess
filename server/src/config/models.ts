@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 import { env } from "./env";
@@ -16,46 +17,58 @@ import { Session } from "../modules/sessions/session.model";
 
 import { PasswordReset } from "../modules/password-reset/password-reset.model";
 
-export const initializeModels = async (): Promise<void> => {
-  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
-    throw new Error("Database must be connected before initializing models");
-  }
+import { EmailVerification } from "../modules/email-verification/email-verification.model";
 
-  if (env.NODE_ENV === "production") {
-    console.log("Automatic model initialization skipped in production");
-
-    return;
-  }
-
-  const models = [
-    User,
-
-    Business,
-
-    Service,
-
-    Queue,
-
-    Ticket,
-
-    Session,
-
-    PasswordReset,
-  ];
-
-  for (const Model of models) {
-    try {
-      await Model.createCollection();
-
-      await Model.createIndexes();
-
-      console.log(`${Model.modelName} model initialized`);
-    } catch (error) {
-      console.error(`Failed to initialize ${Model.modelName} model:`, error);
-
-      throw error;
+export const initializeModels =
+  async (): Promise<void> => {
+    if (
+      mongoose.connection.readyState !== 1 ||
+      !mongoose.connection.db
+    ) {
+      throw new Error(
+        "Database must be connected before initializing models"
+      );
     }
-  }
 
-  console.log("All database models initialized successfully");
-};
+    if (env.NODE_ENV === "production") {
+      console.log(
+        "Automatic model initialization skipped in production"
+      );
+
+      return;
+    }
+
+    const models = [
+      User,
+      Business,
+      Service,
+      Queue,
+      Ticket,
+      Session,
+      PasswordReset,
+      EmailVerification,
+    ];
+
+    for (const Model of models) {
+      try {
+        await Model.createCollection();
+
+        await Model.createIndexes();
+
+        console.log(
+          `${Model.modelName} model initialized`
+        );
+      } catch (error) {
+        console.error(
+          `Failed to initialize ${Model.modelName} model:`,
+          error
+        );
+
+        throw error;
+      }
+    }
+
+    console.log(
+      "All database models initialized successfully"
+    );
+  };

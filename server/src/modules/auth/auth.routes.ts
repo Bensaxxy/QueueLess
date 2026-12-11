@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 
 import {
@@ -9,11 +10,18 @@ import {
   logoutAll,
 } from "./auth.controller";
 
-import { registerSchema, loginSchema } from "./auth.validation";
+import {
+  registerSchema,
+  loginSchema,
+} from "./auth.validation";
 
-import { validateBody } from "../../middleware/validate.middleware";
+import {
+  validateBody,
+} from "../../middleware/validate.middleware";
 
-import { authenticate } from "../../middleware/auth.middleware";
+import {
+  authenticate,
+} from "../../middleware/auth.middleware";
 
 import {
   authRateLimiter,
@@ -22,9 +30,13 @@ import {
   refreshRateLimiter,
 } from "../../middleware/rate-limit.middleware";
 
-import { asyncHandler } from "../../utils/async-handler";
+import {
+  asyncHandler,
+} from "../../utils/async-handler";
 
 import passwordResetRoutes from "../password-reset/password-reset.routes";
+
+import emailVerificationRoutes from "../email-verification/email-verification.routes";
 
 const router = Router();
 
@@ -43,7 +55,7 @@ router.post(
 
   validateBody(registerSchema),
 
-  asyncHandler(register),
+  asyncHandler(register)
 );
 
 // ========================================
@@ -57,7 +69,7 @@ router.post(
 
   validateBody(loginSchema),
 
-  asyncHandler(login),
+  asyncHandler(login)
 );
 
 // ========================================
@@ -69,7 +81,7 @@ router.post(
 
   refreshRateLimiter,
 
-  asyncHandler(refresh),
+  asyncHandler(refresh)
 );
 
 // ========================================
@@ -79,7 +91,7 @@ router.post(
 router.post(
   "/logout",
 
-  asyncHandler(logout),
+  asyncHandler(logout)
 );
 
 // ========================================
@@ -91,7 +103,7 @@ router.get(
 
   authenticate,
 
-  asyncHandler(me),
+  asyncHandler(me)
 );
 
 // ========================================
@@ -103,7 +115,7 @@ router.post(
 
   authenticate,
 
-  asyncHandler(logoutAll),
+  asyncHandler(logoutAll)
 );
 
 // ========================================
@@ -111,5 +123,11 @@ router.post(
 // ========================================
 
 router.use("/", passwordResetRoutes);
+
+// ========================================
+// EMAIL VERIFICATION
+// ========================================
+
+router.use("/", emailVerificationRoutes);
 
 export default router;

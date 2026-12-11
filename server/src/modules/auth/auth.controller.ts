@@ -4,25 +4,27 @@ import {
   registerUser,
   loginUser,
   refreshUserSession,
-  logoutUser,
   getCurrentUser,
+  logoutUser,
   logoutAllDevices,
 } from "./auth.service";
-
-import { setAuthCookies, clearAuthCookies } from "../../utils/cookie";
-
-import { ApiResponse } from "../../utils/api-response";
-
-import { ApiError } from "../../utils/api-error";
-
-import { AUTH_COOKIES, AUTH_MESSAGES } from "./auth.constants";
 
 import type { RegisterInput, LoginInput } from "./auth.validation";
 
 import type { SessionMetadata } from "./auth.types";
 
+import { AUTH_COOKIES, AUTH_MESSAGES } from "./auth.constants";
+
+import { setAuthCookies, clearAuthCookies } from "../../utils/cookie";
+
+import { ApiError } from "../../utils/api-error";
+
+import { ApiResponse } from "../../utils/api-response";
+
+import { requestEmailVerification } from "../email-verification/email-verification.service";
+
 // ========================================
-// REQUEST UTILITIES
+// SESSION METADATA
 // ========================================
 
 const getSessionMetadata = (req: Request): SessionMetadata => {
@@ -33,11 +35,9 @@ const getSessionMetadata = (req: Request): SessionMetadata => {
   };
 };
 
-const getRefreshToken = (req: Request): string | undefined => {
-  const token = req.cookies?.[AUTH_COOKIES.REFRESH_TOKEN];
-
-  return typeof token === "string" ? token : undefined;
-};
+// ========================================
+// ACCESS TOKEN
+// ========================================
 
 const getAccessToken = (req: Request): string | undefined => {
   const token = req.cookies?.[AUTH_COOKIES.ACCESS_TOKEN];
@@ -46,22 +46,71 @@ const getAccessToken = (req: Request): string | undefined => {
 };
 
 // ========================================
+// REFRESH TOKEN
+// ========================================
+
+const getRefreshToken = (req: Request): string | undefined => {
+  const token = req.cookies?.[AUTH_COOKIES.REFRESH_TOKEN];
+
+  return typeof token === "string" ? token : undefined;
+};
+
+// ========================================
 // REGISTER
 // ========================================
 
-export const register = async (req: Request, res: Response): Promise<void> => {
+export const register = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  res.setHeader(
+    "Cache-Control",
+
+    "no-store",
+  );
+
   const input = req.body as RegisterInput;
 
-  const result = await registerUser(input, getSessionMetadata(req));
+  const result = await registerUser(
+    input,
 
-  setAuthCookies(res, result.tokens, result.refreshMaxAge);
+    getSessionMetadata(req),
+  );
 
-  res.setHeader("Cache-Control", "no-store");
+  let verificationEmailSent = false;
+
+  // Email delivery failure must not
+  // invalidate successful registration.
+
+  try {
+    const verificationResult = await requestEmailVerification(result.user.id);
+
+    verificationEmailSent = !verificationResult.alreadyVerified;
+  } catch {
+    console.error("Automatic verification email could not be sent");
+  }
+
+  setAuthCookies(
+    res,
+
+    result.tokens,
+
+    result.refreshMaxAge,
+  );
 
   res.status(201).json(
-    new ApiResponse(201, "Account created successfully", {
-      user: result.user,
-    }),
+    new ApiResponse(
+      201,
+
+      "Account created successfully",
+
+      {
+        user: result.user,
+
+        verificationEmailSent,
+      },
+    ),
   );
 };
 
@@ -69,44 +118,92 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 // LOGIN
 // ========================================
 
-export const login = async (req: Request, res: Response): Promise<void> => {
+export const login = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  res.setHeader(
+    "Cache-Control",
+
+    "no-store",
+  );
+
   const input = req.body as LoginInput;
 
-  const result = await loginUser(input, getSessionMetadata(req));
+  const result = await loginUser(
+    input,
 
-  setAuthCookies(res, result.tokens, result.refreshMaxAge);
+    getSessionMetadata(req),
+  );
 
-  res.setHeader("Cache-Control", "no-store");
+  setAuthCookies(
+    res,
+
+    result.tokens,
+
+    result.refreshMaxAge,
+  );
 
   res.status(200).json(
-    new ApiResponse(200, "Login successful", {
-      user: result.user,
-    }),
+    new ApiResponse(
+      200,
+
+      "Login successful",
+
+      {
+        user: result.user,
+      },
+    ),
   );
 };
 
 // ========================================
-// REFRESH TOKENS
+// REFRESH
 // ========================================
 
-export const refresh = async (req: Request, res: Response): Promise<void> => {
-  res.setHeader("Cache-Control", "no-store");
+export const refresh = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  res.setHeader(
+    "Cache-Control",
+
+    "no-store",
+  );
 
   try {
     const refreshToken = getRefreshToken(req);
 
     if (!refreshToken) {
-      throw new ApiError(401, AUTH_MESSAGES.REFRESH_TOKEN_REQUIRED);
+      throw new ApiError(
+        401,
+
+        AUTH_MESSAGES.REFRESH_TOKEN_REQUIRED,
+      );
     }
 
     const result = await refreshUserSession(refreshToken);
 
-    setAuthCookies(res, result.tokens, result.refreshMaxAge);
+    setAuthCookies(
+      res,
+
+      result.tokens,
+
+      result.refreshMaxAge,
+    );
 
     res.status(200).json(
-      new ApiResponse(200, "Authentication tokens refreshed successfully", {
-        user: result.user,
-      }),
+      new ApiResponse(
+        200,
+
+        "Authentication tokens refreshed successfully",
+
+        {
+          user: result.user,
+        },
+      ),
     );
   } catch (error) {
     if (
@@ -121,31 +218,57 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
 };
 
 // ========================================
-// GET CURRENT USER
+// CURRENT USER
 // ========================================
 
-export const me = async (req: Request, res: Response): Promise<void> => {
-  res.setHeader("Cache-Control", "no-store");
+export const me = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  res.setHeader(
+    "Cache-Control",
+
+    "no-store",
+  );
 
   if (!req.user) {
-    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
+    throw new ApiError(
+      401,
+
+      AUTH_MESSAGES.UNAUTHORIZED,
+    );
   }
 
   const user = await getCurrentUser(req.user.userId);
 
   res.status(200).json(
-    new ApiResponse(200, "User profile retrieved successfully", {
-      user,
-    }),
+    new ApiResponse(
+      200,
+
+      "User profile retrieved successfully",
+
+      {
+        user,
+      },
+    ),
   );
 };
 
 // ========================================
-// LOGOUT CURRENT DEVICE
+// LOGOUT
 // ========================================
 
-export const logout = async (req: Request, res: Response): Promise<void> => {
-  res.setHeader("Cache-Control", "no-store");
+export const logout = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  res.setHeader(
+    "Cache-Control",
+
+    "no-store",
+  );
 
   await logoutUser({
     accessToken: getAccessToken(req),
@@ -155,27 +278,51 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
 
   clearAuthCookies(res);
 
-  res.status(200).json(new ApiResponse(200, "Logged out successfully", null));
+  res.status(200).json(
+    new ApiResponse(
+      200,
+
+      "Logged out successfully",
+
+      null,
+    ),
+  );
 };
 
 // ========================================
 // LOGOUT ALL DEVICES
 // ========================================
 
-export const logoutAll = async (req: Request, res: Response): Promise<void> => {
-  res.setHeader("Cache-Control", "no-store");
+export const logoutAll = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  res.setHeader(
+    "Cache-Control",
+
+    "no-store",
+  );
 
   if (!req.user) {
-    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
+    throw new ApiError(
+      401,
+
+      AUTH_MESSAGES.UNAUTHORIZED,
+    );
   }
 
   await logoutAllDevices(req.user.userId);
 
   clearAuthCookies(res);
 
-  res
-    .status(200)
-    .json(
-      new ApiResponse(200, "Logged out from all devices successfully", null),
-    );
+  res.status(200).json(
+    new ApiResponse(
+      200,
+
+      "Logged out from all devices successfully",
+
+      null,
+    ),
+  );
 };
