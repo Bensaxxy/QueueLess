@@ -345,33 +345,31 @@ export const verifyUserEmail = async (
     if (verifiedUser) {
       const loginUrl = new URL("/login", env.CLIENT_URL).toString();
 
-      void sendWelcomeEmail(
-        verifiedUser.email,
-
-        {
+      try {
+        const result = await sendWelcomeEmail(verifiedUser.email, {
           firstName: verifiedUser.firstName,
 
           dashboardUrl: loginUrl,
-        },
-      )
-        .then((result) => {
-          console.log("Welcome email sent successfully");
-
-          if (
-            env.NODE_ENV === "development" &&
-            env.EMAIL_MODE === "ethereal" &&
-            result.previewUrl
-          ) {
-            console.log("Welcome email preview:", result.previewUrl);
-          }
-        })
-        .catch((error: unknown) => {
-          console.error(
-            "Welcome email delivery failed:",
-
-            error instanceof Error ? error.name : "Unknown error",
-          );
         });
+
+        console.log("Welcome email sent successfully");
+
+        if (
+          env.NODE_ENV === "development" &&
+          env.EMAIL_MODE === "ethereal" &&
+          result.previewUrl
+        ) {
+          console.log("Welcome email preview:", result.previewUrl);
+        }
+      } catch (error: unknown) {
+        // Verification has already committed. Email failure should be visible
+        // in server logs without making the user verify the same link again.
+        console.error(
+          "Welcome email delivery failed:",
+
+          error instanceof Error ? error.name : "Unknown error",
+        );
+      }
     }
   } finally {
     await databaseSession.endSession();

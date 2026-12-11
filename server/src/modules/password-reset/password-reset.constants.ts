@@ -17,6 +17,9 @@ export const PASSWORD_RESET_MESSAGES = {
   INVALID_TOKEN:
     "This password reset link is invalid or has expired. Please request a new one.",
 
+  PASSWORD_REUSE:
+    "Your new password must be different from your current password.",
+
   SESSION_REVOCATION_REASON:
     "Password reset completed",
 } as const;

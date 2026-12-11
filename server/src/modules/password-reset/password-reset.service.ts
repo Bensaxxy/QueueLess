@@ -12,7 +12,7 @@ import { sendPasswordResetEmail } from "../email/email.service";
 
 import { generateSecureToken, hashSecureToken } from "../../utils/secure-token";
 
-import { hashPassword } from "../../utils/password";
+import { hashPassword, comparePassword } from "../../utils/password";
 
 import { ApiError } from "../../utils/api-error";
 
@@ -248,6 +248,26 @@ export const resetUserPassword = async (
       }
 
       // Update the user's password.
+
+      const existingUser = await User.findOne({
+        _id: resetRecord.userId,
+
+        isActive: true,
+      })
+        .select("+passwordHash")
+        .session(databaseSession);
+
+      if (!existingUser) {
+        throw new ApiError(
+          400,
+
+          PASSWORD_RESET_MESSAGES.INVALID_TOKEN,
+        );
+      }
+
+      if (await comparePassword(input.password, existingUser.passwordHash)) {
+        throw new ApiError(400, PASSWORD_RESET_MESSAGES.PASSWORD_REUSE);
+      }
 
       const user = await User.findOneAndUpdate(
         {
