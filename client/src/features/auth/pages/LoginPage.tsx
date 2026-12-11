@@ -37,10 +37,15 @@ export default function LoginPage() {
 
   const {
     register,
+
     handleSubmit,
+
     setError,
+
     clearErrors,
+
     reset,
+
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -49,15 +54,16 @@ export default function LoginPage() {
 
     defaultValues: {
       email: "",
+
       password: "",
     },
   });
 
   const isLoading = isSubmitting || loginMutation.isPending;
 
-  // ========================================
+  // ======================================
   // LOGIN SUBMISSION
-  // ========================================
+  // ======================================
 
   const onSubmit = async (values: LoginFormValues) => {
     clearErrors();
@@ -115,28 +121,33 @@ export default function LoginPage() {
       <AuthHeader
         icon={LogIn}
         title="Welcome back."
-        description="Sign in to manage your business and create better waiting experiences."
+        description="
+          Sign in to manage your business
+          and create better waiting
+          experiences.
+        "
       />
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* General server error */}
+        {/* Server error */}
 
-        {errors.root?.serverError?.message && (
+        {errors.root?.serverError && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            className="
+              flex items-start gap-3
+              rounded-xl border
+              border-red-200 bg-red-50
+              p-4 text-sm text-red-700
+            "
           >
-            <CircleAlert
-              size={18}
-              className="mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
+            <CircleAlert size={18} className="mt-0.5 shrink-0" />
 
-            <p className="leading-relaxed">{errors.root.serverError.message}</p>
+            <p>{errors.root.serverError.message}</p>
           </div>
         )}
 
-        {/* Email address */}
+        {/* Email */}
 
         <Input
           {...register("email")}
@@ -148,7 +159,7 @@ export default function LoginPage() {
           spellCheck={false}
           required
           disabled={isLoading}
-          leftIcon={<Mail size={18} aria-hidden="true" />}
+          leftIcon={<Mail size={18} />}
           error={errors.email?.message}
         />
 
@@ -164,13 +175,24 @@ export default function LoginPage() {
           error={errors.password?.message}
         />
 
+        {/* Forgot password */}
+
         <div className="flex justify-end">
-          <span className="text-xs text-muted">
-            Password recovery coming soon
-          </span>
+          <Link
+            to="/forgot-password"
+            className="
+              text-sm font-semibold
+              text-primary-700
+              transition-colors
+              hover:text-primary-800
+              hover:underline
+            "
+          >
+            Forgot password?
+          </Link>
         </div>
 
-        {/* Submit button */}
+        {/* Sign in button */}
 
         <Button
           type="submit"
@@ -180,26 +202,42 @@ export default function LoginPage() {
           loadingText="Signing in..."
         >
           Sign in
-          <ArrowRight size={18} aria-hidden="true" />
+          <ArrowRight size={18} />
         </Button>
       </form>
 
-      <div className="mt-7 text-center text-sm text-muted">
+      {/* Registration link */}
+
+      <p
+        className="
+          mt-7 text-center
+          text-sm text-muted
+        "
+      >
         New to QueueLess?{" "}
         <Link
           to="/register"
-          className="font-semibold text-primary-700 transition-colors hover:text-primary-900 hover:underline"
+          className="
+            font-semibold text-primary-700
+            hover:text-primary-800
+            hover:underline
+          "
         >
           Create an account
         </Link>
-      </div>
+      </p>
 
-      <div className="mt-10 flex items-center justify-center gap-2 border-t border-border pt-6 text-xs text-muted">
-        <ShieldCheck
-          size={16}
-          className="text-primary-700"
-          aria-hidden="true"
-        />
+      {/* Security information */}
+
+      <div
+        className="
+          mt-10 flex items-center
+          justify-center gap-2
+          border-t border-border
+          pt-6 text-xs text-muted
+        "
+      >
+        <ShieldCheck size={16} className="shrink-0" />
         Your account security matters to us.
       </div>
     </motion.div>
