@@ -9,7 +9,11 @@ import AuthLayout from "../components/layouts/AuthLayout";
 import LoginPage from "../features/auth/pages/LoginPage";
 
 import RegisterPage from "../features/auth/pages/RegisterPage";
-import WelcomePage from "../features/auth/pages/WelcomePage";
+
+import ProtectedRoute from "./ProtectedRoute";
+
+import GuestRoute from "./GuestRoute";
+import WelcomePage from "../pages/WelcomePage";
 
 function NotFoundPage() {
   return (
@@ -34,7 +38,7 @@ function NotFoundPage() {
         to="/"
         className="mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-800"
       >
-        <ArrowLeft size={17} aria-hidden="true" />
+        <ArrowLeft size={17} />
         Back to home
       </Link>
     </main>
@@ -48,17 +52,21 @@ export default function AppRoutes() {
 
       <Route path="/" element={<HomePage />} />
 
-      {/* Authentication routes */}
+      {/* Guest-only routes */}
 
-      <Route element={<AuthLayout />}>
-        <Route path="/login" element={<LoginPage />} />
+      <Route element={<GuestRoute />}>
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<LoginPage />} />
 
-        <Route path="/register" element={<RegisterPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
       </Route>
 
-      {/* Temporary onboarding preview */}
+      {/* Protected routes */}
 
-      <Route path="/welcome" element={<WelcomePage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/welcome" element={<WelcomePage />} />
+      </Route>
 
       {/* Not found */}
 

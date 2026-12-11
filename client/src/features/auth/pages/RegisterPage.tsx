@@ -1,10 +1,16 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { ArrowRight, Mail, UserPlus, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  CircleAlert,
+  Mail,
+  UserPlus,
+  ShieldCheck,
+} from "lucide-react";
 
 import { motion } from "motion/react";
 
@@ -16,19 +22,30 @@ import Input from "../../../components/ui/Input";
 
 import PasswordInput from "../../../components/ui/PasswordInput";
 
+import { getApiError } from "../../../lib/api-error";
+
+import { applyFormErrors } from "../../../lib/form-error";
 
 import {
   registerSchema,
   type RegisterFormValues,
 } from "../schemas/auth.schema";
-import PasswordStrength from "../../../components/PasswordStrength";
+import { useRegister } from "../../../hooks/useRegister";
 import AuthHeader from "../../../components/AuthHeader";
+import PasswordStrength from "../../../components/PasswordStrength";
 
 export default function RegisterPage() {
+  const navigate = useNavigate();
+
+  const registerMutation = useRegister();
+
   const {
     register,
     handleSubmit,
     control,
+    setError,
+    clearErrors,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -46,18 +63,68 @@ export default function RegisterPage() {
 
   const password = useWatch({
     control,
+
     name: "password",
   });
 
-  const onSubmit = async (_values: RegisterFormValues) => {
-    // Temporary submission handler.
-    // Actual API integration comes in Phase 2.8.
+  const isLoading = isSubmitting || registerMutation.isPending;
 
-    await new Promise<void>((resolve) => setTimeout(resolve, 700));
+  // ========================================
+  // REGISTRATION SUBMISSION
+  // ========================================
 
-    toast.info("Form validation successful", {
-      description: "Registration API integration is coming in the next phase.",
-    });
+  const onSubmit = async (values: RegisterFormValues) => {
+    clearErrors();
+
+    try {
+      const user = await registerMutation.mutateAsync(values);
+
+      reset();
+
+      toast.success(`Welcome to QueueLess, ${user.firstName}!`, {
+        description: "Your account has been created successfully.",
+      });
+
+      navigate("/welcome", {
+        replace: true,
+      });
+    } catch (error) {
+      const apiError = getApiError(error);
+
+      // Duplicate email registration.
+
+      if (apiError.statusCode === 409) {
+        setError("email", {
+          type: "server",
+
+          message: "An account with this email already exists.",
+        });
+
+        return;
+      }
+
+      // Map backend validation errors.
+
+      const hasFieldErrors = applyFormErrors<RegisterFormValues>(
+        error,
+
+        setError,
+
+        ["firstName", "lastName", "email", "password", "confirmPassword"],
+      );
+
+      // Display general server errors.
+
+      if (!hasFieldErrors) {
+        setError("root.serverError", {
+          type: "server",
+
+          message: apiError.message,
+        });
+      }
+    } finally {
+      registerMutation.reset();
+    }
   };
 
   return (
@@ -82,6 +149,23 @@ export default function RegisterPage() {
       />
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* General server error */}
+
+        {errors.root?.serverError?.message && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            <CircleAlert
+              size={18}
+              className="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+
+            <p className="leading-relaxed">{errors.root.serverError.message}</p>
+          </div>
+        )}
+
         {/* Name fields */}
 
         <div className="grid gap-5 sm:grid-cols-2">
@@ -91,7 +175,7 @@ export default function RegisterPage() {
             placeholder="John"
             autoComplete="given-name"
             required
-            disabled={isSubmitting}
+            disabled={isLoading}
             error={errors.firstName?.message}
           />
 
@@ -101,7 +185,7 @@ export default function RegisterPage() {
             placeholder="Doe"
             autoComplete="family-name"
             required
-            disabled={isSubmitting}
+            disabled={isLoading}
             error={errors.lastName?.message}
           />
         </div>
@@ -117,7 +201,7 @@ export default function RegisterPage() {
           autoCapitalize="none"
           spellCheck={false}
           required
-          disabled={isSubmitting}
+          disabled={isLoading}
           leftIcon={<Mail size={18} aria-hidden="true" />}
           error={errors.email?.message}
         />
@@ -131,7 +215,7 @@ export default function RegisterPage() {
             placeholder="Create a password"
             autoComplete="new-password"
             required
-            disabled={isSubmitting}
+            disabled={isLoading}
             error={errors.password?.message}
           />
 
@@ -146,7 +230,7 @@ export default function RegisterPage() {
           placeholder="Repeat your password"
           autoComplete="new-password"
           required
-          disabled={isSubmitting}
+          disabled={isLoading}
           error={errors.confirmPassword?.message}
         />
 
@@ -156,7 +240,7 @@ export default function RegisterPage() {
           type="submit"
           size="lg"
           fullWidth
-          isLoading={isSubmitting}
+          isLoading={isLoading}
           loadingText="Creating account..."
         >
           Create account

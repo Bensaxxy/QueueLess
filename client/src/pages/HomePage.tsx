@@ -5,7 +5,10 @@ import { ArrowRight, Clock3, Users, BellRing } from "lucide-react";
 import { motion } from "motion/react";
 
 import Logo from "../components/common/Logo";
+
 import Button from "../components/ui/Button";
+
+import { useAuthStore } from "../features/auth/stores/auth.store";
 
 const features = [
   {
@@ -15,7 +18,6 @@ const features = [
 
     description: "Spend less time waiting in physical queues.",
   },
-
   {
     icon: Users,
 
@@ -23,7 +25,6 @@ const features = [
 
     description: "Organize customers with a simple digital queue.",
   },
-
   {
     icon: BellRing,
 
@@ -36,21 +37,36 @@ const features = [
 export default function HomePage() {
   const navigate = useNavigate();
 
+  const isAuthenticated = useAuthStore(
+    (state) => state.status === "authenticated",
+  );
+
   return (
     <div className="min-h-dvh bg-background">
       <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-6">
         <Logo />
 
-        <Button variant="outline" onClick={() => navigate("/login")}>
-          Sign in
+        <Button
+          variant="outline"
+          onClick={() => navigate(isAuthenticated ? "/welcome" : "/login")}
+        >
+          {isAuthenticated ? "Dashboard" : "Sign in"}
         </Button>
       </header>
 
       <main className="mx-auto max-w-6xl px-6 pb-20 pt-20 sm:pt-28">
         <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          initial={{
+            opacity: 0,
+            y: 20,
+          }}
+          animate={{
+            opacity: 1,
+            y: 0,
+          }}
+          transition={{
+            duration: 0.5,
+          }}
           className="mx-auto max-w-3xl text-center"
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-800">
@@ -69,18 +85,26 @@ export default function HomePage() {
           </p>
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" onClick={() => navigate("/register")}>
-              Get started
+            <Button
+              size="lg"
+              onClick={() =>
+                navigate(isAuthenticated ? "/welcome" : "/register")
+              }
+            >
+              {isAuthenticated ? "Go to dashboard" : "Get started"}
+
               <ArrowRight size={18} />
             </Button>
 
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => navigate("/login")}
-            >
-              Sign in
-            </Button>
+            {!isAuthenticated && (
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => navigate("/login")}
+              >
+                Sign in
+              </Button>
+            )}
           </div>
         </motion.section>
 
@@ -88,8 +112,14 @@ export default function HomePage() {
           {features.map((feature, index) => (
             <motion.article
               key={feature.title}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{
+                opacity: 0,
+                y: 15,
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+              }}
               transition={{
                 duration: 0.4,
                 delay: index * 0.1,

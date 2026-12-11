@@ -1,10 +1,16 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { ArrowRight, LogIn, Mail, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  CircleAlert,
+  LogIn,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 
 import { motion } from "motion/react";
 
@@ -16,13 +22,25 @@ import Input from "../../../components/ui/Input";
 
 import PasswordInput from "../../../components/ui/PasswordInput";
 
+import { getApiError } from "../../../lib/api-error";
+
+import { applyFormErrors } from "../../../lib/form-error";
+
 import { loginSchema, type LoginFormValues } from "../schemas/auth.schema";
+import { useLogin } from "../../../hooks/useLogin";
 import AuthHeader from "../../../components/AuthHeader";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+
+  const loginMutation = useLogin();
+
   const {
     register,
     handleSubmit,
+    setError,
+    clearErrors,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -35,15 +53,48 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = async (_values: LoginFormValues) => {
-    // Temporary submission handler.
-    // Actual API integration comes in Phase 2.8.
+  const isLoading = isSubmitting || loginMutation.isPending;
 
-    await new Promise<void>((resolve) => setTimeout(resolve, 700));
+  // ========================================
+  // LOGIN SUBMISSION
+  // ========================================
 
-    toast.info("Form validation successful", {
-      description: "Login API integration is coming in the next phase.",
-    });
+  const onSubmit = async (values: LoginFormValues) => {
+    clearErrors();
+
+    try {
+      const user = await loginMutation.mutateAsync(values);
+
+      reset();
+
+      toast.success(`Welcome back, ${user.firstName}!`, {
+        description: "You have successfully signed in.",
+      });
+
+      navigate("/welcome", {
+        replace: true,
+      });
+    } catch (error) {
+      const apiError = getApiError(error);
+
+      const hasFieldErrors = applyFormErrors<LoginFormValues>(
+        error,
+
+        setError,
+
+        ["email", "password"],
+      );
+
+      if (!hasFieldErrors) {
+        setError("root.serverError", {
+          type: "server",
+
+          message: apiError.message,
+        });
+      }
+    } finally {
+      loginMutation.reset();
+    }
   };
 
   return (
@@ -68,6 +119,25 @@ export default function LoginPage() {
       />
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* General server error */}
+
+        {errors.root?.serverError?.message && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
+            <CircleAlert
+              size={18}
+              className="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+
+            <p className="leading-relaxed">{errors.root.serverError.message}</p>
+          </div>
+        )}
+
+        {/* Email address */}
+
         <Input
           {...register("email")}
           label="Email address"
@@ -77,10 +147,12 @@ export default function LoginPage() {
           autoCapitalize="none"
           spellCheck={false}
           required
-          disabled={isSubmitting}
+          disabled={isLoading}
           leftIcon={<Mail size={18} aria-hidden="true" />}
           error={errors.email?.message}
         />
+
+        {/* Password */}
 
         <PasswordInput
           {...register("password")}
@@ -88,7 +160,7 @@ export default function LoginPage() {
           placeholder="Enter your password"
           autoComplete="current-password"
           required
-          disabled={isSubmitting}
+          disabled={isLoading}
           error={errors.password?.message}
         />
 
@@ -98,11 +170,13 @@ export default function LoginPage() {
           </span>
         </div>
 
+        {/* Submit button */}
+
         <Button
           type="submit"
           size="lg"
           fullWidth
-          isLoading={isSubmitting}
+          isLoading={isLoading}
           loadingText="Signing in..."
         >
           Sign in
