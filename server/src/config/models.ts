@@ -7,6 +7,7 @@ import { Business } from "../modules/businesses/business.model";
 import { Service } from "../modules/services/service.model";
 import { Queue } from "../modules/queues/queue.model";
 import { Ticket } from "../modules/tickets/ticket.model";
+import { Session } from "../modules/sessions/session.model";
 
 export const initializeModels = async (): Promise<void> => {
   if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
@@ -21,7 +22,7 @@ export const initializeModels = async (): Promise<void> => {
     return;
   }
 
-  const models = [User, Business, Service, Queue, Ticket];
+  const models = [User, Business, Service, Queue, Ticket, Session];
 
   console.log("Initializing MongoDB models...");
 
