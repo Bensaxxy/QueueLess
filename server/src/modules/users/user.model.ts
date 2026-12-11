@@ -4,15 +4,27 @@ import { UserRole } from "../../types/enums";
 
 export interface IUser {
   firstName: string;
+
   lastName: string;
+
   email: string;
+
   passwordHash: string;
+
   role: UserRole;
+
   avatarUrl?: string;
+
   isActive: boolean;
+
   isEmailVerified: boolean;
+
+  authVersion: number;
+
   lastLoginAt?: Date;
+
   createdAt: Date;
+
   updatedAt: Date;
 }
 
@@ -20,71 +32,108 @@ const userSchema = new Schema<IUser>(
   {
     firstName: {
       type: String,
+
       required: true,
+
       trim: true,
+
       maxlength: 50,
     },
 
     lastName: {
       type: String,
+
       required: true,
+
       trim: true,
+
       maxlength: 50,
     },
 
     email: {
       type: String,
+
       required: true,
+
       unique: true,
+
       lowercase: true,
+
       trim: true,
+
       maxlength: 254,
     },
 
     passwordHash: {
       type: String,
+
       required: true,
+
       select: false,
     },
 
     role: {
       type: String,
+
       enum: Object.values(UserRole),
+
       default: UserRole.BUSINESS_OWNER,
     },
 
     avatarUrl: {
       type: String,
+
       default: undefined,
     },
 
     isActive: {
       type: Boolean,
+
       default: true,
     },
 
     isEmailVerified: {
       type: Boolean,
+
       default: false,
+    },
+
+    authVersion: {
+      type: Number,
+
+      default: 0,
+
+      min: 0,
+
+      validate: Number.isSafeInteger,
     },
 
     lastLoginAt: {
       type: Date,
+
       default: undefined,
     },
   },
+
   {
     timestamps: true,
+
     versionKey: false,
 
     toJSON: {
-      transform: (_doc, ret) => {
-        Reflect.deleteProperty(ret, "passwordHash");
+      transform: (_document, returnedObject) => {
+        Reflect.deleteProperty(returnedObject, "passwordHash");
 
-        return ret;
+        Reflect.deleteProperty(returnedObject, "authVersion");
+
+        return returnedObject;
       },
     },
   },
 );
 
-export const User = model<IUser>("User", userSchema);
+export const User = model<IUser>(
+  "User",
+
+  userSchema,
+);

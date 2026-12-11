@@ -29,6 +29,9 @@ import type { RegisterInput, LoginInput } from "./auth.validation";
 import type { SessionMetadata } from "./auth.types";
 
 import type { UserRole } from "../../types/enums";
+import { User } from "../users/user.model";
+import mongoose from "mongoose";
+import { Session } from "../sessions/session.model";
 
 interface PublicUserInput {
   _id: {
@@ -147,51 +150,156 @@ export const registerUser = async (
 // LOGIN
 // ========================================
 
+
 export const loginUser = async (
   input: LoginInput,
-  metadata?: SessionMetadata,
+
+  metadata?: SessionMetadata
 ) => {
-  const user = await findUserByEmailWithPassword(input.email);
+  const user =
+    await findUserByEmailWithPassword(
+      input.email
+    );
 
   if (!user) {
-    await comparePassword(input.password, await getDummyPasswordHash());
+    const dummyHash =
+      await getDummyPasswordHash();
 
-    throw new ApiError(401, AUTH_MESSAGES.INVALID_CREDENTIALS);
+    await comparePassword(
+      input.password,
+
+      dummyHash
+    );
+
+    throw new ApiError(
+      401,
+
+      AUTH_MESSAGES.INVALID_CREDENTIALS
+    );
   }
 
-  const isPasswordValid = await comparePassword(
-    input.password,
-    user.passwordHash,
-  );
+  const isPasswordValid =
+    await comparePassword(
+      input.password,
+
+      user.passwordHash
+    );
 
   if (!isPasswordValid) {
-    throw new ApiError(401, AUTH_MESSAGES.INVALID_CREDENTIALS);
+    throw new ApiError(
+      401,
+
+      AUTH_MESSAGES.INVALID_CREDENTIALS
+    );
   }
 
   if (!user.isActive) {
-    throw new ApiError(403, AUTH_MESSAGES.ACCOUNT_DISABLED);
+    throw new ApiError(
+      403,
+
+      AUTH_MESSAGES.ACCOUNT_DISABLED
+    );
   }
 
-  await updateLastLogin(user._id);
+  const expectedAuthVersion =
+    user.authVersion ?? 0;
 
-  const session = await createSession({
-    userId: user._id.toString(),
+  const databaseSession =
+    await mongoose.startSession();
 
-    role: user.role,
+  try {
+    const result =
+      await databaseSession.withTransaction(
+        async () => {
+          // Ensure the password has not changed
+          // since it was originally validated.
 
-    metadata,
-  });
+          const versionFilter =
+            expectedAuthVersion === 0
+              ? {
+                  $or: [
+                    {
+                      authVersion: 0,
+                    },
+                    {
+                      authVersion: {
+                        $exists: false,
+                      },
+                    },
+                  ],
+                }
+              : {
+                  authVersion:
+                    expectedAuthVersion,
+                };
 
-  return {
-    user: toPublicUser(user),
+          const currentUser =
+            await User.findOneAndUpdate(
+              {
+                _id: user._id,
 
-    sessionId: session.sessionId,
+                isActive: true,
 
-    tokens: session.tokens,
+                passwordHash:
+                  user.passwordHash,
 
-    refreshMaxAge: session.refreshMaxAge,
-  };
+                ...versionFilter,
+              },
+
+              {
+                $set: {
+                  lastLoginAt: new Date(),
+                },
+              },
+
+              {
+                session: databaseSession,
+
+                returnDocument: "after",
+              }
+            );
+
+          if (!currentUser) {
+            throw new ApiError(
+              401,
+
+              AUTH_MESSAGES.INVALID_CREDENTIALS
+            );
+          }
+
+          const session =
+            await createSession(
+              {
+                userId:
+                  currentUser._id.toString(),
+
+                role: currentUser.role,
+
+                metadata,
+              },
+
+              databaseSession
+            );
+
+          return {
+            user: toPublicUser(currentUser),
+
+            sessionId: session.sessionId,
+
+            tokens: session.tokens,
+
+            refreshMaxAge:
+              session.refreshMaxAge,
+          };
+        }
+      );
+
+    return result;
+  } finally {
+    await databaseSession.endSession();
+  }
 };
+
 
 // ========================================
 // REFRESH AUTHENTICATION TOKENS

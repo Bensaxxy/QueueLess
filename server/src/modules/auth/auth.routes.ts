@@ -13,23 +13,27 @@ import { registerSchema, loginSchema } from "./auth.validation";
 
 import { validateBody } from "../../middleware/validate.middleware";
 
+import { authenticate } from "../../middleware/auth.middleware";
+
 import {
+  authRateLimiter,
   registerRateLimiter,
   loginRateLimiter,
   refreshRateLimiter,
-  authRateLimiter,
 } from "../../middleware/rate-limit.middleware";
-
-import { authenticate } from "../../middleware/auth.middleware";
 
 import { asyncHandler } from "../../utils/async-handler";
 
+import passwordResetRoutes from "../password-reset/password-reset.routes";
+
 const router = Router();
+
+// General authentication rate limiter.
 
 router.use(authRateLimiter);
 
 // ========================================
-// PUBLIC AUTHENTICATION ROUTES
+// REGISTRATION
 // ========================================
 
 router.post(
@@ -42,6 +46,10 @@ router.post(
   asyncHandler(register),
 );
 
+// ========================================
+// LOGIN
+// ========================================
+
 router.post(
   "/login",
 
@@ -52,6 +60,10 @@ router.post(
   asyncHandler(login),
 );
 
+// ========================================
+// REFRESH TOKENS
+// ========================================
+
 router.post(
   "/refresh",
 
@@ -60,6 +72,10 @@ router.post(
   asyncHandler(refresh),
 );
 
+// ========================================
+// LOGOUT
+// ========================================
+
 router.post(
   "/logout",
 
@@ -67,7 +83,7 @@ router.post(
 );
 
 // ========================================
-// PROTECTED AUTHENTICATION ROUTES
+// CURRENT USER
 // ========================================
 
 router.get(
@@ -78,6 +94,10 @@ router.get(
   asyncHandler(me),
 );
 
+// ========================================
+// LOGOUT ALL DEVICES
+// ========================================
+
 router.post(
   "/logout-all",
 
@@ -85,5 +105,11 @@ router.post(
 
   asyncHandler(logoutAll),
 );
+
+// ========================================
+// PASSWORD RECOVERY
+// ========================================
+
+router.use("/", passwordResetRoutes);
 
 export default router;

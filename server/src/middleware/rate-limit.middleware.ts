@@ -1,91 +1,115 @@
-import { rateLimit } from "express-rate-limit";
+import rateLimit from "express-rate-limit";
 
-export const registerRateLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
+import type { Request, Response } from "express";
 
-  limit: 10,
+const createRateLimiter = (
+  windowMs: number,
 
-  standardHeaders: "draft-7",
+  limit: number,
 
-  legacyHeaders: false,
+  message: string,
 
-  handler: (_req, res) => {
-    res.status(429).json({
-      success: false,
+  skipSuccessfulRequests = false,
+) => {
+  return rateLimit({
+    windowMs,
 
-      statusCode: 429,
+    limit,
 
-      message: "Too many registration attempts. Please try again later.",
+    standardHeaders: "draft-7",
 
-      errors: [],
-    });
-  },
-});
+    legacyHeaders: false,
 
-export const loginRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+    skipSuccessfulRequests,
 
-  limit: 10,
+    handler: (
+      _req: Request,
 
-  standardHeaders: "draft-7",
+      res: Response,
+    ) => {
+      res.status(429).json({
+        success: false,
 
-  legacyHeaders: false,
+        statusCode: 429,
 
-  skipSuccessfulRequests: true,
+        message,
 
-  handler: (_req, res) => {
-    res.status(429).json({
-      success: false,
+        errors: [],
+      });
+    },
+  });
+};
 
-      statusCode: 429,
+// ========================================
+// GENERAL AUTHENTICATION
+// ========================================
 
-      message: "Too many login attempts. Please try again later.",
+export const authRateLimiter = createRateLimiter(
+  15 * 60 * 1000,
 
-      errors: [],
-    });
-  },
-});
+  100,
 
-export const refreshRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  "Too many authentication requests. Please try again later.",
+);
 
-  limit: 30,
+// ========================================
+// REGISTRATION
+// ========================================
 
-  standardHeaders: "draft-7",
+export const registerRateLimiter = createRateLimiter(
+  60 * 60 * 1000,
 
-  legacyHeaders: false,
+  10,
 
-  handler: (_req, res) => {
-    res.status(429).json({
-      success: false,
+  "Too many registration attempts. Please try again later.",
+);
 
-      statusCode: 429,
+// ========================================
+// LOGIN
+// ========================================
 
-      message: "Too many token refresh requests. Please try again later.",
+export const loginRateLimiter = createRateLimiter(
+  15 * 60 * 1000,
 
-      errors: [],
-    });
-  },
-});
+  10,
 
-export const authRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  "Too many login attempts. Please try again later.",
 
-  limit: 100,
+  true,
+);
 
-  standardHeaders: "draft-7",
+// ========================================
+// REFRESH TOKEN
+// ========================================
 
-  legacyHeaders: false,
+export const refreshRateLimiter = createRateLimiter(
+  15 * 60 * 1000,
 
-  handler: (_req, res) => {
-    res.status(429).json({
-      success: false,
+  30,
 
-      statusCode: 429,
+  "Too many token refresh requests. Please try again later.",
+);
 
-      message: "Too many authentication requests. Please try again later.",
+// ========================================
+// FORGOT PASSWORD
+// ========================================
 
-      errors: [],
-    });
-  },
-});
+export const forgotPasswordRateLimiter = createRateLimiter(
+  15 * 60 * 1000,
+
+  5,
+
+  "Too many password reset requests. Please try again in 15 minutes.",
+);
+
+// ========================================
+// RESET PASSWORD
+// ========================================
+
+export const resetPasswordRateLimiter = createRateLimiter(
+  15 * 60 * 1000,
+
+  10,
+
+  "Too many password reset attempts. Please try again later.",
+);

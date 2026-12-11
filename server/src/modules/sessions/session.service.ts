@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 
 import { Session } from "./session.model";
 
@@ -44,41 +44,47 @@ interface RotateSessionInput {
 
 export const createSession = async (
   input: CreateSessionInput,
+
+  databaseSession?: ClientSession,
 ): Promise<CreateSessionResult> => {
   const sessionId = new Types.ObjectId();
 
-  const now = Date.now();
+  const now = new Date();
 
   const absoluteMaxAge = env.SESSION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
 
   const refreshMaxAge = Math.min(
     durationToMilliseconds(env.JWT_REFRESH_EXPIRES_IN),
+
     absoluteMaxAge,
   );
 
-  const expiresAt = new Date(now + refreshMaxAge);
+  const expiresAt = new Date(now.getTime() + refreshMaxAge);
 
-  const absoluteExpiresAt = new Date(now + absoluteMaxAge);
+  const absoluteExpiresAt = new Date(now.getTime() + absoluteMaxAge);
 
   const tokens = generateAuthTokens(
     input.userId,
+
     sessionId.toString(),
+
     input.role,
+
     Math.floor(refreshMaxAge / 1000),
   );
 
-  await Session.create({
+  const session = new Session({
     _id: sessionId,
 
-    userId: new Types.ObjectId(input.userId),
+    userId: input.userId,
 
     refreshTokenHash: hashToken(tokens.refreshToken),
 
-    ipAddress: input.metadata?.ipAddress,
-
     userAgent: input.metadata?.userAgent,
 
-    lastUsedAt: new Date(now),
+    ipAddress: input.metadata?.ipAddress,
+
+    lastUsedAt: now,
 
     expiresAt,
 
@@ -87,9 +93,15 @@ export const createSession = async (
     isRevoked: false,
   });
 
+  await session.save({
+    session: databaseSession,
+  });
+
   return {
     sessionId: sessionId.toString(),
+
     tokens,
+
     refreshMaxAge,
   };
 };

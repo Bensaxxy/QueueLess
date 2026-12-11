@@ -3,28 +3,45 @@ import mongoose from "mongoose";
 import { env } from "./env";
 
 import { User } from "../modules/users/user.model";
+
 import { Business } from "../modules/businesses/business.model";
+
 import { Service } from "../modules/services/service.model";
+
 import { Queue } from "../modules/queues/queue.model";
+
 import { Ticket } from "../modules/tickets/ticket.model";
+
 import { Session } from "../modules/sessions/session.model";
+
+import { PasswordReset } from "../modules/password-reset/password-reset.model";
 
 export const initializeModels = async (): Promise<void> => {
   if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
-    throw new Error("Cannot initialize models before MongoDB is connected");
+    throw new Error("Database must be connected before initializing models");
   }
 
   if (env.NODE_ENV === "production") {
-    console.log(
-      "Automatic collection and index creation skipped in production",
-    );
+    console.log("Automatic model initialization skipped in production");
 
     return;
   }
 
-  const models = [User, Business, Service, Queue, Ticket, Session];
+  const models = [
+    User,
 
-  console.log("Initializing MongoDB models...");
+    Business,
+
+    Service,
+
+    Queue,
+
+    Ticket,
+
+    Session,
+
+    PasswordReset,
+  ];
 
   for (const Model of models) {
     try {
@@ -32,13 +49,13 @@ export const initializeModels = async (): Promise<void> => {
 
       await Model.createIndexes();
 
-      console.log(`Model initialized: ${Model.modelName}`);
+      console.log(`${Model.modelName} model initialized`);
     } catch (error) {
-      console.error(`Failed to initialize model: ${Model.modelName}`, error);
+      console.error(`Failed to initialize ${Model.modelName} model:`, error);
 
       throw error;
     }
   }
 
-  console.log("All MongoDB models initialized successfully");
+  console.log("All database models initialized successfully");
 };
