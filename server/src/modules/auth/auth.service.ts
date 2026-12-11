@@ -1,10 +1,8 @@
 import { randomBytes } from "node:crypto";
 
-import { ApiError } from "../../utils/api-error";
+import type { HydratedDocument } from "mongoose";
 
-import { hashPassword, comparePassword } from "../../utils/password";
-
-import { verifyAccessToken, verifyRefreshToken } from "../../utils/token";
+import type { IUser } from "../users/user.model";
 
 import {
   createUser,
@@ -16,54 +14,33 @@ import {
 
 import {
   createSession,
-  rotateSession,
   findSessionById,
+  rotateSession,
   revokeSession,
   revokeAllUserSessions,
 } from "../sessions/session.service";
 
-import { AUTH_MESSAGES, SESSION_REVOCATION_REASONS } from "./auth.constants";
+import { hashPassword, comparePassword } from "../../utils/password";
+
+import { verifyAccessToken, verifyRefreshToken } from "../../utils/token";
+
+import { ApiError } from "../../utils/api-error";
+
+import {
+  AUTH_MESSAGES,
+  AUTH_ERROR_CODES,
+  SESSION_REVOCATION_REASONS,
+} from "./auth.constants";
 
 import type { RegisterInput, LoginInput } from "./auth.validation";
 
 import type { SessionMetadata } from "./auth.types";
 
-import type { UserRole } from "../../types/enums";
-import { User } from "../users/user.model";
-import mongoose from "mongoose";
-import { Session } from "../sessions/session.model";
-
-interface PublicUserInput {
-  _id: {
-    toString(): string;
-  };
-
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: UserRole;
-  avatarUrl?: string;
-  isActive: boolean;
-  isEmailVerified: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-interface LogoutInput {
-  accessToken?: string;
-  refreshToken?: string;
-}
-
-interface LogoutTokenPayload {
-  sub: string;
-  sessionId: string;
-}
-
 // ========================================
-// PUBLIC USER RESPONSE
+// PUBLIC USER
 // ========================================
 
-export const toPublicUser = (user: PublicUserInput) => {
+const toPublicUser = (user: HydratedDocument<IUser>) => {
   return {
     id: user._id.toString(),
 
@@ -91,24 +68,42 @@ export const toPublicUser = (user: PublicUserInput) => {
 // DUMMY PASSWORD HASH
 // ========================================
 
-let dummyPasswordHash: Promise<string> | undefined;
+let dummyPasswordHashPromise: Promise<string> | null = null;
 
 const getDummyPasswordHash = (): Promise<string> => {
-  if (!dummyPasswordHash) {
-    dummyPasswordHash = hashPassword(randomBytes(32).toString("hex"));
+  if (!dummyPasswordHashPromise) {
+    dummyPasswordHashPromise = hashPassword(
+      randomBytes(32).toString("hex"),
+    ).catch((error) => {
+      dummyPasswordHashPromise = null;
+
+      throw error;
+    });
   }
 
-  return dummyPasswordHash;
+  return dummyPasswordHashPromise;
+};
+
+// ========================================
+// EMAIL VERIFICATION GUARD
+// ========================================
+
+const ensureEmailVerified = (user: HydratedDocument<IUser>): void => {
+  if (!user.isEmailVerified) {
+    throw new ApiError(
+      403,
+      AUTH_MESSAGES.EMAIL_NOT_VERIFIED,
+      [],
+      AUTH_ERROR_CODES.EMAIL_NOT_VERIFIED,
+    );
+  }
 };
 
 // ========================================
 // REGISTER
 // ========================================
 
-export const registerUser = async (
-  input: RegisterInput,
-  metadata?: SessionMetadata,
-) => {
+export const registerUser = async (input: RegisterInput) => {
   const existingUser = await findUserByEmail(input.email);
 
   if (existingUser) {
@@ -126,6 +121,56 @@ export const registerUser = async (
 
     passwordHash,
   });
+
+  // Registration only creates an account.
+  // No session or authentication tokens.
+
+  return {
+    user: toPublicUser(user),
+  };
+};
+
+// ========================================
+// LOGIN
+// ========================================
+
+export const loginUser = async (
+  input: LoginInput,
+
+  metadata?: SessionMetadata,
+) => {
+  const user = await findUserByEmailWithPassword(input.email);
+
+  // Perform password comparison even when
+  // the account does not exist.
+
+  if (!user) {
+    const dummyHash = await getDummyPasswordHash();
+
+    await comparePassword(input.password, dummyHash);
+
+    throw new ApiError(401, AUTH_MESSAGES.INVALID_CREDENTIALS);
+  }
+
+  const isPasswordValid = await comparePassword(
+    input.password,
+    user.passwordHash,
+  );
+
+  if (!isPasswordValid) {
+    throw new ApiError(401, AUTH_MESSAGES.INVALID_CREDENTIALS);
+  }
+
+  if (!user.isActive) {
+    throw new ApiError(403, AUTH_MESSAGES.ACCOUNT_DISABLED);
+  }
+
+  // Verification is checked only after
+  // validating the user's credentials.
+
+  ensureEmailVerified(user);
+
+  await updateLastLogin(user._id);
 
   const session = await createSession({
     userId: user._id.toString(),
@@ -147,162 +192,7 @@ export const registerUser = async (
 };
 
 // ========================================
-// LOGIN
-// ========================================
-
-
-export const loginUser = async (
-  input: LoginInput,
-
-  metadata?: SessionMetadata
-) => {
-  const user =
-    await findUserByEmailWithPassword(
-      input.email
-    );
-
-  if (!user) {
-    const dummyHash =
-      await getDummyPasswordHash();
-
-    await comparePassword(
-      input.password,
-
-      dummyHash
-    );
-
-    throw new ApiError(
-      401,
-
-      AUTH_MESSAGES.INVALID_CREDENTIALS
-    );
-  }
-
-  const isPasswordValid =
-    await comparePassword(
-      input.password,
-
-      user.passwordHash
-    );
-
-  if (!isPasswordValid) {
-    throw new ApiError(
-      401,
-
-      AUTH_MESSAGES.INVALID_CREDENTIALS
-    );
-  }
-
-  if (!user.isActive) {
-    throw new ApiError(
-      403,
-
-      AUTH_MESSAGES.ACCOUNT_DISABLED
-    );
-  }
-
-  const expectedAuthVersion =
-    user.authVersion ?? 0;
-
-  const databaseSession =
-    await mongoose.startSession();
-
-  try {
-    const result =
-      await databaseSession.withTransaction(
-        async () => {
-          // Ensure the password has not changed
-          // since it was originally validated.
-
-          const versionFilter =
-            expectedAuthVersion === 0
-              ? {
-                  $or: [
-                    {
-                      authVersion: 0,
-                    },
-                    {
-                      authVersion: {
-                        $exists: false,
-                      },
-                    },
-                  ],
-                }
-              : {
-                  authVersion:
-                    expectedAuthVersion,
-                };
-
-          const currentUser =
-            await User.findOneAndUpdate(
-              {
-                _id: user._id,
-
-                isActive: true,
-
-                passwordHash:
-                  user.passwordHash,
-
-                ...versionFilter,
-              },
-
-              {
-                $set: {
-                  lastLoginAt: new Date(),
-                },
-              },
-
-              {
-                session: databaseSession,
-
-                returnDocument: "after",
-              }
-            );
-
-          if (!currentUser) {
-            throw new ApiError(
-              401,
-
-              AUTH_MESSAGES.INVALID_CREDENTIALS
-            );
-          }
-
-          const session =
-            await createSession(
-              {
-                userId:
-                  currentUser._id.toString(),
-
-                role: currentUser.role,
-
-                metadata,
-              },
-
-              databaseSession
-            );
-
-          return {
-            user: toPublicUser(currentUser),
-
-            sessionId: session.sessionId,
-
-            tokens: session.tokens,
-
-            refreshMaxAge:
-              session.refreshMaxAge,
-          };
-        }
-      );
-
-    return result;
-  } finally {
-    await databaseSession.endSession();
-  }
-};
-
-
-// ========================================
-// REFRESH AUTHENTICATION TOKENS
+// REFRESH AUTHENTICATION SESSION
 // ========================================
 
 export const refreshUserSession = async (refreshToken: string) => {
@@ -316,22 +206,34 @@ export const refreshUserSession = async (refreshToken: string) => {
       SESSION_REVOCATION_REASONS.ACCOUNT_NOT_FOUND,
     );
 
-    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
+    throw new ApiError(401, AUTH_MESSAGES.INVALID_REFRESH_TOKEN);
   }
 
   if (!user.isActive) {
-    await revokeSession(
-      payload.sessionId,
+    await revokeAllUserSessions(
+      user._id.toString(),
       SESSION_REVOCATION_REASONS.ACCOUNT_DISABLED,
     );
 
     throw new ApiError(403, AUTH_MESSAGES.ACCOUNT_DISABLED);
   }
 
+  // Previously issued sessions must not
+  // bypass mandatory email verification.
+
+  if (!user.isEmailVerified) {
+    await revokeAllUserSessions(
+      user._id.toString(),
+      SESSION_REVOCATION_REASONS.EMAIL_NOT_VERIFIED,
+    );
+
+    ensureEmailVerified(user);
+  }
+
   const session = await rotateSession({
     sessionId: payload.sessionId,
 
-    userId: user._id.toString(),
+    userId: payload.sub,
 
     role: user.role,
 
@@ -350,7 +252,7 @@ export const refreshUserSession = async (refreshToken: string) => {
 };
 
 // ========================================
-// GET CURRENT USER
+// CURRENT USER
 // ========================================
 
 export const getCurrentUser = async (userId: string) => {
@@ -364,23 +266,45 @@ export const getCurrentUser = async (userId: string) => {
     throw new ApiError(403, AUTH_MESSAGES.ACCOUNT_DISABLED);
   }
 
+  ensureEmailVerified(user);
+
   return toPublicUser(user);
 };
 
 // ========================================
-// VERIFY LOGOUT TOKEN
+// LOGOUT TYPES
+// ========================================
+
+interface LogoutInput {
+  accessToken?: string;
+
+  refreshToken?: string;
+}
+
+interface LogoutTokenPayload {
+  sub: string;
+
+  sessionId: string;
+}
+
+// ========================================
+// EXTRACT LOGOUT TOKEN PAYLOAD
 // ========================================
 
 const getLogoutTokenPayload = (
   token: string,
+
   type: "access" | "refresh",
 ): LogoutTokenPayload | null => {
   try {
-    if (type === "refresh") {
-      return verifyRefreshToken(token);
-    }
+    const payload =
+      type === "access" ? verifyAccessToken(token) : verifyRefreshToken(token);
 
-    return verifyAccessToken(token);
+    return {
+      sub: payload.sub,
+
+      sessionId: payload.sessionId,
+    };
   } catch (error) {
     if (error instanceof ApiError && error.statusCode === 401) {
       return null;
@@ -391,19 +315,11 @@ const getLogoutTokenPayload = (
 };
 
 // ========================================
-// LOGOUT CURRENT SESSION
+// LOGOUT
 // ========================================
 
 export const logoutUser = async (input: LogoutInput): Promise<void> => {
   const payloads: LogoutTokenPayload[] = [];
-
-  if (input.refreshToken) {
-    const payload = getLogoutTokenPayload(input.refreshToken, "refresh");
-
-    if (payload) {
-      payloads.push(payload);
-    }
-  }
 
   if (input.accessToken) {
     const payload = getLogoutTokenPayload(input.accessToken, "access");
@@ -413,20 +329,32 @@ export const logoutUser = async (input: LogoutInput): Promise<void> => {
     }
   }
 
+  if (input.refreshToken) {
+    const payload = getLogoutTokenPayload(input.refreshToken, "refresh");
+
+    if (payload) {
+      payloads.push(payload);
+    }
+  }
+
   const processedSessions = new Set<string>();
 
   for (const payload of payloads) {
-    const sessionKey = `${payload.sub}:${payload.sessionId}`;
+    const key = `${payload.sub}:${payload.sessionId}`;
 
-    if (processedSessions.has(sessionKey)) {
+    if (processedSessions.has(key)) {
       continue;
     }
 
-    processedSessions.add(sessionKey);
+    processedSessions.add(key);
 
     const session = await findSessionById(payload.sessionId);
 
-    if (!session || session.userId.toString() !== payload.sub) {
+    if (!session) {
+      continue;
+    }
+
+    if (session.userId.toString() !== payload.sub) {
       continue;
     }
 

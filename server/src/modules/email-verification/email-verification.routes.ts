@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 
 import {
@@ -8,43 +7,36 @@ import {
 
 import {
   verifyEmailSchema,
+  resendVerificationSchema,
 } from "./email-verification.validation";
 
-import {
-  authenticate,
-} from "../../middleware/auth.middleware";
-
-import {
-  validateBody,
-} from "../../middleware/validate.middleware";
+import { validateBody } from "../../middleware/validate.middleware";
 
 import {
   resendVerificationRateLimiter,
   verifyEmailRateLimiter,
 } from "../../middleware/rate-limit.middleware";
 
-import {
-  asyncHandler,
-} from "../../utils/async-handler";
+import { asyncHandler } from "../../utils/async-handler";
 
 const router = Router();
 
 // ========================================
-// RESEND VERIFICATION EMAIL
+// PUBLIC RESEND VERIFICATION EMAIL
 // ========================================
 
 router.post(
   "/resend-verification",
 
-  authenticate,
-
   resendVerificationRateLimiter,
 
-  asyncHandler(resendVerificationEmail)
+  validateBody(resendVerificationSchema),
+
+  asyncHandler(resendVerificationEmail),
 );
 
 // ========================================
-// VERIFY EMAIL
+// PUBLIC EMAIL VERIFICATION
 // ========================================
 
 router.post(
@@ -54,7 +46,7 @@ router.post(
 
   validateBody(verifyEmailSchema),
 
-  asyncHandler(verifyEmail)
+  asyncHandler(verifyEmail),
 );
 
 export default router;

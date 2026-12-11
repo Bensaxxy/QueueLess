@@ -3,8 +3,8 @@ import type { Request, Response, NextFunction } from "express";
 import mongoose from "mongoose";
 import { ZodError } from "zod";
 
-import { ApiError } from "../utils/api-error";
 import { env } from "../config/env";
+import { ApiError } from "../utils/api-error";
 
 export const errorHandler = (
   error: unknown,
@@ -20,11 +20,13 @@ export const errorHandler = (
   let statusCode = 500;
   let message = "Internal server error";
   let errors: unknown[] = [];
+  let code: string | undefined;
 
   if (error instanceof ApiError) {
     statusCode = error.statusCode;
     message = error.message;
     errors = error.errors;
+    code = error.code;
   } else if (error instanceof ZodError) {
     statusCode = 400;
     message = "Validation failed";
@@ -35,7 +37,7 @@ export const errorHandler = (
     }));
   } else if (error instanceof mongoose.Error.ValidationError) {
     statusCode = 400;
-    message = "Database validation failed";
+    message = "Validation failed";
 
     errors = Object.values(error.errors).map((item) => ({
       field: item.path,
@@ -49,13 +51,13 @@ export const errorHandler = (
     error.code === 11000
   ) {
     statusCode = 409;
-    message = "A record with these details already exists";
+    message = "A record with this value already exists";
 
     const keyPattern = error.keyPattern ?? {};
 
     errors = Object.keys(keyPattern).map((field) => ({
       field,
-      message: `${field} must be unique`,
+      message: `${field} already exists`,
     }));
   } else if (
     error instanceof SyntaxError &&
@@ -82,9 +84,11 @@ export const errorHandler = (
     statusCode,
     message,
     errors,
-    ...(env.NODE_ENV === "development" &&
-      error instanceof Error && {
-        stack: error.stack,
-      }),
+
+    ...(code ? { code } : {}),
+
+    ...(env.NODE_ENV === "development" && error instanceof Error
+      ? { stack: error.stack }
+      : {}),
   });
 };

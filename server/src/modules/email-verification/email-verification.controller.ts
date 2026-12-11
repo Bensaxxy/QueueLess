@@ -1,98 +1,74 @@
-
-import type {
-  Request,
-  Response,
-} from "express";
+import type { Request, Response } from "express";
 
 import {
-  requestEmailVerification,
+  resendVerificationByEmail,
   verifyUserEmail,
 } from "./email-verification.service";
 
-import {
-  EMAIL_VERIFICATION_MESSAGES,
-} from "./email-verification.constants";
-
 import type {
   VerifyEmailInput,
+  ResendVerificationInput,
 } from "./email-verification.validation";
-
-import { ApiError } from "../../utils/api-error";
 
 import { ApiResponse } from "../../utils/api-response";
 
 // ========================================
-// RESEND VERIFICATION EMAIL
+// PUBLIC RESEND VERIFICATION EMAIL
 // ========================================
 
-export const resendVerificationEmail =
-  async (
-    req: Request,
-
-    res: Response
-  ): Promise<void> => {
-    res.setHeader(
-      "Cache-Control",
-
-      "no-store"
-    );
-
-    if (!req.user) {
-      throw new ApiError(
-        401,
-
-        "Authentication is required"
-      );
-    }
-
-    const result =
-      await requestEmailVerification(
-        req.user.userId
-      );
-
-    res.status(200).json(
-      new ApiResponse(
-        200,
-
-        result.message,
-
-        {
-          alreadyVerified:
-            result.alreadyVerified,
-        }
-      )
-    );
-  };
-
-// ========================================
-// VERIFY EMAIL
-// ========================================
-
-export const verifyEmail = async (
+export const resendVerificationEmail = async (
   req: Request,
 
-  res: Response
+  res: Response,
 ): Promise<void> => {
-  res.setHeader(
-    "Cache-Control",
+  res.setHeader("Cache-Control", "no-store");
 
-    "no-store"
-  );
+  const input = req.body as ResendVerificationInput;
 
-  const input =
-    req.body as VerifyEmailInput;
+  await resendVerificationByEmail(input);
 
-  await verifyUserEmail(input);
+  // Always return a generic response.
 
   res.status(200).json(
     new ApiResponse(
       200,
 
-      EMAIL_VERIFICATION_MESSAGES.VERIFIED,
+      "If an eligible unverified account exists with this email address, a verification email will be sent.",
+
+      null,
+    ),
+  );
+};
+
+// ========================================
+// VERIFY EMAIL ADDRESS
+// ========================================
+
+export const verifyEmail = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  res.setHeader("Cache-Control", "no-store");
+
+  const input = req.body as VerifyEmailInput;
+
+  await verifyUserEmail(input);
+
+  // Do not issue authentication cookies.
+  // The user must sign in separately.
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+
+      "Your email address has been verified successfully. You can now sign in.",
 
       {
         isEmailVerified: true,
-      }
-    )
+
+        requiresLogin: true,
+      },
+    ),
   );
 };

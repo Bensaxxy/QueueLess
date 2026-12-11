@@ -17,11 +17,10 @@ import { AUTH_COOKIES, AUTH_MESSAGES } from "./auth.constants";
 
 import { setAuthCookies, clearAuthCookies } from "../../utils/cookie";
 
-import { ApiError } from "../../utils/api-error";
-
-import { ApiResponse } from "../../utils/api-response";
-
 import { requestEmailVerification } from "../email-verification/email-verification.service";
+
+import { ApiError } from "../../utils/api-error";
+import { ApiResponse } from "../../utils/api-response";
 
 // ========================================
 // SESSION METADATA
@@ -64,24 +63,13 @@ export const register = async (
 
   res: Response,
 ): Promise<void> => {
-  res.setHeader(
-    "Cache-Control",
-
-    "no-store",
-  );
+  res.setHeader("Cache-Control", "no-store");
 
   const input = req.body as RegisterInput;
 
-  const result = await registerUser(
-    input,
-
-    getSessionMetadata(req),
-  );
+  const result = await registerUser(input);
 
   let verificationEmailSent = false;
-
-  // Email delivery failure must not
-  // invalidate successful registration.
 
   try {
     const verificationResult = await requestEmailVerification(result.user.id);
@@ -91,22 +79,19 @@ export const register = async (
     console.error("Automatic verification email could not be sent");
   }
 
-  setAuthCookies(
-    res,
-
-    result.tokens,
-
-    result.refreshMaxAge,
-  );
+  // Registration does not create a session.
+  // Do not call setAuthCookies here.
 
   res.status(201).json(
     new ApiResponse(
       201,
 
-      "Account created successfully",
+      AUTH_MESSAGES.REGISTRATION_SUCCESS,
 
       {
         user: result.user,
+
+        requiresEmailVerification: true,
 
         verificationEmailSent,
       },
@@ -123,11 +108,7 @@ export const login = async (
 
   res: Response,
 ): Promise<void> => {
-  res.setHeader(
-    "Cache-Control",
-
-    "no-store",
-  );
+  res.setHeader("Cache-Control", "no-store");
 
   const input = req.body as LoginInput;
 
@@ -136,6 +117,9 @@ export const login = async (
 
     getSessionMetadata(req),
   );
+
+  // Authentication cookies are only
+  // issued after successful login.
 
   setAuthCookies(
     res,
@@ -167,21 +151,13 @@ export const refresh = async (
 
   res: Response,
 ): Promise<void> => {
-  res.setHeader(
-    "Cache-Control",
-
-    "no-store",
-  );
+  res.setHeader("Cache-Control", "no-store");
 
   try {
     const refreshToken = getRefreshToken(req);
 
     if (!refreshToken) {
-      throw new ApiError(
-        401,
-
-        AUTH_MESSAGES.REFRESH_TOKEN_REQUIRED,
-      );
+      throw new ApiError(401, AUTH_MESSAGES.REFRESH_TOKEN_REQUIRED);
     }
 
     const result = await refreshUserSession(refreshToken);
@@ -226,18 +202,10 @@ export const me = async (
 
   res: Response,
 ): Promise<void> => {
-  res.setHeader(
-    "Cache-Control",
-
-    "no-store",
-  );
+  res.setHeader("Cache-Control", "no-store");
 
   if (!req.user) {
-    throw new ApiError(
-      401,
-
-      AUTH_MESSAGES.UNAUTHORIZED,
-    );
+    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
   }
 
   const user = await getCurrentUser(req.user.userId);
@@ -264,11 +232,7 @@ export const logout = async (
 
   res: Response,
 ): Promise<void> => {
-  res.setHeader(
-    "Cache-Control",
-
-    "no-store",
-  );
+  res.setHeader("Cache-Control", "no-store");
 
   await logoutUser({
     accessToken: getAccessToken(req),
@@ -298,18 +262,10 @@ export const logoutAll = async (
 
   res: Response,
 ): Promise<void> => {
-  res.setHeader(
-    "Cache-Control",
-
-    "no-store",
-  );
+  res.setHeader("Cache-Control", "no-store");
 
   if (!req.user) {
-    throw new ApiError(
-      401,
-
-      AUTH_MESSAGES.UNAUTHORIZED,
-    );
+    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
   }
 
   await logoutAllDevices(req.user.userId);

@@ -1,20 +1,19 @@
-
 import mongoose from "mongoose";
 
 import { env } from "../../config/env";
 
 import { User } from "../users/user.model";
 
+import { Session } from "../sessions/session.model";
+
 import { EmailVerification } from "./email-verification.model";
 
 import {
   sendVerificationEmail,
+  sendWelcomeEmail,
 } from "../email/email.service";
 
-import {
-  generateSecureToken,
-  hashSecureToken,
-} from "../../utils/secure-token";
+import { generateSecureToken, hashSecureToken } from "../../utils/secure-token";
 
 import { ApiError } from "../../utils/api-error";
 
@@ -25,6 +24,7 @@ import {
 
 import type {
   VerifyEmailInput,
+  ResendVerificationInput,
 } from "./email-verification.validation";
 
 interface VerificationRequestResult {
@@ -37,297 +37,342 @@ interface VerificationRequestResult {
 // REQUEST VERIFICATION EMAIL
 // ========================================
 
-export const requestEmailVerification =
-  async (
-    userId: string
-  ): Promise<VerificationRequestResult> => {
-    const user = await User.findById(userId);
+export const requestEmailVerification = async (
+  userId: string,
+): Promise<VerificationRequestResult> => {
+  const user = await User.findById(userId);
 
-    if (!user) {
-      throw new ApiError(
-        404,
+  if (!user) {
+    throw new ApiError(404, "User account not found");
+  }
 
-        "User account not found"
-      );
-    }
+  if (!user.isActive) {
+    throw new ApiError(403, "Your account has been disabled");
+  }
 
-    if (!user.isActive) {
-      throw new ApiError(
-        403,
+  if (user.isEmailVerified) {
+    return {
+      alreadyVerified: true,
 
-        "Your account has been disabled"
-      );
-    }
+      message: EMAIL_VERIFICATION_MESSAGES.ALREADY_VERIFIED,
+    };
+  }
 
-    // Do not send another email if the
-    // account has already been verified.
+  const now = new Date();
 
-    if (user.isEmailVerified) {
-      return {
-        alreadyVerified: true,
+  const cooldownThreshold = new Date(
+    now.getTime() - EMAIL_VERIFICATION_CONFIG.RESEND_COOLDOWN_SECONDS * 1000,
+  );
 
-        message:
-          EMAIL_VERIFICATION_MESSAGES
-            .ALREADY_VERIFIED,
-      };
-    }
+  const { token, tokenHash } = generateSecureToken(
+    EMAIL_VERIFICATION_CONFIG.TOKEN_BYTES,
+  );
 
-    const now = new Date();
+  const expiresAt = new Date(
+    now.getTime() + EMAIL_VERIFICATION_CONFIG.EXPIRES_IN_HOURS * 60 * 60 * 1000,
+  );
 
-    const cooldownThreshold = new Date(
-      now.getTime() -
-        EMAIL_VERIFICATION_CONFIG
-          .RESEND_COOLDOWN_SECONDS *
-          1000
-    );
+  // Atomically enforce account cooldown.
 
-    const {
-      token,
-      tokenHash,
-    } = generateSecureToken(
-      EMAIL_VERIFICATION_CONFIG.TOKEN_BYTES
-    );
-
-    const expiresAt = new Date(
-      now.getTime() +
-        EMAIL_VERIFICATION_CONFIG
-          .EXPIRES_IN_HOURS *
-          60 *
-          60 *
-          1000
-    );
-
-    // Atomically replace the existing token
-    // only when the cooldown has passed.
-
-    try {
-      await EmailVerification.findOneAndUpdate(
-        {
-          userId: user._id,
-
-          lastSentAt: {
-            $lte: cooldownThreshold,
-          },
-        },
-
-        {
-          $set: {
-            email: user.email,
-
-            tokenHash,
-
-            expiresAt,
-
-            lastSentAt: now,
-
-            usedAt: null,
-          },
-        },
-
-        {
-          upsert: true,
-
-          returnDocument: "after",
-
-          runValidators: true,
-
-          setDefaultsOnInsert: true,
-        }
-      );
-    } catch (error) {
-      // If a record already exists but does
-      // not satisfy the cooldown condition,
-      // the upsert hits the unique userId index.
-
-      if (
-        error instanceof
-          mongoose.mongo.MongoServerError &&
-        error.code === 11000 &&
-        error.keyPattern?.userId
-      ) {
-        throw new ApiError(
-          429,
-
-          EMAIL_VERIFICATION_MESSAGES
-            .RESEND_COOLDOWN
-        );
-      }
-
-      throw error;
-    }
-
-    // Generate the frontend verification URL.
-
-    const verificationUrl = new URL(
-      "/verify-email",
-
-      env.CLIENT_URL
-    );
-
-    verificationUrl.hash =
-      new URLSearchParams({
-        token,
-      }).toString();
-
-    // Send the verification email.
-
-    try {
-      const result =
-        await sendVerificationEmail(
-          user.email,
-
-          {
-            firstName: user.firstName,
-
-            verificationUrl:
-              verificationUrl.toString(),
-
-            expiresInHours:
-              EMAIL_VERIFICATION_CONFIG
-                .EXPIRES_IN_HOURS,
-          }
-        );
-
-      // Only log test email previews
-      // in local development.
-
-      if (
-        env.NODE_ENV === "development" &&
-        env.EMAIL_MODE === "ethereal" &&
-        result.previewUrl
-      ) {
-        console.log(
-          "Email verification preview:",
-
-          result.previewUrl
-        );
-      }
-    } catch {
-      // Remove only the token associated
-      // with this failed delivery attempt.
-
-      await EmailVerification.deleteOne({
+  try {
+    await EmailVerification.findOneAndUpdate(
+      {
         userId: user._id,
 
-        tokenHash,
+        lastSentAt: {
+          $lte: cooldownThreshold,
+        },
+      },
 
-        usedAt: null,
-      });
+      {
+        $set: {
+          email: user.email,
 
-      console.error(
-        "Verification email delivery failed"
-      );
+          tokenHash,
 
+          expiresAt,
+
+          lastSentAt: now,
+
+          usedAt: null,
+        },
+      },
+
+      {
+        upsert: true,
+
+        returnDocument: "after",
+
+        runValidators: true,
+
+        setDefaultsOnInsert: true,
+      },
+    );
+  } catch (error) {
+    if (
+      error instanceof mongoose.mongo.MongoServerError &&
+      error.code === 11000 &&
+      error.keyPattern?.userId
+    ) {
       throw new ApiError(
-        503,
+        429,
 
-        EMAIL_VERIFICATION_MESSAGES
-          .DELIVERY_FAILED
+        EMAIL_VERIFICATION_MESSAGES.RESEND_COOLDOWN,
       );
     }
 
-    return {
-      alreadyVerified: false,
+    throw error;
+  }
 
-      message:
-        EMAIL_VERIFICATION_MESSAGES
-          .EMAIL_SENT,
-    };
+  // Build verification URL.
+
+  const verificationUrl = new URL("/verify-email", env.CLIENT_URL);
+
+  verificationUrl.hash = new URLSearchParams({
+    token,
+  }).toString();
+
+  // Send verification email.
+
+  try {
+    const result = await sendVerificationEmail(
+      user.email,
+
+      {
+        firstName: user.firstName,
+
+        verificationUrl: verificationUrl.toString(),
+
+        expiresInHours: EMAIL_VERIFICATION_CONFIG.EXPIRES_IN_HOURS,
+      },
+    );
+
+    if (
+      env.NODE_ENV === "development" &&
+      env.EMAIL_MODE === "ethereal" &&
+      result.previewUrl
+    ) {
+      console.log("Email verification preview:", result.previewUrl);
+    }
+  } catch {
+    await EmailVerification.deleteOne({
+      userId: user._id,
+
+      tokenHash,
+
+      usedAt: null,
+    });
+
+    console.error("Verification email delivery failed");
+
+    throw new ApiError(
+      503,
+
+      EMAIL_VERIFICATION_MESSAGES.DELIVERY_FAILED,
+    );
+  }
+
+  return {
+    alreadyVerified: false,
+
+    message: EMAIL_VERIFICATION_MESSAGES.EMAIL_SENT,
   };
+};
+
+// ========================================
+// PUBLIC RESEND VERIFICATION
+// ========================================
+
+export const resendVerificationByEmail = async (
+  input: ResendVerificationInput,
+): Promise<void> => {
+  const email = input.email.trim().toLowerCase();
+
+  const user = await User.findOne({
+    email,
+  });
+
+  // Do not disclose account existence
+  // or verification status.
+
+  if (!user || !user.isActive || user.isEmailVerified) {
+    return;
+  }
+
+  try {
+    await requestEmailVerification(user._id.toString());
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      [403, 404, 429, 503].includes(error.statusCode)
+    ) {
+      return;
+    }
+
+    throw error;
+  }
+};
 
 // ========================================
 // VERIFY EMAIL ADDRESS
 // ========================================
 
 export const verifyUserEmail = async (
-  input: VerifyEmailInput
+  input: VerifyEmailInput,
 ): Promise<void> => {
-  const tokenHash = hashSecureToken(
-    input.token
-  );
+  const tokenHash = hashSecureToken(input.token);
 
-  const databaseSession =
-    await mongoose.startSession();
+  const databaseSession = await mongoose.startSession();
 
   try {
-    await databaseSession.withTransaction(
-      async () => {
-        const now = new Date();
+    const verifiedUser = await databaseSession.withTransaction(async () => {
+      const now = new Date();
 
-        // Atomically consume the token.
+      // ========================================
+      // CONSUME VERIFICATION TOKEN
+      // ========================================
 
-        const verificationRecord =
-          await EmailVerification.findOneAndUpdate(
-            {
-              tokenHash,
+      const verificationRecord = await EmailVerification.findOneAndUpdate(
+        {
+          tokenHash,
 
-              usedAt: null,
+          usedAt: null,
 
-              expiresAt: {
-                $gt: now,
-              },
-            },
+          expiresAt: {
+            $gt: now,
+          },
+        },
 
-            {
-              $set: {
-                usedAt: now,
-              },
-            },
+        {
+          $set: {
+            usedAt: now,
+          },
+        },
 
-            {
-              session: databaseSession,
+        {
+          session: databaseSession,
 
-              returnDocument: "after",
-            }
-          );
+          returnDocument: "after",
+        },
+      );
 
-        if (!verificationRecord) {
-          throw new ApiError(
-            400,
+      if (!verificationRecord) {
+        throw new ApiError(
+          400,
 
-            EMAIL_VERIFICATION_MESSAGES
-              .INVALID_TOKEN
-          );
-        }
-
-        // Verify that the email address still
-        // belongs to the original account.
-
-        const user =
-          await User.findOneAndUpdate(
-            {
-              _id: verificationRecord.userId,
-
-              email: verificationRecord.email,
-
-              isActive: true,
-            },
-
-            {
-              $set: {
-                isEmailVerified: true,
-              },
-            },
-
-            {
-              session: databaseSession,
-
-              returnDocument: "after",
-
-              runValidators: true,
-            }
-          );
-
-        if (!user) {
-          throw new ApiError(
-            400,
-
-            EMAIL_VERIFICATION_MESSAGES
-              .INVALID_TOKEN
-          );
-        }
+          EMAIL_VERIFICATION_MESSAGES.INVALID_TOKEN,
+        );
       }
-    );
+
+      // ========================================
+      // VERIFY USER ACCOUNT
+      // ========================================
+
+      const user = await User.findOneAndUpdate(
+        {
+          _id: verificationRecord.userId,
+
+          email: verificationRecord.email,
+
+          isActive: true,
+
+          isEmailVerified: false,
+        },
+
+        {
+          $set: {
+            isEmailVerified: true,
+          },
+        },
+
+        {
+          session: databaseSession,
+
+          returnDocument: "after",
+
+          runValidators: true,
+        },
+      );
+
+      if (!user) {
+        throw new ApiError(
+          400,
+
+          EMAIL_VERIFICATION_MESSAGES.INVALID_TOKEN,
+        );
+      }
+
+      // ========================================
+      // REVOKE PREVIOUS SESSIONS
+      // ========================================
+
+      await Session.updateMany(
+        {
+          userId: user._id,
+
+          isRevoked: false,
+        },
+
+        {
+          $set: {
+            isRevoked: true,
+
+            revokedAt: now,
+
+            revokedReason: "Email verified. Fresh login required.",
+          },
+        },
+
+        {
+          session: databaseSession,
+        },
+      );
+
+      return {
+        email: user.email,
+
+        firstName: user.firstName,
+      };
+    });
+
+    // ========================================
+    // SEND WELCOME EMAIL
+    // ========================================
+
+    // Send only after the transaction
+    // has successfully committed.
+
+    if (verifiedUser) {
+      const loginUrl = new URL("/login", env.CLIENT_URL).toString();
+
+      void sendWelcomeEmail(
+        verifiedUser.email,
+
+        {
+          firstName: verifiedUser.firstName,
+
+          dashboardUrl: loginUrl,
+        },
+      )
+        .then((result) => {
+          console.log("Welcome email sent successfully");
+
+          if (
+            env.NODE_ENV === "development" &&
+            env.EMAIL_MODE === "ethereal" &&
+            result.previewUrl
+          ) {
+            console.log("Welcome email preview:", result.previewUrl);
+          }
+        })
+        .catch((error: unknown) => {
+          console.error(
+            "Welcome email delivery failed:",
+
+            error instanceof Error ? error.name : "Unknown error",
+          );
+        });
+    }
   } finally {
     await databaseSession.endSession();
   }

@@ -27,7 +27,7 @@ export const welcomeEmailTemplate = (
 
     message,
 
-    buttonText: "Go to my dashboard",
+    buttonText: "Sign in to QueueLess",
 
     buttonUrl: dashboardUrl,
 

@@ -9,6 +9,10 @@ export const JWT_CONFIG = {
   ALGORITHM: "HS256",
 } as const;
 
+export const AUTH_ERROR_CODES = {
+  EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",
+} as const;
+
 export const AUTH_MESSAGES = {
   INVALID_CREDENTIALS: "Invalid email or password",
 
@@ -32,6 +36,11 @@ export const AUTH_MESSAGES = {
   ACCOUNT_DISABLED: "Your account has been disabled",
 
   FORBIDDEN: "You do not have permission to perform this action",
+
+  EMAIL_NOT_VERIFIED: "Please verify your email address before signing in.",
+
+  REGISTRATION_SUCCESS:
+    "Account created successfully. Please verify your email address before signing in.",
 } as const;
 
 export const SESSION_REVOCATION_REASONS = {
@@ -46,4 +55,6 @@ export const SESSION_REVOCATION_REASONS = {
   ACCOUNT_DISABLED: "User account disabled",
 
   ACCOUNT_NOT_FOUND: "User account no longer exists",
+
+  EMAIL_NOT_VERIFIED: "User email address is not verified",
 } as const;
