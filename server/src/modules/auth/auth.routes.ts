@@ -1,6 +1,13 @@
 import { Router } from "express";
 
-import { register, login, refresh, logout } from "./auth.controller";
+import {
+  register,
+  login,
+  refresh,
+  logout,
+  me,
+  logoutAll,
+} from "./auth.controller";
 
 import { registerSchema, loginSchema } from "./auth.validation";
 
@@ -13,7 +20,7 @@ import {
   authRateLimiter,
 } from "../../middleware/rate-limit.middleware";
 
-import { validateOrigin } from "../../middleware/origin.middleware";
+import { authenticate } from "../../middleware/auth.middleware";
 
 import { asyncHandler } from "../../utils/async-handler";
 
@@ -21,10 +28,8 @@ const router = Router();
 
 router.use(authRateLimiter);
 
-router.use(validateOrigin);
-
 // ========================================
-// REGISTER
+// PUBLIC AUTHENTICATION ROUTES
 // ========================================
 
 router.post(
@@ -37,10 +42,6 @@ router.post(
   asyncHandler(register),
 );
 
-// ========================================
-// LOGIN
-// ========================================
-
 router.post(
   "/login",
 
@@ -51,10 +52,6 @@ router.post(
   asyncHandler(login),
 );
 
-// ========================================
-// REFRESH TOKENS
-// ========================================
-
 router.post(
   "/refresh",
 
@@ -63,14 +60,30 @@ router.post(
   asyncHandler(refresh),
 );
 
-// ========================================
-// LOGOUT
-// ========================================
-
 router.post(
   "/logout",
 
   asyncHandler(logout),
+);
+
+// ========================================
+// PROTECTED AUTHENTICATION ROUTES
+// ========================================
+
+router.get(
+  "/me",
+
+  authenticate,
+
+  asyncHandler(me),
+);
+
+router.post(
+  "/logout-all",
+
+  authenticate,
+
+  asyncHandler(logoutAll),
 );
 
 export default router;

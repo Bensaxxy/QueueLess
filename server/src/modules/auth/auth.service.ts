@@ -4,7 +4,7 @@ import { ApiError } from "../../utils/api-error";
 
 import { hashPassword, comparePassword } from "../../utils/password";
 
-import { verifyRefreshToken } from "../../utils/token";
+import { verifyAccessToken, verifyRefreshToken } from "../../utils/token";
 
 import {
   createUser,
@@ -19,6 +19,7 @@ import {
   rotateSession,
   findSessionById,
   revokeSession,
+  revokeAllUserSessions,
 } from "../sessions/session.service";
 
 import { AUTH_MESSAGES, SESSION_REVOCATION_REASONS } from "./auth.constants";
@@ -45,6 +46,20 @@ interface PublicUserInput {
   updatedAt: Date;
 }
 
+interface LogoutInput {
+  accessToken?: string;
+  refreshToken?: string;
+}
+
+interface LogoutTokenPayload {
+  sub: string;
+  sessionId: string;
+}
+
+// ========================================
+// PUBLIC USER RESPONSE
+// ========================================
+
 export const toPublicUser = (user: PublicUserInput) => {
   return {
     id: user._id.toString(),
@@ -68,6 +83,10 @@ export const toPublicUser = (user: PublicUserInput) => {
     updatedAt: user.updatedAt,
   };
 };
+
+// ========================================
+// DUMMY PASSWORD HASH
+// ========================================
 
 let dummyPasswordHash: Promise<string> | undefined;
 
@@ -223,33 +242,94 @@ export const refreshUserSession = async (refreshToken: string) => {
 };
 
 // ========================================
-// LOGOUT
+// GET CURRENT USER
 // ========================================
 
-export const logoutUser = async (refreshToken?: string): Promise<void> => {
-  if (!refreshToken) {
-    return;
+export const getCurrentUser = async (userId: string) => {
+  const user = await findUserById(userId);
+
+  if (!user) {
+    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
   }
 
-  let payload;
+  if (!user.isActive) {
+    throw new ApiError(403, AUTH_MESSAGES.ACCOUNT_DISABLED);
+  }
 
+  return toPublicUser(user);
+};
+
+// ========================================
+// VERIFY LOGOUT TOKEN
+// ========================================
+
+const getLogoutTokenPayload = (
+  token: string,
+  type: "access" | "refresh",
+): LogoutTokenPayload | null => {
   try {
-    payload = verifyRefreshToken(refreshToken);
+    if (type === "refresh") {
+      return verifyRefreshToken(token);
+    }
+
+    return verifyAccessToken(token);
   } catch (error) {
     if (error instanceof ApiError && error.statusCode === 401) {
-      // Invalid or expired tokens cannot
-      // authenticate a session.
-      return;
+      return null;
     }
 
     throw error;
   }
+};
 
-  const session = await findSessionById(payload.sessionId);
+// ========================================
+// LOGOUT CURRENT SESSION
+// ========================================
 
-  if (!session || session.userId.toString() !== payload.sub) {
-    return;
+export const logoutUser = async (input: LogoutInput): Promise<void> => {
+  const payloads: LogoutTokenPayload[] = [];
+
+  if (input.refreshToken) {
+    const payload = getLogoutTokenPayload(input.refreshToken, "refresh");
+
+    if (payload) {
+      payloads.push(payload);
+    }
   }
 
-  await revokeSession(payload.sessionId, SESSION_REVOCATION_REASONS.LOGOUT);
+  if (input.accessToken) {
+    const payload = getLogoutTokenPayload(input.accessToken, "access");
+
+    if (payload) {
+      payloads.push(payload);
+    }
+  }
+
+  const processedSessions = new Set<string>();
+
+  for (const payload of payloads) {
+    const sessionKey = `${payload.sub}:${payload.sessionId}`;
+
+    if (processedSessions.has(sessionKey)) {
+      continue;
+    }
+
+    processedSessions.add(sessionKey);
+
+    const session = await findSessionById(payload.sessionId);
+
+    if (!session || session.userId.toString() !== payload.sub) {
+      continue;
+    }
+
+    await revokeSession(payload.sessionId, SESSION_REVOCATION_REASONS.LOGOUT);
+  }
+};
+
+// ========================================
+// LOGOUT ALL DEVICES
+// ========================================
+
+export const logoutAllDevices = async (userId: string): Promise<void> => {
+  await revokeAllUserSessions(userId, SESSION_REVOCATION_REASONS.LOGOUT_ALL);
 };
