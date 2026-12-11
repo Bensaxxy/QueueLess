@@ -4,16 +4,24 @@ import { ApiError } from "../../utils/api-error";
 
 import { hashPassword, comparePassword } from "../../utils/password";
 
+import { verifyRefreshToken } from "../../utils/token";
+
 import {
   createUser,
   findUserByEmail,
   findUserByEmailWithPassword,
+  findUserById,
   updateLastLogin,
 } from "../users/user.service";
 
-import { createSession } from "../sessions/session.service";
+import {
+  createSession,
+  rotateSession,
+  findSessionById,
+  revokeSession,
+} from "../sessions/session.service";
 
-import { AUTH_MESSAGES } from "./auth.constants";
+import { AUTH_MESSAGES, SESSION_REVOCATION_REASONS } from "./auth.constants";
 
 import type { RegisterInput, LoginInput } from "./auth.validation";
 
@@ -37,7 +45,7 @@ interface PublicUserInput {
   updatedAt: Date;
 }
 
-const toPublicUser = (user: PublicUserInput) => {
+export const toPublicUser = (user: PublicUserInput) => {
   return {
     id: user._id.toString(),
 
@@ -60,9 +68,6 @@ const toPublicUser = (user: PublicUserInput) => {
     updatedAt: user.updatedAt,
   };
 };
-
-// Used to reduce timing differences between
-// unknown-email and incorrect-password requests.
 
 let dummyPasswordHash: Promise<string> | undefined;
 
@@ -167,4 +172,84 @@ export const loginUser = async (
 
     refreshMaxAge: session.refreshMaxAge,
   };
+};
+
+// ========================================
+// REFRESH AUTHENTICATION TOKENS
+// ========================================
+
+export const refreshUserSession = async (refreshToken: string) => {
+  const payload = verifyRefreshToken(refreshToken);
+
+  const user = await findUserById(payload.sub);
+
+  if (!user) {
+    await revokeSession(
+      payload.sessionId,
+      SESSION_REVOCATION_REASONS.ACCOUNT_NOT_FOUND,
+    );
+
+    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
+  }
+
+  if (!user.isActive) {
+    await revokeSession(
+      payload.sessionId,
+      SESSION_REVOCATION_REASONS.ACCOUNT_DISABLED,
+    );
+
+    throw new ApiError(403, AUTH_MESSAGES.ACCOUNT_DISABLED);
+  }
+
+  const session = await rotateSession({
+    sessionId: payload.sessionId,
+
+    userId: user._id.toString(),
+
+    role: user.role,
+
+    currentRefreshToken: refreshToken,
+  });
+
+  return {
+    user: toPublicUser(user),
+
+    sessionId: session.sessionId,
+
+    tokens: session.tokens,
+
+    refreshMaxAge: session.refreshMaxAge,
+  };
+};
+
+// ========================================
+// LOGOUT
+// ========================================
+
+export const logoutUser = async (refreshToken?: string): Promise<void> => {
+  if (!refreshToken) {
+    return;
+  }
+
+  let payload;
+
+  try {
+    payload = verifyRefreshToken(refreshToken);
+  } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 401) {
+      // Invalid or expired tokens cannot
+      // authenticate a session.
+      return;
+    }
+
+    throw error;
+  }
+
+  const session = await findSessionById(payload.sessionId);
+
+  if (!session || session.userId.toString() !== payload.sub) {
+    return;
+  }
+
+  await revokeSession(payload.sessionId, SESSION_REVOCATION_REASONS.LOGOUT);
 };

@@ -18,11 +18,32 @@ export const AUTH_MESSAGES = {
 
   INVALID_REFRESH_TOKEN: "Invalid or expired refresh token",
 
-  SESSION_EXPIRED: "Your session has expired",
+  REFRESH_TOKEN_REQUIRED: "Refresh token is required",
 
-  SESSION_REVOKED: "Your session is no longer active",
+  REFRESH_TOKEN_REUSED:
+    "Session security violation detected. Please log in again.",
+
+  SESSION_NOT_FOUND: "Session could not be found",
+
+  SESSION_EXPIRED: "Your session has expired. Please log in again.",
+
+  SESSION_REVOKED: "Your session is no longer active. Please log in again.",
 
   ACCOUNT_DISABLED: "Your account has been disabled",
 
   FORBIDDEN: "You do not have permission to perform this action",
+} as const;
+
+export const SESSION_REVOCATION_REASONS = {
+  LOGOUT: "User logged out",
+
+  LOGOUT_ALL: "User logged out from all devices",
+
+  TOKEN_REUSE: "Refresh token reuse detected",
+
+  SESSION_EXPIRED: "Session expired",
+
+  ACCOUNT_DISABLED: "User account disabled",
+
+  ACCOUNT_NOT_FOUND: "User account no longer exists",
 } as const;

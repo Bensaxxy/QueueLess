@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { register, login } from "./auth.controller";
+import { register, login, refresh, logout } from "./auth.controller";
 
 import { registerSchema, loginSchema } from "./auth.validation";
 
@@ -9,6 +9,7 @@ import { validateBody } from "../../middleware/validate.middleware";
 import {
   registerRateLimiter,
   loginRateLimiter,
+  refreshRateLimiter,
   authRateLimiter,
 } from "../../middleware/rate-limit.middleware";
 
@@ -23,7 +24,7 @@ router.use(authRateLimiter);
 router.use(validateOrigin);
 
 // ========================================
-// PUBLIC AUTHENTICATION ROUTES
+// REGISTER
 // ========================================
 
 router.post(
@@ -36,6 +37,10 @@ router.post(
   asyncHandler(register),
 );
 
+// ========================================
+// LOGIN
+// ========================================
+
 router.post(
   "/login",
 
@@ -44,6 +49,28 @@ router.post(
   validateBody(loginSchema),
 
   asyncHandler(login),
+);
+
+// ========================================
+// REFRESH TOKENS
+// ========================================
+
+router.post(
+  "/refresh",
+
+  refreshRateLimiter,
+
+  asyncHandler(refresh),
+);
+
+// ========================================
+// LOGOUT
+// ========================================
+
+router.post(
+  "/logout",
+
+  asyncHandler(logout),
 );
 
 export default router;
