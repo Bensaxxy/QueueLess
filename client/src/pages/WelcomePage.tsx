@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  ArrowRight,
   Building2,
   ChevronDown,
-  CircleAlert,
   ListOrdered,
   LogOut,
   Monitor,
@@ -15,7 +13,7 @@ import {
 
 import { motion, AnimatePresence } from "motion/react";
 
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 
 import { toast } from "sonner";
 
@@ -28,6 +26,7 @@ import { useAuthStore } from "../features/auth/stores/auth.store";
 import { useLogout } from "../features/auth/hooks/useLogout";
 
 import { getApiError } from "../lib/api-error";
+import { useBusiness } from "../features/business/hooks/useBusiness";
 const onboardingSteps = [
   {
     icon: Building2,
@@ -70,6 +69,8 @@ export default function WelcomePage() {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const isLoggingOut = logoutMutation.isPending;
+
+  const businessQuery = useBusiness();
 
   // Close the account menu when
   // clicking outside it or pressing Escape.
@@ -167,6 +168,10 @@ export default function WelcomePage() {
     `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
 
   const roleLabel = user.role === "ADMIN" ? "Administrator" : "Business owner";
+
+  if (businessQuery.isSuccess && businessQuery.data) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <div className="min-h-dvh bg-background">
@@ -370,10 +375,44 @@ export default function WelcomePage() {
             ))}
           </div>
 
-          <Button size="lg" disabled className="mt-7">
-            Set up your business
-            <ArrowRight size={18} />
-          </Button>
+         <Button
+  fullWidth
+  size="lg"
+  disabled={
+    businessQuery.isPending ||
+    businessQuery.isError
+  }
+  onClick={() => navigate("/business/setup")}
+>
+  Set up your business
+</Button>
+
+{businessQuery.isPending && (
+  <p className="mt-3 text-center text-xs text-gray-500">
+    Checking your business information...
+  </p>
+)}
+
+{businessQuery.isError && (
+  <div className="mt-4 space-y-3 text-center">
+    <p
+      role="alert"
+      className="text-sm text-red-600"
+    >
+      Unable to check your business information.
+    </p>
+
+    <Button
+      variant="outline"
+      isLoading={businessQuery.isFetching}
+      onClick={() => {
+        void businessQuery.refetch();
+      }}
+    >
+      Try again
+    </Button>
+  </div>
+)}
 
           <p className="mt-3 text-xs text-muted">
             Business setup is coming in Phase 3.

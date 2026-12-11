@@ -21,6 +21,10 @@ import GuestRoute from "./GuestRoute";
 import ProtectedRoute from "./ProtectedRoute";
 import VerifyEmailPage from "../features/auth/pages/VerifyEmailPage";
 import CheckYourEmailPage from "../features/auth/pages/CheckYourEmailPage";
+import BusinessOnboardingPage from "../features/business/pages/BusinessOnboardingPage";
+import BusinessSetupSuccessPage from "../features/business/pages/BusinessSetupSuccessPage";
+import BusinessRoute from "./BusinessRoute";
+import BusinessWorkspacePage from "../features/business/pages/BusinessWorkspacePage";
 
 export default function AppRoutes() {
   return (
@@ -56,6 +60,17 @@ export default function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/welcome" element={<WelcomePage />} />
+
+        <Route path="/business/setup" element={<BusinessOnboardingPage />} />
+
+        <Route
+          path="/business/setup-success"
+          element={<BusinessSetupSuccessPage />}
+        />
+
+        <Route element={<BusinessRoute />}>
+          <Route path="/dashboard" element={<BusinessWorkspacePage />} />
+        </Route>
       </Route>
 
       {/* Not found */}
