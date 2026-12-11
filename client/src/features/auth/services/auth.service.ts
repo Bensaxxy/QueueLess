@@ -1,11 +1,13 @@
+import api from "../../../services/api";
 import type { ApiResponse } from "../../../types/api.types";
+
 import type {
-  AuthResponse,
   AuthUser,
+  AuthResponse,
+  RegisterResponse,
   LoginCredentials,
   RegisterCredentials,
-} from "../../../types/auth.types";
-import api from "../../../services/api";
+} from "../types/auth.types";
 
 // ========================================
 // REGISTER
@@ -13,13 +15,13 @@ import api from "../../../services/api";
 
 export const registerAccount = async (
   credentials: RegisterCredentials,
-): Promise<AuthUser> => {
-  const response = await api.post<ApiResponse<AuthResponse>>(
+): Promise<RegisterResponse> => {
+  const response = await api.post<ApiResponse<RegisterResponse>>(
     "/auth/register",
     credentials,
   );
 
-  return response.data.data.user;
+  return response.data.data;
 };
 
 // ========================================
@@ -38,7 +40,7 @@ export const loginAccount = async (
 };
 
 // ========================================
-// GET CURRENT USER
+// CURRENT USER
 // ========================================
 
 export const getCurrentUser = async (): Promise<AuthUser> => {
@@ -48,11 +50,11 @@ export const getCurrentUser = async (): Promise<AuthUser> => {
 };
 
 // ========================================
-// LOGOUT CURRENT DEVICE
+// LOGOUT
 // ========================================
 
 export const logoutAccount = async (): Promise<void> => {
-  await api.post<ApiResponse<null>>("/auth/logout");
+  await api.post("/auth/logout");
 };
 
 // ========================================
@@ -60,5 +62,5 @@ export const logoutAccount = async (): Promise<void> => {
 // ========================================
 
 export const logoutAllDevices = async (): Promise<void> => {
-  await api.post<ApiResponse<null>>("/auth/logout-all");
+  await api.post("/auth/logout-all");
 };

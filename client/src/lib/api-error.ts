@@ -1,88 +1,82 @@
 import axios from "axios";
 
-import type { ApiErrorResponse, ApiFieldError } from "../types/api.types";
+import type {
+  ApiErrorResponse,
+  ApiFieldError,
+} from "../types/api.types";
 
-export interface ParsedApiError {
+export interface NormalizedApiError {
   statusCode: number | null;
-
   message: string;
-
+  code?: string;
   errors: ApiFieldError[];
 }
 
-export const getApiError = (error: unknown): ParsedApiError => {
-  if (axios.isAxiosError<ApiErrorResponse>(error)) {
-    if (error.code === "ECONNABORTED") {
+export const getApiError = (
+  error: unknown
+): NormalizedApiError => {
+  if (
+    axios.isAxiosError<ApiErrorResponse>(
+      error
+    )
+  ) {
+    const response = error.response;
+
+    if (!response) {
+      if (
+        error.code === "ECONNABORTED" ||
+        error.code === "ETIMEDOUT"
+      ) {
+        return {
+          statusCode: null,
+          message:
+            "The request timed out. Please try again.",
+          errors: [],
+        };
+      }
+
       return {
         statusCode: null,
-
-        message: "The request took too long. Please try again.",
-
-        errors: [],
-      };
-    }
-
-    if (!error.response) {
-      return {
-        statusCode: null,
-
         message:
-          "Unable to connect to QueueLess. Please check your connection and try again.",
-
+          "Unable to connect to the server. Please check your internet connection.",
         errors: [],
       };
     }
 
-    const statusCode = error.response.status;
+    const statusCode = response.status;
 
-    const data = error.response.data;
+    const data = response.data;
 
-    const fallbackMessages: Record<number, string> = {
-      400: "Please check the information you entered.",
-
-      401: "Authentication failed. Please sign in again.",
-
-      403: "You do not have permission to perform this action.",
-
-      404: "The requested resource could not be found.",
-
-      409: "This information is already in use.",
-
-      422: "Please check the information you entered.",
-
-      429: "Too many requests. Please try again later.",
-
-      500: "Something went wrong. Please try again.",
-
-      503: "QueueLess is temporarily unavailable.",
-    };
-
-    const backendMessage =
-      typeof data?.message === "string" ? data.message : undefined;
-
-    const errors = Array.isArray(data?.errors)
-      ? data.errors.filter((item) => item && typeof item.message === "string")
-      : [];
+    if (statusCode >= 500) {
+      return {
+        statusCode,
+        message:
+          "Something went wrong on our end. Please try again later.",
+        errors: [],
+      };
+    }
 
     return {
       statusCode,
 
       message:
-        statusCode >= 500
-          ? (fallbackMessages[statusCode] ??
-            "Something went wrong. Please try again.")
-          : (backendMessage ??
-            fallbackMessages[statusCode] ??
-            "Unable to complete your request."),
+        typeof data?.message === "string"
+          ? data.message
+          : "Something went wrong. Please try again.",
 
-      errors,
+      code: data?.code,
+
+      errors: Array.isArray(data?.errors)
+        ? data.errors
+        : [],
     };
   }
 
   return {
     statusCode: null,
 
-    message: "An unexpected error occurred. Please try again.",
+    message:
+      "An unexpected error occurred. Please try again.",
 
     errors: [],
   };

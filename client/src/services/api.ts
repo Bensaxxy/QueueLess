@@ -32,6 +32,8 @@ const excludedAuthEndpoints = new Set([
   "/auth/logout-all",
   "/auth/forgot-password",
   "/auth/reset-password",
+  "/auth/verify-email",
+  "/auth/resend-verification",
 ]);
 
 const isExcludedEndpoint = (config: AuthRequestConfig): boolean => {

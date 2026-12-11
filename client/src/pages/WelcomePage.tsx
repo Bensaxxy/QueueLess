@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Building2,
   ChevronDown,
+  CircleAlert,
   ListOrdered,
   LogOut,
   Monitor,
@@ -27,7 +28,6 @@ import { useAuthStore } from "../features/auth/stores/auth.store";
 import { useLogout } from "../features/auth/hooks/useLogout";
 
 import { getApiError } from "../lib/api-error";
-
 const onboardingSteps = [
   {
     icon: Building2,
@@ -397,8 +397,8 @@ export default function WelcomePage() {
             <div>
               <dt className="text-xs text-muted">Email address</dt>
 
-              <dd className="mt-1 break-all text-sm font-medium">
-                {user.email}
+              <dd className="mt-2">
+                <p className="break-words text-sm font-medium">{user.email}</p>
               </dd>
             </div>
 

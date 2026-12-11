@@ -21,7 +21,8 @@ import type {
   AuthUser,
   LoginCredentials,
   RegisterCredentials,
-} from "../../../types/auth.types";
+  RegisterResponse,
+} from "../types/auth.types";
 
 let initializationPromise: Promise<void> | null = null;
 
@@ -145,18 +146,10 @@ export const signIn = (credentials: LoginCredentials): Promise<AuthUser> => {
 // REGISTRATION
 // ========================================
 
-export const signUp = (credentials: RegisterCredentials): Promise<AuthUser> => {
-  return withAuthLock(async () => {
-    const user = await registerAccount(credentials);
-
-    advanceRefreshVersion();
-
-    acceptAuthenticatedUser(user);
-
-    publishAuthEvent("SIGNED_IN");
-
-    return user;
-  });
+export const signUp = async (
+  credentials: RegisterCredentials,
+): Promise<RegisterResponse> => {
+  return registerAccount(credentials);
 };
 
 // ========================================

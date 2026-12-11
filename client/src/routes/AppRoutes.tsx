@@ -1,8 +1,4 @@
-
-import {
-  Route,
-  Routes,
-} from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 
 import AuthLayout from "../components/layouts/AuthLayout";
 
@@ -23,62 +19,48 @@ import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
 import GuestRoute from "./GuestRoute";
 
 import ProtectedRoute from "./ProtectedRoute";
+import VerifyEmailPage from "../features/auth/pages/VerifyEmailPage";
+import CheckYourEmailPage from "../features/auth/pages/CheckYourEmailPage";
 
 export default function AppRoutes() {
   return (
     <Routes>
       {/* Public homepage */}
 
-      <Route
-        path="/"
-        element={<HomePage />}
-      />
+      <Route path="/" element={<HomePage />} />
 
       {/* Guest-only authentication routes */}
 
       <Route element={<GuestRoute />}>
         <Route element={<AuthLayout />}>
-          <Route
-            path="/login"
-            element={<LoginPage />}
-          />
+          <Route path="/login" element={<LoginPage />} />
 
-          <Route
-            path="/register"
-            element={<RegisterPage />}
-          />
+          <Route path="/register" element={<RegisterPage />} />
 
-          <Route
-            path="/forgot-password"
-            element={<ForgotPasswordPage />}
-          />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
       </Route>
 
       {/* Public password reset route */}
 
       <Route element={<AuthLayout />}>
-        <Route
-          path="/reset-password"
-          element={<ResetPasswordPage />}
-        />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+      </Route>
+
+      <Route element={<AuthLayout />}>
+        <Route path="/check-email" element={<CheckYourEmailPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
       </Route>
 
       {/* Protected application routes */}
 
       <Route element={<ProtectedRoute />}>
-        <Route
-          path="/welcome"
-          element={<WelcomePage />}
-        />
+        <Route path="/welcome" element={<WelcomePage />} />
       </Route>
 
       {/* Not found */}
 
-      <Route
-        path="*"
-        element={<NotFoundPage />}
-      />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

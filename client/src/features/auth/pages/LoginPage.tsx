@@ -1,81 +1,72 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
-  ArrowRight,
-  CircleAlert,
-  LogIn,
   Mail,
-  ShieldCheck,
+  LockKeyhole,
+  LogIn,
+  ArrowRight,
+  CircleCheck,
 } from "lucide-react";
 
 import { motion } from "motion/react";
 
 import { toast } from "sonner";
 
-import Button from "../../../components/ui/Button";
-
 import Input from "../../../components/ui/Input";
-
+import Button from "../../../components/ui/Button";
 import PasswordInput from "../../../components/ui/PasswordInput";
+import { loginSchema, type LoginFormValues } from "../schemas/auth.schema";
 
 import { getApiError } from "../../../lib/api-error";
 
 import { applyFormErrors } from "../../../lib/form-error";
 
-import { loginSchema, type LoginFormValues } from "../schemas/auth.schema";
+import type { LoginNavigationState } from "../types/auth.types";
 import { useLogin } from "../../../hooks/useLogin";
 import AuthHeader from "../../../components/AuthHeader";
 
 export default function LoginPage() {
   const navigate = useNavigate();
 
+  const location = useLocation();
+
   const loginMutation = useLogin();
+
+  const state = location.state as LoginNavigationState | null;
+
+  const emailVerified = state?.emailVerified === true;
+
+  const initialEmail = typeof state?.email === "string" ? state.email : "";
 
   const {
     register,
-
     handleSubmit,
-
     setError,
-
     clearErrors,
-
-    reset,
-
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
 
     mode: "onTouched",
 
     defaultValues: {
-      email: "",
+      email: initialEmail,
 
       password: "",
     },
   });
 
-  const isLoading = isSubmitting || loginMutation.isPending;
-
-  // ======================================
-  // LOGIN SUBMISSION
-  // ======================================
-
   const onSubmit = async (values: LoginFormValues) => {
-    clearErrors();
+    clearErrors("root");
 
     try {
-      const user = await loginMutation.mutateAsync(values);
+      await loginMutation.mutateAsync(values);
 
-      reset();
-
-      toast.success(`Welcome back, ${user.firstName}!`, {
-        description: "You have successfully signed in.",
-      });
+      toast.success("Welcome back!");
 
       navigate("/welcome", {
         replace: true,
@@ -83,13 +74,33 @@ export default function LoginPage() {
     } catch (error) {
       const apiError = getApiError(error);
 
-      const hasFieldErrors = applyFormErrors<LoginFormValues>(
-        error,
+      // Correct credentials but
+      // email has not been verified.
 
-        setError,
+      if (apiError.code === "EMAIL_NOT_VERIFIED") {
+        toast.info(
+          "Email verification required.",
 
-        ["email", "password"],
-      );
+          {
+            description: "Please verify your email address before signing in.",
+          },
+        );
+
+        navigate("/check-email", {
+          replace: true,
+
+          state: {
+            email: values.email,
+          },
+        });
+
+        return;
+      }
+
+      const hasFieldErrors = applyFormErrors(error, setError, [
+        "email",
+        "password",
+      ]);
 
       if (!hasFieldErrors) {
         setError("root.serverError", {
@@ -107,14 +118,14 @@ export default function LoginPage() {
     <motion.div
       initial={{
         opacity: 0,
-        y: 12,
+        y: 10,
       }}
       animate={{
         opacity: 1,
         y: 0,
       }}
       transition={{
-        duration: 0.35,
+        duration: 0.3,
       }}
       className="w-full"
     >
@@ -122,60 +133,87 @@ export default function LoginPage() {
         icon={LogIn}
         title="Welcome back."
         description="
-          Sign in to manage your business
-          and create better waiting
-          experiences.
+          Sign in to manage your queues
+          and business.
         "
       />
 
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* Server error */}
+      {/* Successful verification notice */}
 
-        {errors.root?.serverError && (
+      {emailVerified && (
+        <div
+          role="status"
+          className="
+            mb-6 flex items-start gap-3
+            rounded-xl border
+            border-primary-200
+            bg-primary-50 p-4
+          "
+        >
+          <CircleCheck
+            size={22}
+            className="
+              shrink-0 text-primary-700
+            "
+          />
+
+          <div>
+            <p
+              className="
+                text-sm font-semibold
+                text-primary-900
+              "
+            >
+              Email successfully verified
+            </p>
+
+            <p
+              className="
+                mt-1 text-sm leading-6
+                text-primary-800
+              "
+            >
+              Your account is ready. You can now sign in.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        {errors.root?.serverError?.message && (
           <div
             role="alert"
             className="
-              flex items-start gap-3
               rounded-xl border
               border-red-200 bg-red-50
-              p-4 text-sm text-red-700
+              p-4 text-sm leading-6
+              text-red-800
             "
           >
-            <CircleAlert size={18} className="mt-0.5 shrink-0" />
-
-            <p>{errors.root.serverError.message}</p>
+            {errors.root.serverError.message}
           </div>
         )}
 
-        {/* Email */}
-
         <Input
-          {...register("email")}
           label="Email address"
           type="email"
-          placeholder="you@example.com"
+          placeholder="Enter your email address"
           autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          disabled={isLoading}
           leftIcon={<Mail size={18} />}
           error={errors.email?.message}
+          disabled={loginMutation.isPending}
+          {...register("email")}
         />
 
-        {/* Password */}
-
         <PasswordInput
-          {...register("password")}
           label="Password"
           placeholder="Enter your password"
           autoComplete="current-password"
-          required
-          disabled={isLoading}
+          leftIcon={<LockKeyhole size={18} />}
           error={errors.password?.message}
+          disabled={loginMutation.isPending}
+          {...register("password")}
         />
-
-        {/* Forgot password */}
 
         <div className="flex justify-end">
           <Link
@@ -183,22 +221,18 @@ export default function LoginPage() {
             className="
               text-sm font-semibold
               text-primary-700
-              transition-colors
               hover:text-primary-800
-              hover:underline
             "
           >
             Forgot password?
           </Link>
         </div>
 
-        {/* Sign in button */}
-
         <Button
           type="submit"
           size="lg"
           fullWidth
-          isLoading={isLoading}
+          isLoading={loginMutation.isPending}
           loadingText="Signing in..."
         >
           Sign in
@@ -206,39 +240,41 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      {/* Registration link */}
-
       <p
         className="
           mt-7 text-center
           text-sm text-muted
         "
       >
-        New to QueueLess?{" "}
+        Don't have an account?{" "}
         <Link
           to="/register"
           className="
-            font-semibold text-primary-700
+            font-semibold
+            text-primary-700
             hover:text-primary-800
-            hover:underline
           "
         >
-          Create an account
+          Create account
         </Link>
       </p>
 
-      {/* Security information */}
-
       <div
         className="
-          mt-10 flex items-center
-          justify-center gap-2
-          border-t border-border
-          pt-6 text-xs text-muted
+          mt-5 border-t border-border
+          pt-5 text-center
         "
       >
-        <ShieldCheck size={16} className="shrink-0" />
-        Your account security matters to us.
+        <Link
+          to="/check-email"
+          className="
+            text-sm font-medium
+            text-muted
+            hover:text-primary-700
+          "
+        >
+          Need a new verification email?
+        </Link>
       </div>
     </motion.div>
   );
