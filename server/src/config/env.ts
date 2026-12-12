@@ -1,4 +1,3 @@
-
 import dotenv from "dotenv";
 import { z } from "zod";
 
@@ -10,26 +9,17 @@ const envSchema = z
       .enum(["development", "test", "production"])
       .default("development"),
 
-    PORT: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(65535)
-      .default(5000),
+    PORT: z.coerce.number().int().min(1).max(65535).default(5000),
 
-    CLIENT_URL: z
-      .string()
-      .url()
-      .default("http://localhost:5173"),
+    CLIENT_URL: z.string().url().default("http://localhost:5173"),
 
     MONGODB_URI: z
       .string()
       .min(1)
       .refine(
         (value) =>
-          value.startsWith("mongodb://") ||
-          value.startsWith("mongodb+srv://"),
-        "Invalid MongoDB connection URI"
+          value.startsWith("mongodb://") || value.startsWith("mongodb+srv://"),
+        "Invalid MongoDB connection URI",
       ),
 
     JWT_ACCESS_SECRET: z.string().min(64),
@@ -46,33 +36,17 @@ const envSchema = z
       .regex(/^[1-9]\d*[smhd]$/)
       .default("7d"),
 
-    BCRYPT_SALT_ROUNDS: z.coerce
-      .number()
-      .int()
-      .min(10)
-      .max(15)
-      .default(12),
+    BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
 
-    SESSION_MAX_AGE_DAYS: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(90)
-      .default(30),
+    SESSION_MAX_AGE_DAYS: z.coerce.number().int().min(1).max(90).default(30),
 
     // ====================================
     // EMAIL CONFIGURATION
     // ====================================
 
-    EMAIL_MODE: z
-      .enum(["ethereal", "smtp"])
-      .default("ethereal"),
+    EMAIL_MODE: z.enum(["ethereal", "smtp"]).default("ethereal"),
 
-    EMAIL_FROM_NAME: z
-      .string()
-      .min(1)
-      .max(100)
-      .default("QueueLess"),
+    EMAIL_FROM_NAME: z.string().min(1).max(100).default("QueueLess"),
 
     EMAIL_FROM_ADDRESS: z
       .string()
@@ -81,12 +55,7 @@ const envSchema = z
 
     SMTP_HOST: z.string().default(""),
 
-    SMTP_PORT: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(65535)
-      .default(587),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
 
     SMTP_SECURE: z
       .enum(["true", "false"])
@@ -96,42 +65,34 @@ const envSchema = z
     SMTP_USER: z.string().default(""),
 
     SMTP_PASS: z.string().default(""),
+
+    CLOUDINARY_CLOUD_NAME: z.string().trim().min(1),
+    CLOUDINARY_API_KEY: z.string().trim().min(1),
+    CLOUDINARY_API_SECRET: z.string().trim().min(1),
   })
   .superRefine((data, context) => {
-    if (
-      data.JWT_ACCESS_SECRET ===
-      data.JWT_REFRESH_SECRET
-    ) {
+    if (data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET) {
       context.addIssue({
         code: "custom",
 
         path: ["JWT_REFRESH_SECRET"],
 
-        message:
-          "Access and refresh token secrets must be different",
+        message: "Access and refresh token secrets must be different",
       });
     }
 
-    if (
-      data.NODE_ENV === "production" &&
-      data.EMAIL_MODE !== "smtp"
-    ) {
+    if (data.NODE_ENV === "production" && data.EMAIL_MODE !== "smtp") {
       context.addIssue({
         code: "custom",
 
         path: ["EMAIL_MODE"],
 
-        message:
-          "Production requires SMTP email delivery",
+        message: "Production requires SMTP email delivery",
       });
     }
 
     if (data.EMAIL_MODE === "smtp") {
-      const requiredFields = [
-        "SMTP_HOST",
-        "SMTP_USER",
-        "SMTP_PASS",
-      ] as const;
+      const requiredFields = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"] as const;
 
       for (const field of requiredFields) {
         if (!data[field].trim()) {
@@ -140,41 +101,29 @@ const envSchema = z
 
             path: [field],
 
-            message:
-              `${field} is required in SMTP mode`,
+            message: `${field} is required in SMTP mode`,
           });
         }
       }
 
-      if (
-        data.EMAIL_FROM_ADDRESS.endsWith(
-          ".example"
-        )
-      ) {
+      if (data.EMAIL_FROM_ADDRESS.endsWith(".example")) {
         context.addIssue({
           code: "custom",
 
           path: ["EMAIL_FROM_ADDRESS"],
 
-          message:
-            "SMTP mode requires a real sender email address",
+          message: "SMTP mode requires a real sender email address",
         });
       }
     }
   });
 
-const parsedEnv = envSchema.safeParse(
-  process.env
-);
+const parsedEnv = envSchema.safeParse(process.env);
 
 if (!parsedEnv.success) {
-  console.error(
-    "Invalid environment configuration:"
-  );
+  console.error("Invalid environment configuration:");
 
-  console.error(
-    parsedEnv.error.flatten().fieldErrors
-  );
+  console.error(parsedEnv.error.flatten().fieldErrors);
 
   process.exit(1);
 }

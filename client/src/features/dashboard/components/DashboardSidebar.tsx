@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 
-import { Building2, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
 import { cn } from "../../../lib/utils";
 
@@ -10,6 +10,7 @@ import { BUSINESS_CATEGORY_LABELS } from "../../business/constants/business.cons
 
 import { DASHBOARD_NAVIGATION } from "../constants/navigation.constants";
 import Logo from "../../../components/common/Logo";
+import BusinessLogo from "../../settings/components/BusinessLogo";
 
 interface DashboardSidebarProps {
   collapsed?: boolean;
@@ -69,15 +70,11 @@ const DashboardSidebar = ({
         title={isCollapsed ? business?.name : undefined}
       >
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-emerald-100 text-emerald-700">
-          {business?.logoUrl ? (
-            <img
-              src={business.logoUrl}
-              alt=""
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <Building2 size={20} />
-          )}
+          <BusinessLogo
+            name={business?.name ?? "Your business"}
+            logoUrl={business?.logoUrl}
+            size="sm"
+          />
         </div>
 
         {!isCollapsed && (

@@ -21,48 +21,28 @@ import {
   updateMyBusinessController,
 } from "./business.controller";
 
-const router = Router();
+import brandingRoutes from "./branding/branding.routes";
 
-// ========================================
-// AUTHENTICATION AND AUTHORIZATION
-// ========================================
+const router = Router();
 
 router.use(authenticate);
 
 router.use(authorize(UserRole.BUSINESS_OWNER));
 
-// ========================================
-// CREATE BUSINESS
-// ========================================
-
 router.post(
   "/",
-
   validateBody(createBusinessSchema),
-
   asyncHandler(createBusinessController),
 );
 
-// ========================================
-// GET MY BUSINESS
-// ========================================
-
-router.get(
-  "/me",
-
-  asyncHandler(getMyBusinessController),
-);
-
-// ========================================
-// UPDATE MY BUSINESS
-// ========================================
+router.get("/me", asyncHandler(getMyBusinessController));
 
 router.patch(
   "/me",
-
   validateBody(updateBusinessSchema),
-
   asyncHandler(updateMyBusinessController),
 );
+
+router.use("/me/branding", brandingRoutes);
 
 export default router;
