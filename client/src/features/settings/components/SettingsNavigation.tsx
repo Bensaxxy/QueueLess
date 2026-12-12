@@ -6,7 +6,9 @@ import type { SettingsTab } from "../types/settings.types";
 
 interface SettingsNavigationProps {
   activeTab: SettingsTab;
+
   onChange: (tab: SettingsTab) => void;
+
   disabled?: boolean;
 }
 
@@ -14,25 +16,21 @@ const navigationItems: {
   label: string;
   value: SettingsTab;
   icon: LucideIcon;
-  available: boolean;
 }[] = [
   {
     label: "Business profile",
     value: "business",
     icon: Building2,
-    available: true,
   },
   {
     label: "Branding",
     value: "branding",
     icon: Palette,
-    available: true,
   },
   {
     label: "Account & security",
     value: "account",
     icon: ShieldCheck,
-    available: false,
   },
 ];
 
@@ -55,16 +53,14 @@ const SettingsNavigation = ({
           <button
             key={item.value}
             type="button"
-            disabled={disabled || !item.available}
+            disabled={disabled && item.value !== "account"}
             aria-current={isActive ? "page" : undefined}
-            title={!item.available ? "Coming soon" : item.label}
             onClick={() => onChange(item.value)}
             className={cn(
-              "inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-4 text-sm font-medium transition",
+              "inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
               isActive
                 ? "border-emerald-600 text-emerald-700"
                 : "border-transparent text-gray-500 hover:text-gray-900",
-              !item.available && "cursor-not-allowed opacity-50",
             )}
           >
             <Icon size={18} />

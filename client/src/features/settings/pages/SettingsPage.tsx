@@ -12,6 +12,8 @@ import { useBusiness } from "../../business/hooks/useBusiness";
 
 import PageHeader from "../../dashboard/components/PageHeader";
 
+import AccountSettings from "../../account/components/AccountSettings";
+
 import SettingsNavigation from "../components/SettingsNavigation";
 
 import BusinessProfileCard from "../components/BusinessProfileCard";
@@ -72,6 +74,8 @@ const SettingsPage = () => {
 
   const business = businessQuery.data;
 
+  const isAccountTab = activeTab === "account";
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -85,9 +89,9 @@ const SettingsPage = () => {
         disabled={businessQuery.isPending || !business}
       />
 
-      {businessQuery.isPending && <SettingsSkeleton />}
+      {!isAccountTab && businessQuery.isPending && <SettingsSkeleton />}
 
-      {!business && businessQuery.isError && (
+      {!isAccountTab && !business && businessQuery.isError && (
         <section className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500">
             <AlertCircle size={30} />
@@ -115,7 +119,7 @@ const SettingsPage = () => {
         </section>
       )}
 
-      {businessQuery.isSuccess && !business && (
+      {!isAccountTab && businessQuery.isSuccess && !business && (
         <section className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
             <Building2 size={30} />
@@ -138,7 +142,7 @@ const SettingsPage = () => {
         </section>
       )}
 
-      {business && businessQuery.isError && (
+      {!isAccountTab && business && businessQuery.isError && (
         <div
           role="alert"
           className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
@@ -149,7 +153,7 @@ const SettingsPage = () => {
       )}
 
       {business && (
-        <div key={business.id} className="space-y-6">
+        <div key={business.id}>
           <div hidden={activeTab !== "business"} className="space-y-6">
             <BusinessProfileCard business={business} />
 
@@ -161,6 +165,10 @@ const SettingsPage = () => {
           </div>
         </div>
       )}
+
+      <div hidden={!isAccountTab}>
+        <AccountSettings />
+      </div>
     </div>
   );
 };

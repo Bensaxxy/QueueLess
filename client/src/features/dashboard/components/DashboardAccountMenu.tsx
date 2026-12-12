@@ -13,6 +13,7 @@ import { useAuthStore } from "../../auth/stores/auth.store";
 import { signOut } from "../../auth/services/auth-session.service";
 
 import { getApiError } from "../../../lib/api-error";
+import AccountAvatar from "../../account/components/AccountAvatar";
 
 const DashboardAccountMenu = () => {
   const navigate = useNavigate();
@@ -78,8 +79,8 @@ const DashboardAccountMenu = () => {
     return null;
   }
 
-  const initials =
-    `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
+  // const initials =
+  //   `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
 
   const fullName = `${user.firstName} ${user.lastName}`;
 
@@ -95,21 +96,22 @@ const DashboardAccountMenu = () => {
         className="flex items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-gray-50"
       >
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-100 text-sm font-semibold text-emerald-700">
-          {user.avatarUrl ? (
-            <img
-              src={user.avatarUrl}
-              alt=""
-              className="h-full w-full object-cover"
+          {user && (
+            <AccountAvatar
+              firstName={user.firstName}
+              lastName={user.lastName}
+              avatarUrl={user.avatarUrl}
+              size="sm"
             />
-          ) : (
-            initials
           )}
         </div>
 
         <div className="hidden min-w-0 sm:block">
-          <p className="max-w-36 truncate text-sm font-semibold text-gray-900">
-            {fullName}
-          </p>
+          {user && (
+            <span className="truncate text-sm font-semibold text-gray-900">
+              {user.firstName} {user.lastName}
+            </span>
+          )}
 
           <p className="text-xs text-gray-500">Business owner</p>
         </div>

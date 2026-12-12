@@ -6,6 +6,7 @@ import authRoutes from "../modules/auth/auth.routes";
 
 import businessRoutes from "../modules/businesses/business.routes";
 import serviceRoutes from "../modules/services/service.routes";
+import accountRoutes from "../modules/account/account.routes";
 
 const router = Router();
 
@@ -38,6 +39,8 @@ router.use(
 
   businessRoutes,
 );
+
+router.use("/account", accountRoutes);
 
 router.use("/services", serviceRoutes);
 export default router;
