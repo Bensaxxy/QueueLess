@@ -14,7 +14,7 @@ export interface IUser {
   role: UserRole;
 
   avatarUrl?: string;
-
+  avatarPublicId?: string;
   isActive: boolean;
 
   isEmailVerified: boolean;
@@ -84,6 +84,12 @@ const userSchema = new Schema<IUser>(
       type: String,
 
       default: undefined,
+    },
+
+    avatarPublicId: {
+      type: String,
+      trim: true,
+      select: false,
     },
 
     isActive: {

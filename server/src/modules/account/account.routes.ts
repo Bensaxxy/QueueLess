@@ -15,6 +15,8 @@ import {
   updateAccountProfileController,
 } from "./account.controller";
 
+import avatarRoutes from "./avatar/avatar.routes";
+
 const router = Router();
 
 const accountUpdateLimiter = rateLimit({
@@ -47,5 +49,7 @@ router.patch(
   validateBody(updateAccountProfileSchema),
   asyncHandler(updateAccountProfileController),
 );
+
+router.use("/me/avatar", avatarRoutes);
 
 export default router;
