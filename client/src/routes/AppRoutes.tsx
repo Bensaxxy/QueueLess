@@ -27,13 +27,9 @@ import BusinessRoute from "./BusinessRoute";
 import ComingSoonPage from "../features/dashboard/pages/ComingSoonPage";
 import DashboardPage from "../features/dashboard/pages/DashboardPage";
 import DashboardLayout from "../layouts/DashboardLayout";
-import {
-  ChartNoAxesCombined,
-  ListOrdered,
-  Settings,
-  UsersRound,
-} from "lucide-react";
+import { ChartNoAxesCombined, ListOrdered, UsersRound } from "lucide-react";
 import ServicesPage from "../features/services/pages/ServicesPage";
+import SettingsPage from "../features/settings/pages/SettingsPage";
 
 export default function AppRoutes() {
   return (
@@ -117,16 +113,7 @@ export default function AppRoutes() {
               }
             />
 
-            <Route
-              path="settings"
-              element={
-                <ComingSoonPage
-                  title="Settings"
-                  description="Manage your business profile and workspace preferences."
-                  icon={Settings}
-                />
-              }
-            />
+            <Route path="settings" element={<SettingsPage />} />
           </Route>
         </Route>
       </Route>
