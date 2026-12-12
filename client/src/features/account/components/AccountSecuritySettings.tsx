@@ -1,3 +1,4 @@
+import { useState } from "react";
 
 import {
   ShieldCheck,
@@ -10,6 +11,10 @@ import {
 
 import SettingsSection from "../../settings/components/SettingsSection";
 
+import { useAuthStore } from "../../auth/stores/auth.store";
+
+import ChangePasswordModal from "./ChangePasswordModal";
+
 interface SecurityItemProps {
   icon: LucideIcon;
 
@@ -18,6 +23,8 @@ interface SecurityItemProps {
   description: string;
 
   status?: string;
+
+  actionLabel?: string;
 
   available?: boolean;
 
@@ -29,6 +36,7 @@ const SecurityItem = ({
   title,
   description,
   status,
+  actionLabel = "Manage",
   available = false,
   onClick,
 }: SecurityItemProps) => {
@@ -39,9 +47,7 @@ const SecurityItem = ({
       </div>
 
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-semibold text-gray-800">
-          {title}
-        </h3>
+        <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
 
         <p className="mt-1 text-xs leading-relaxed text-gray-500">
           {description}
@@ -57,15 +63,11 @@ const SecurityItem = ({
           type="button"
           disabled={!available}
           onClick={onClick}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 disabled:cursor-not-allowed disabled:text-gray-400"
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-transparent"
         >
-          {available
-            ? "Manage"
-            : "Coming soon"}
+          {available ? actionLabel : "Coming soon"}
 
-          {available && (
-            <ChevronRight size={16} />
-          )}
+          {available && <ChevronRight size={16} />}
         </button>
       )}
     </div>
@@ -73,33 +75,52 @@ const SecurityItem = ({
 };
 
 const AccountSecuritySettings = () => {
+  const user = useAuthStore((state) => state.user);
+
+  const [showChangePassword, setShowChangePassword] = useState(false);
+
+  const canChangePassword = Boolean(user?.isActive && user.isEmailVerified);
+
   return (
-    <SettingsSection
-      title="Account security"
-      description="Manage your sign-in credentials and protect your QueueLess account."
-      icon={ShieldCheck}
-    >
-      <div className="divide-y divide-gray-100">
-        <SecurityItem
-          icon={MailCheck}
-          title="Email verification"
-          description="Your email address has been verified."
-          status="Verified"
-        />
+    <>
+      <SettingsSection
+        title="Account security"
+        description="Manage your sign-in credentials and protect your QueueLess account."
+        icon={ShieldCheck}
+      >
+        <div className="divide-y divide-gray-100">
+          <SecurityItem
+            icon={MailCheck}
+            title="Email verification"
+            description={
+              user?.isEmailVerified
+                ? "Your email address has been verified."
+                : "Your email address requires verification."
+            }
+            status={user?.isEmailVerified ? "Verified" : undefined}
+          />
 
-        <SecurityItem
-          icon={KeyRound}
-          title="Password"
-          description="Update your password to keep your account secure."
-        />
+          <SecurityItem
+            icon={KeyRound}
+            title="Password"
+            description="Update your password to keep your account secure."
+            actionLabel="Change password"
+            available={canChangePassword}
+            onClick={() => setShowChangePassword(true)}
+          />
 
-        <SecurityItem
-          icon={MonitorSmartphone}
-          title="Active sessions"
-          description="Review and manage devices currently signed in to your account."
-        />
-      </div>
-    </SettingsSection>
+          <SecurityItem
+            icon={MonitorSmartphone}
+            title="Active sessions"
+            description="Review and manage devices currently signed in to your account."
+          />
+        </div>
+      </SettingsSection>
+
+      {showChangePassword && canChangePassword && (
+        <ChangePasswordModal onClose={() => setShowChangePassword(false)} />
+      )}
+    </>
   );
 };
 

@@ -10,6 +10,7 @@ import {
   LogIn,
   ArrowRight,
   CircleCheck,
+  CheckCircle2,
 } from "lucide-react";
 
 import { motion } from "motion/react";
@@ -41,6 +42,7 @@ export default function LoginPage() {
   const emailVerified = state?.emailVerified === true;
 
   const initialEmail = typeof state?.email === "string" ? state.email : "";
+  const passwordChanged = location.state?.passwordChanged === true;
 
   const {
     register,
@@ -137,6 +139,25 @@ export default function LoginPage() {
           and business.
         "
       />
+
+      {passwordChanged && (
+        <div
+          role="status"
+          className="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4"
+        >
+          <CheckCircle2 size={21} className="shrink-0 text-emerald-600" />
+
+          <div>
+            <p className="text-sm font-semibold text-emerald-800">
+              Password changed successfully
+            </p>
+
+            <p className="mt-1 text-xs leading-relaxed text-emerald-700">
+              Please sign in using your new password.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Successful verification notice */}
 

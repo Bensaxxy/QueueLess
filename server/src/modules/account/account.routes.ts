@@ -17,6 +17,8 @@ import {
 
 import avatarRoutes from "./avatar/avatar.routes";
 
+import passwordRoutes from "./password/password.routes";
+
 const router = Router();
 
 const accountUpdateLimiter = rateLimit({
@@ -51,5 +53,7 @@ router.patch(
 );
 
 router.use("/me/avatar", avatarRoutes);
+
+router.use("/me/password", passwordRoutes);
 
 export default router;

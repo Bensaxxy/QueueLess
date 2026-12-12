@@ -17,6 +17,10 @@ import { welcomeEmailTemplate } from "./templates/welcome.template";
 import { resetPasswordEmailTemplate } from "./templates/reset-password.template";
 
 import { verifyEmailTemplate } from "./templates/verify-email.template";
+import {
+  PasswordChangedEmailData,
+  passwordChangedTemplate,
+} from "./templates/password-changed.template";
 
 // ========================================
 // SEND GENERIC EMAIL
@@ -124,5 +128,19 @@ export const sendVerificationEmail = async (
     to,
 
     ...content,
+  });
+};
+
+export const sendPasswordChangedEmail = async (
+  to: string,
+  data: PasswordChangedEmailData,
+) => {
+  const template = passwordChangedTemplate(data);
+
+  return sendEmail({
+    to,
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
   });
 };

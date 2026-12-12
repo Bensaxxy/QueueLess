@@ -23,6 +23,9 @@ import type {
   RegisterCredentials,
   RegisterResponse,
 } from "../types/auth.types";
+import { changeAccountPassword } from "../../account/services/password.service";
+
+import type { ChangePasswordPayload } from "../../account/types/password.types";
 
 let initializationPromise: Promise<void> | null = null;
 
@@ -182,5 +185,61 @@ export const signOut = (allDevices = false): Promise<void> => {
     clearAuthSession();
 
     publishAuthEvent("SIGNED_OUT");
+  });
+};
+
+export const changePasswordAndSignOut = async (
+  payload: ChangePasswordPayload,
+) => {
+  const expectedUserId = useAuthStore.getState().user?.id;
+
+  if (!expectedUserId) {
+    throw new Error("Authentication required.");
+  }
+
+  return withAuthLock(async () => {
+    try {
+      const authState = useAuthStore.getState();
+
+      if (
+        authState.status !== "authenticated" ||
+        authState.user?.id !== expectedUserId
+      ) {
+        throw new Error("Your account session has changed.");
+      }
+
+      await refreshWithinAuthLock();
+
+      const currentUser = await getCurrentUser();
+
+      if (currentUser.id !== expectedUserId) {
+        throw new Error("Your account session has changed. Please try again.");
+      }
+
+      const result = await changeAccountPassword(payload);
+
+      advanceRefreshVersion();
+
+      clearAuthSession();
+
+      publishAuthEvent("SIGNED_OUT");
+
+      return result;
+    } catch (error) {
+      const normalizedError = getApiError(error);
+
+      if (
+        normalizedError.statusCode === 401 ||
+        normalizedError.statusCode === 403
+      ) {
+        advanceRefreshVersion();
+
+        clearAuthSession();
+
+        publishAuthEvent("SESSION_EXPIRED");
+      }
+
+      throw error;
+    }
   });
 };

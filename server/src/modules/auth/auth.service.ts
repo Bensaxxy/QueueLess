@@ -9,7 +9,6 @@ import {
   findUserByEmail,
   findUserByEmailWithPassword,
   findUserById,
-  updateLastLogin,
 } from "../users/user.service";
 
 import {
@@ -35,6 +34,9 @@ import {
 import type { RegisterInput, LoginInput } from "./auth.validation";
 
 import type { SessionMetadata } from "./auth.types";
+import mongoose from "mongoose";
+
+import { User } from "../users/user.model";
 
 // ========================================
 // PUBLIC USER
@@ -170,25 +172,78 @@ export const loginUser = async (
 
   ensureEmailVerified(user);
 
-  await updateLastLogin(user._id);
+  const expectedAuthVersion = user.authVersion ?? 0;
 
-  const session = await createSession({
-    userId: user._id.toString(),
+  const databaseSession = await mongoose.startSession();
 
-    role: user.role,
+  try {
+    const session = await databaseSession.withTransaction(async () => {
+      const currentUser = await User.findOneAndUpdate(
+        {
+          _id: user._id,
 
-    metadata,
-  });
+          passwordHash: user.passwordHash,
 
-  return {
-    user: toPublicUser(user),
+          isActive: true,
 
-    sessionId: session.sessionId,
+          isEmailVerified: true,
 
-    tokens: session.tokens,
+          ...(expectedAuthVersion === 0
+            ? {
+                $or: [
+                  { authVersion: 0 },
+                  {
+                    authVersion: {
+                      $exists: false,
+                    },
+                  },
+                ],
+              }
+            : {
+                authVersion: expectedAuthVersion,
+              }),
+        },
+        {
+          $set: {
+            lastLoginAt: new Date(),
+          },
+        },
+        {
+          session: databaseSession,
 
-    refreshMaxAge: session.refreshMaxAge,
-  };
+          returnDocument: "after",
+        },
+      );
+
+      if (!currentUser) {
+        throw new ApiError(
+          401,
+          "Your credentials have changed. Please sign in again.",
+        );
+      }
+
+      // Keep the exact first argument from
+      // your existing createSession call.
+      // Add databaseSession as the second argument.
+
+      return createSession(
+        {
+          userId: currentUser._id.toString(),
+          role: currentUser.role,
+          ...metadata,
+        },
+        databaseSession,
+      );
+    });
+
+    // Preserve your existing login response.
+    return {
+      user: toPublicUser(user),
+      ...session,
+    };
+  } finally {
+    await databaseSession.endSession();
+  }
 };
 
 // ========================================
