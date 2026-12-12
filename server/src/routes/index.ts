@@ -5,6 +5,7 @@ import healthRoutes from "./health.routes";
 import authRoutes from "../modules/auth/auth.routes";
 
 import businessRoutes from "../modules/businesses/business.routes";
+import serviceRoutes from "../modules/services/service.routes";
 
 const router = Router();
 
@@ -38,4 +39,5 @@ router.use(
   businessRoutes,
 );
 
+router.use("/services", serviceRoutes);
 export default router;
