@@ -22,7 +22,7 @@ import { useBusiness } from "../../business/hooks/useBusiness";
 import PageHeader from "../components/PageHeader";
 
 import StatCard from "../components/StatCard";
-
+import { useServices } from "../../services/hooks/useServices";
 import SetupChecklist from "../components/SetupChecklist";
 
 const quickActions = [
@@ -50,6 +50,12 @@ const DashboardPage = () => {
   const user = useAuthStore((state) => state.user);
 
   const { data: business } = useBusiness();
+
+  const servicesQuery = useServices();
+
+  const hasActiveServices = (servicesQuery.data?.summary.active ?? 0) > 0;
+
+  const isServiceProgressKnown = servicesQuery.isSuccess;
 
   if (!business) {
     return null;
@@ -94,19 +100,23 @@ const DashboardPage = () => {
           </span>
 
           <h2 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
-            Get your business queue-ready.
+            {hasActiveServices
+              ? "You're one step closer!"
+              : "Get your business queue-ready."}
           </h2>
 
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-emerald-100/80">
-            Set up your services and launch your first digital queue to give
-            your customers a smoother waiting experience.
+            {hasActiveServices
+              ? "Your services are configured. The next step is to create your first digital queue."
+              : "Set up your services and launch your first digital queue to give your customers a smoother waiting experience."}
           </p>
 
           <Link
-            to="/dashboard/services"
+            to={hasActiveServices ? "/dashboard/queues" : "/dashboard/services"}
             className="mt-6 inline-flex min-h-11 items-center justify-center gap-3 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50"
           >
-            Set up services
+            {hasActiveServices ? "Create your first queue" : "Set up services"}
+
             <ArrowRight size={18} />
           </Link>
         </div>
@@ -154,11 +164,37 @@ const DashboardPage = () => {
       {/* Setup and quick actions */}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <SetupChecklist
-          hasBusiness={Boolean(business)}
-          hasServices={false}
-          hasQueues={false}
-        />
+        {isServiceProgressKnown ? (
+          <SetupChecklist
+            hasBusiness={Boolean(business)}
+            hasServices={hasActiveServices}
+            hasQueues={false}
+          />
+        ) : (
+          <section className="rounded-2xl border border-gray-200 bg-white p-6">
+            <h2 className="text-lg font-semibold text-gray-900">
+              Business setup
+            </h2>
+
+            <p className="mt-3 text-sm text-gray-500">
+              {servicesQuery.isError
+                ? "Unable to retrieve your setup progress."
+                : "Checking your setup progress..."}
+            </p>
+
+            {servicesQuery.isError && (
+              <button
+                type="button"
+                onClick={() => {
+                  void servicesQuery.refetch();
+                }}
+                className="mt-4 text-sm font-medium text-emerald-700 hover:underline"
+              >
+                Try again
+              </button>
+            )}
+          </section>
+        )}
 
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900">Quick actions</h2>

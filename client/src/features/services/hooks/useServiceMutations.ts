@@ -1,0 +1,125 @@
+
+import {
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import {
+  useAuthStore,
+} from "../../auth/stores/auth.store";
+
+import {
+  useBusiness,
+} from "../../business/hooks/useBusiness";
+
+import {
+  SERVICE_QUERY_KEYS,
+} from "../constants/service.constants";
+
+import {
+  createService,
+  updateService,
+  updateServiceStatus,
+} from "../services/service.service";
+
+import type {
+  Service,
+  UpdateServicePayload,
+} from "../types/service.types";
+
+const useServiceCache = () => {
+  const queryClient = useQueryClient();
+
+  const { data: business } = useBusiness();
+
+  const userId = useAuthStore(
+    (state) => state.user?.id
+  );
+
+  const businessId = business?.id;
+
+  const synchronizeService = async (
+    service: Service
+  ) => {
+    if (
+      !businessId ||
+      !userId ||
+      service.businessId !== businessId ||
+      useAuthStore.getState().user?.id !== userId
+    ) {
+      return;
+    }
+
+    queryClient.setQueryData(
+      SERVICE_QUERY_KEYS.detail(
+        businessId,
+        service.id
+      ),
+      service
+    );
+
+    await queryClient.invalidateQueries({
+      queryKey:
+        SERVICE_QUERY_KEYS.lists(businessId),
+    });
+  };
+
+  return {
+    synchronizeService,
+  };
+};
+
+export const useCreateService = () => {
+  const { synchronizeService } =
+    useServiceCache();
+
+  return useMutation({
+    mutationFn: createService,
+
+    retry: false,
+
+    onSuccess: synchronizeService,
+  });
+};
+
+export const useUpdateService = () => {
+  const { synchronizeService } =
+    useServiceCache();
+
+  return useMutation({
+    mutationFn: ({
+      serviceId,
+      payload,
+    }: {
+      serviceId: string;
+      payload: UpdateServicePayload;
+    }) =>
+      updateService(serviceId, payload),
+
+    retry: false,
+
+    onSuccess: synchronizeService,
+  });
+};
+
+export const useUpdateServiceStatus = () => {
+  const { synchronizeService } =
+    useServiceCache();
+
+  return useMutation({
+    mutationFn: ({
+      serviceId,
+      isActive,
+    }: {
+      serviceId: string;
+      isActive: boolean;
+    }) =>
+      updateServiceStatus(serviceId, {
+        isActive,
+      }),
+
+    retry: false,
+
+    onSuccess: synchronizeService,
+  });
+};

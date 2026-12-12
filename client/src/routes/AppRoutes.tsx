@@ -29,11 +29,11 @@ import DashboardPage from "../features/dashboard/pages/DashboardPage";
 import DashboardLayout from "../layouts/DashboardLayout";
 import {
   ChartNoAxesCombined,
-  Layers3,
   ListOrdered,
   Settings,
   UsersRound,
 } from "lucide-react";
+import ServicesPage from "../features/services/pages/ServicesPage";
 
 export default function AppRoutes() {
   return (
@@ -93,17 +93,7 @@ export default function AppRoutes() {
               }
             />
 
-            <Route
-              path="services"
-              element={
-                <ComingSoonPage
-                  title="Services"
-                  description="Manage the services your business offers."
-                  icon={Layers3}
-                  message="Create services, configure estimated durations and control service availability."
-                />
-              }
-            />
+            <Route path="services" element={<ServicesPage />} />
 
             <Route
               path="customers"
