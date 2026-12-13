@@ -15,6 +15,8 @@ import { useAuthStore } from "../../auth/stores/auth.store";
 
 import ChangePasswordModal from "./ChangePasswordModal";
 
+import ActiveSessionsModal from "./ActiveSessionsModal";
+
 interface SecurityItemProps {
   icon: LucideIcon;
 
@@ -65,7 +67,7 @@ const SecurityItem = ({
           onClick={onClick}
           className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-transparent"
         >
-          {available ? actionLabel : "Coming soon"}
+          {available ? actionLabel : "Unavailable"}
 
           {available && <ChevronRight size={16} />}
         </button>
@@ -77,9 +79,11 @@ const SecurityItem = ({
 const AccountSecuritySettings = () => {
   const user = useAuthStore((state) => state.user);
 
-  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [activeModal, setActiveModal] = useState<
+    "password" | "sessions" | null
+  >(null);
 
-  const canChangePassword = Boolean(user?.isActive && user.isEmailVerified);
+  const canManageSecurity = Boolean(user?.isActive && user.isEmailVerified);
 
   return (
     <>
@@ -105,20 +109,27 @@ const AccountSecuritySettings = () => {
             title="Password"
             description="Update your password to keep your account secure."
             actionLabel="Change password"
-            available={canChangePassword}
-            onClick={() => setShowChangePassword(true)}
+            available={canManageSecurity}
+            onClick={() => setActiveModal("password")}
           />
 
           <SecurityItem
             icon={MonitorSmartphone}
             title="Active sessions"
-            description="Review and manage devices currently signed in to your account."
+            description="Review and manage sessions currently signed in to your account."
+            actionLabel="Manage sessions"
+            available={canManageSecurity}
+            onClick={() => setActiveModal("sessions")}
           />
         </div>
       </SettingsSection>
 
-      {showChangePassword && canChangePassword && (
-        <ChangePasswordModal onClose={() => setShowChangePassword(false)} />
+      {canManageSecurity && activeModal === "password" && (
+        <ChangePasswordModal onClose={() => setActiveModal(null)} />
+      )}
+
+      {canManageSecurity && activeModal === "sessions" && (
+        <ActiveSessionsModal onClose={() => setActiveModal(null)} />
       )}
     </>
   );
