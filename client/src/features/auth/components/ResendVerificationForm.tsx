@@ -42,10 +42,6 @@ export default function ResendVerificationForm({
 }: ResendVerificationFormProps) {
   const resendMutation = useResendVerification();
 
-  const [cooldownUntil, setCooldownUntil] = useState(() =>
-    initialCooldown ? Date.now() + COOLDOWN_SECONDS * 1000 : 0,
-  );
-
   const [remainingSeconds, setRemainingSeconds] = useState(
     initialCooldown ? COOLDOWN_SECONDS : 0,
   );
@@ -69,24 +65,18 @@ export default function ResendVerificationForm({
   });
 
   useEffect(() => {
-    const updateCountdown = () => {
-      setRemainingSeconds(
-        Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000)),
-      );
-    };
+    if (remainingSeconds <= 0) return;
 
-    updateCountdown();
-
-    const interval = window.setInterval(updateCountdown, 1000);
+    const timeout = window.setTimeout(() => {
+      setRemainingSeconds((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
 
     return () => {
-      window.clearInterval(interval);
+      window.clearTimeout(timeout);
     };
-  }, [cooldownUntil]);
+  }, [remainingSeconds]);
 
   const startCooldown = () => {
-    setCooldownUntil(Date.now() + COOLDOWN_SECONDS * 1000);
-
     setRemainingSeconds(COOLDOWN_SECONDS);
   };
 

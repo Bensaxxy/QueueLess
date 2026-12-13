@@ -1,10 +1,7 @@
 
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useState } from "react";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -84,8 +81,7 @@ const ServiceFormModal = ({
   const {
     register,
     handleSubmit,
-    reset,
-    watch,
+    control,
     setValue,
     setError,
     formState: { errors },
@@ -97,18 +93,11 @@ const ServiceFormModal = ({
     mode: "onTouched",
   });
 
-  const description = watch("description");
+  const description = useWatch({ control, name: "description" });
 
-  const duration = watch("estimatedDuration");
+  const duration = useWatch({ control, name: "estimatedDuration" });
 
-  const isActive = watch("isActive");
-
-  useEffect(() => {
-    if (open) {
-      reset(getDefaultValues(service));
-      setFormError(null);
-    }
-  }, [open, service, reset]);
+  const isActive = useWatch({ control, name: "isActive" });
 
   const handleFormSubmit = async (
     values: ServiceFormValues

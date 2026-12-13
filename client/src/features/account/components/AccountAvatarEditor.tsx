@@ -40,6 +40,8 @@ interface AccountAvatarEditorProps {
 const AccountAvatarEditor = ({ user }: AccountAvatarEditorProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const previewUrlRef = useRef<string | null>(null);
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -60,19 +62,25 @@ const AccountAvatarEditor = ({ user }: AccountAvatarEditorProps) => {
 
   useUnsavedChanges(Boolean(selectedFile));
 
-  useEffect(() => {
-    if (!selectedFile) {
-      return;
+  useEffect(
+    () => () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    },
+    [],
+  );
+
+  const updatePreview = (file: File | null) => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
     }
 
-    const objectUrl = URL.createObjectURL(selectedFile);
-
+    const objectUrl = file ? URL.createObjectURL(file) : null;
+    previewUrlRef.current = objectUrl;
     setPreviewUrl(objectUrl);
-
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [selectedFile]);
+  };
 
   const openFilePicker = () => {
     if (isDisabled) {
@@ -85,7 +93,7 @@ const AccountAvatarEditor = ({ user }: AccountAvatarEditorProps) => {
   const clearSelection = () => {
     setSelectedFile(null);
 
-    setPreviewUrl(null);
+    updatePreview(null);
 
     setPreviewError(false);
 
@@ -114,7 +122,7 @@ const AccountAvatarEditor = ({ user }: AccountAvatarEditorProps) => {
 
     setError(null);
 
-    setPreviewUrl(null);
+    updatePreview(file);
 
     setPreviewError(false);
 

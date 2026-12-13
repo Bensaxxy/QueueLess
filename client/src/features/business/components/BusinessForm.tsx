@@ -1,7 +1,7 @@
 
 import { useMemo } from "react";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -78,7 +78,7 @@ const BusinessForm = ({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm<BusinessFormValues>({
     resolver: zodResolver(businessSchema),
@@ -96,7 +96,7 @@ const BusinessForm = ({
     mode: "onTouched",
   });
 
-  const description = watch("description");
+  const description = useWatch({ control, name: "description" });
 
   const handleFormSubmit = async (
     values: BusinessFormValues

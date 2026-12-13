@@ -52,6 +52,8 @@ interface BusinessBrandingFormProps {
 const BusinessBrandingForm = ({ business }: BusinessBrandingFormProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const previewUrlRef = useRef<string | null>(null);
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -72,20 +74,25 @@ const BusinessBrandingForm = ({ business }: BusinessBrandingFormProps) => {
 
   useUnsavedChanges(Boolean(selectedFile));
 
-  useEffect(() => {
-    if (!selectedFile) {
-      setPreviewUrl(null);
-      return;
+  useEffect(
+    () => () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    },
+    [],
+  );
+
+  const updatePreview = (file: File | null) => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
     }
 
-    const objectUrl = URL.createObjectURL(selectedFile);
-
+    const objectUrl = file ? URL.createObjectURL(file) : null;
+    previewUrlRef.current = objectUrl;
     setPreviewUrl(objectUrl);
-
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [selectedFile]);
+  };
 
   const selectFile = (file: File) => {
     if (isDisabled) {
@@ -100,6 +107,8 @@ const BusinessBrandingForm = ({ business }: BusinessBrandingFormProps) => {
     }
 
     setError(null);
+
+    updatePreview(file);
 
     setSelectedFile(file);
   };
@@ -154,6 +163,8 @@ const BusinessBrandingForm = ({ business }: BusinessBrandingFormProps) => {
 
   const clearSelection = () => {
     setSelectedFile(null);
+
+    updatePreview(null);
 
     setError(null);
 

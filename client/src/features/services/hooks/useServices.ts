@@ -35,8 +35,21 @@ export const useServices = (
       params
     ),
 
-    queryFn: ({ signal }) =>
-      getServices(params, signal),
+    queryFn: async ({ signal }) => {
+      const result = await getServices(params, signal);
+
+      if (params.page > result.pagination.totalPages) {
+        return getServices(
+          {
+            ...params,
+            page: Math.max(1, result.pagination.totalPages),
+          },
+          signal,
+        );
+      }
+
+      return result;
+    },
 
     enabled: Boolean(
       businessId && business?.isActive

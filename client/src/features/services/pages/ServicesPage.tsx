@@ -1,8 +1,5 @@
 
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useState } from "react";
 
 import {
   AlertCircle,
@@ -107,21 +104,6 @@ const ServicesPage = () => {
   const hasFilters =
     search.trim().length > 0 ||
     status !== "all";
-
-  useEffect(() => {
-    if (!pagination) {
-      return;
-    }
-
-    const lastPage = Math.max(
-      1,
-      pagination.totalPages
-    );
-
-    if (page > lastPage) {
-      setPage(lastPage);
-    }
-  }, [page, pagination]);
 
   const handleSearchChange = (
     value: string

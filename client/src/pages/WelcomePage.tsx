@@ -338,7 +338,7 @@ export default function WelcomePage() {
             Three simple steps to launch your digital queue.
           </p>
 
-          <div className="mt-6 grid gap-5 md:grid-cols-3">
+          <div className="mt-6 mb-4 grid gap-5 md:grid-cols-3">
             {onboardingSteps.map((step, index) => (
               <motion.article
                 key={step.title}
@@ -375,44 +375,38 @@ export default function WelcomePage() {
             ))}
           </div>
 
-         <Button
-  fullWidth
-  size="lg"
-  disabled={
-    businessQuery.isPending ||
-    businessQuery.isError
-  }
-  onClick={() => navigate("/business/setup")}
->
-  Set up your business
-</Button>
+          <Button
+            fullWidth
+            size="lg"
+            disabled={businessQuery.isPending || businessQuery.isError}
+            onClick={() => navigate("/business/setup")}
+          >
+            Set up your business
+          </Button>
 
-{businessQuery.isPending && (
-  <p className="mt-3 text-center text-xs text-gray-500">
-    Checking your business information...
-  </p>
-)}
+          {businessQuery.isPending && (
+            <p className="mt-3 text-center text-xs text-gray-500">
+              Checking your business information...
+            </p>
+          )}
 
-{businessQuery.isError && (
-  <div className="mt-4 space-y-3 text-center">
-    <p
-      role="alert"
-      className="text-sm text-red-600"
-    >
-      Unable to check your business information.
-    </p>
+          {businessQuery.isError && (
+            <div className="mt-4 space-y-3 text-center">
+              <p role="alert" className="text-sm text-red-600">
+                Unable to check your business information.
+              </p>
 
-    <Button
-      variant="outline"
-      isLoading={businessQuery.isFetching}
-      onClick={() => {
-        void businessQuery.refetch();
-      }}
-    >
-      Try again
-    </Button>
-  </div>
-)}
+              <Button
+                variant="outline"
+                isLoading={businessQuery.isFetching}
+                onClick={() => {
+                  void businessQuery.refetch();
+                }}
+              >
+                Try again
+              </Button>
+            </div>
+          )}
 
           <p className="mt-3 text-xs text-muted">
             Business setup is coming in Phase 3.

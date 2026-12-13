@@ -65,9 +65,12 @@ export default function ResetPasswordPage() {
 
   const resetPasswordMutation = useResetPassword();
 
-  const [token, setToken] = useState<string | null>(() =>
-    extractResetToken(location.hash),
-  );
+  const routeToken = (location.state as { resetToken?: unknown } | null)
+    ?.resetToken;
+  const tokenFromState = resetTokenSchema.safeParse(routeToken);
+  const token =
+    extractResetToken(location.hash) ??
+    (tokenFromState.success ? tokenFromState.data : null);
 
   const [pageState, setPageState] = useState<ResetPageState>(() =>
     token ? "form" : "invalid",
@@ -118,12 +121,6 @@ export default function ResetPasswordPage() {
 
     const incomingToken = extractResetToken(location.hash);
 
-    setToken(incomingToken);
-
-    setPageState(incomingToken ? "form" : "invalid");
-
-    reset();
-
     navigate(
       {
         pathname: location.pathname,
@@ -135,6 +132,7 @@ export default function ResetPasswordPage() {
 
       {
         replace: true,
+        state: { resetToken: incomingToken },
       },
     );
   }, [location.hash, location.pathname, navigate, reset]);
@@ -163,8 +161,6 @@ export default function ResetPasswordPage() {
 
       reset();
 
-      setToken(null);
-
       setPageState("success");
     } catch (error) {
       const apiError = getApiError(error);
@@ -181,8 +177,6 @@ export default function ResetPasswordPage() {
 
       if (isInvalidToken) {
         reset();
-
-        setToken(null);
 
         setPageState("invalid");
 
