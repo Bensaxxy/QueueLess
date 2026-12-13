@@ -32,6 +32,7 @@ import ServicesPage from "../features/services/pages/ServicesPage";
 import SettingsPage from "../features/settings/pages/SettingsPage";
 import QueuesPage from "../features/queues/pages/QueuesPage";
 import PublicQueuePage from "../features/public-queue/pages/PublicQueuePage";
+import CustomerTicketPage from "../features/customer-tickets/pages/CustomerTicketPage";
 
 export default function AppRoutes() {
   return (
@@ -44,6 +45,8 @@ export default function AppRoutes() {
         path="/join/:businessSlug/:queueSlug"
         element={<PublicQueuePage />}
       />
+
+      <Route path="/ticket/:ticketId" element={<CustomerTicketPage />} />
 
       {/* Guest-only authentication routes */}
 

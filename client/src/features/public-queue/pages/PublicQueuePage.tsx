@@ -11,7 +11,6 @@ import {
   AlertCircle,
   ListOrdered,
   Infinity as InfinityIcon,
-  ArrowRight,
 } from "lucide-react";
 
 import Button from "../../../components/ui/Button";
@@ -29,6 +28,7 @@ import { usePublicQueue } from "../hooks/usePublicQueue";
 import PublicQueueStatus from "../components/PublicQueueStatus";
 
 import PublicServiceCard from "../components/PublicServiceCard";
+import JoinQueueAction from "../../customer-tickets/components/JoinQueueAction";
 
 export default function PublicQueuePage() {
   const { businessSlug, queueSlug } = useParams<{
@@ -261,17 +261,14 @@ export default function PublicQueuePage() {
                 </div>
               )}
 
-              <Button fullWidth size="lg" className="mt-6" disabled>
-                {!data.queue.canJoin ? "Joining unavailable" : "Join queue"}
-
-                <ArrowRight className="size-4" />
-              </Button>
-
-              {data.queue.canJoin && (
-                <p className="mt-3 text-center text-xs leading-5 text-gray-500">
-                  Customer ticket creation is coming soon.
-                </p>
-              )}
+              <JoinQueueAction
+                key={`${data.business.slug}:${data.queue.slug}`}
+                businessSlug={data.business.slug}
+                queueSlug={data.queue.slug}
+                selectedService={selectedService ?? null}
+                services={data.services}
+                canJoin={data.queue.canJoin && !queueQuery.isError}
+              />
 
               <div className="mt-5 flex items-center justify-center gap-2 border-t border-gray-100 pt-5 text-xs text-gray-500">
                 <ShieldCheck className="size-4 text-emerald-600" />
