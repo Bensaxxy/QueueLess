@@ -5,42 +5,25 @@ import healthRoutes from "./health.routes";
 import authRoutes from "../modules/auth/auth.routes";
 
 import businessRoutes from "../modules/businesses/business.routes";
+
 import serviceRoutes from "../modules/services/service.routes";
+
 import accountRoutes from "../modules/account/account.routes";
+
+import queueRoutes from "../modules/queues/queue.routes";
 
 const router = Router();
 
-// ========================================
-// HEALTH ROUTES
-// ========================================
+router.use("/health", healthRoutes);
 
-router.use(
-  "/health",
+router.use("/auth", authRoutes);
 
-  healthRoutes,
-);
+router.use("/businesses", businessRoutes);
 
-// ========================================
-// AUTHENTICATION ROUTES
-// ========================================
-
-router.use(
-  "/auth",
-
-  authRoutes,
-);
-
-// ========================================
-// BUSINESS ROUTES
-// ========================================
-
-router.use(
-  "/businesses",
-
-  businessRoutes,
-);
+router.use("/services", serviceRoutes);
 
 router.use("/account", accountRoutes);
 
-router.use("/services", serviceRoutes);
+router.use("/queues", queueRoutes);
+
 export default router;
