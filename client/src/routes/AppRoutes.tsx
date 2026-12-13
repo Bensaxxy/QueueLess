@@ -31,6 +31,7 @@ import { ChartNoAxesCombined, UsersRound } from "lucide-react";
 import ServicesPage from "../features/services/pages/ServicesPage";
 import SettingsPage from "../features/settings/pages/SettingsPage";
 import QueuesPage from "../features/queues/pages/QueuesPage";
+import PublicQueuePage from "../features/public-queue/pages/PublicQueuePage";
 
 export default function AppRoutes() {
   return (
@@ -38,6 +39,11 @@ export default function AppRoutes() {
       {/* Public homepage */}
 
       <Route path="/" element={<HomePage />} />
+
+      <Route
+        path="/join/:businessSlug/:queueSlug"
+        element={<PublicQueuePage />}
+      />
 
       {/* Guest-only authentication routes */}
 

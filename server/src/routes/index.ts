@@ -11,6 +11,7 @@ import serviceRoutes from "../modules/services/service.routes";
 import accountRoutes from "../modules/account/account.routes";
 
 import queueRoutes from "../modules/queues/queue.routes";
+import publicQueueRoutes from "../modules/public-queues/public-queue.routes";
 
 const router = Router();
 
@@ -25,5 +26,5 @@ router.use("/services", serviceRoutes);
 router.use("/account", accountRoutes);
 
 router.use("/queues", queueRoutes);
-
+router.use("/public/queues", publicQueueRoutes);
 export default router;

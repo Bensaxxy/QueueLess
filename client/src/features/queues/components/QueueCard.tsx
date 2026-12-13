@@ -25,10 +25,17 @@ interface QueueCardProps {
 
   onEdit: (queue: Queue) => void;
 
+  onShare: (queue: Queue) => void;
+
   onAction: (queue: Queue, action: QueueAction) => void;
 }
 
-export default function QueueCard({ queue, onEdit, onAction }: QueueCardProps) {
+export default function QueueCard({
+  queue,
+  onEdit,
+  onShare,
+  onAction,
+}: QueueCardProps) {
   const hasActiveServices = queue.services.some((service) => service.isActive);
 
   const canClose = queue.activeTicketCount === 0;
@@ -132,12 +139,7 @@ export default function QueueCard({ queue, onEdit, onAction }: QueueCardProps) {
                 </Button>
               )}
 
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled
-                title="Available in Phase 4.3"
-              >
+              <Button variant="ghost" size="sm" onClick={() => onShare(queue)}>
                 <QrCode className="size-4" />
                 QR code
               </Button>

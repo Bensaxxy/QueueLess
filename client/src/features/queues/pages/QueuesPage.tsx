@@ -50,6 +50,8 @@ import type {
   QueueSortField,
   QueueSortOrder,
 } from "../types/queue.types";
+import { useBusiness } from "../../business/hooks/useBusiness";
+import QueueShareModal from "../components/QueueShareModal";
 
 interface SelectedQueueAction {
   queue: Queue;
@@ -75,6 +77,10 @@ export default function QueuesPage() {
 
   const [selectedAction, setSelectedAction] =
     useState<SelectedQueueAction | null>(null);
+
+  const businessQuery = useBusiness();
+
+  const [sharingQueue, setSharingQueue] = useState<Queue | null>(null);
 
   const debouncedSearch = useDebounce(
     search.trim(),
@@ -337,6 +343,7 @@ export default function QueuesPage() {
               queue={queue}
               onEdit={openEditModal}
               onAction={handleQueueAction}
+              onShare={setSharingQueue}
             />
           ))}
         </div>
@@ -364,6 +371,16 @@ export default function QueuesPage() {
           queue={selectedAction.queue}
           action={selectedAction.action}
           onClose={() => setSelectedAction(null)}
+        />
+      )}
+
+      {sharingQueue && businessQuery.data && (
+        <QueueShareModal
+          key={sharingQueue.id}
+          queue={sharingQueue}
+          businessName={businessQuery.data.name}
+          businessSlug={businessQuery.data.slug}
+          onClose={() => setSharingQueue(null)}
         />
       )}
     </div>
