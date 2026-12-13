@@ -1,13 +1,6 @@
-
-import {
-  useEffect,
-  useId,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { X } from "lucide-react";
-
 import { cn } from "../../lib/utils";
 
 interface ModalProps {
@@ -29,8 +22,7 @@ const Modal = ({
   isBusy = false,
   className,
 }: ModalProps) => {
-  const dialogRef =
-    useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const titleId = useId();
   const descriptionId = useId();
@@ -61,35 +53,26 @@ const Modal = ({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      aria-describedby={
-        description
-          ? descriptionId
-          : undefined
-      }
+      aria-describedby={description ? descriptionId : undefined}
       aria-busy={isBusy}
       onCancel={(event) => {
         event.preventDefault();
         handleClose();
       }}
       onClick={(event) => {
-        if (
-          event.target === event.currentTarget
-        ) {
+        if (event.target === event.currentTarget) {
           handleClose();
         }
       }}
       className={cn(
         "fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-black/40",
-        className
+        className,
       )}
     >
       <div>
         <header className="flex items-start justify-between gap-4 border-b border-gray-100 p-5 sm:p-6">
           <div className="min-w-0">
-            <h2
-              id={titleId}
-              className="text-xl font-bold tracking-tight"
-            >
+            <h2 id={titleId} className="text-xl font-bold tracking-tight">
               {title}
             </h2>
 

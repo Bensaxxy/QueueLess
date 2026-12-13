@@ -27,9 +27,10 @@ import BusinessRoute from "./BusinessRoute";
 import ComingSoonPage from "../features/dashboard/pages/ComingSoonPage";
 import DashboardPage from "../features/dashboard/pages/DashboardPage";
 import DashboardLayout from "../layouts/DashboardLayout";
-import { ChartNoAxesCombined, ListOrdered, UsersRound } from "lucide-react";
+import { ChartNoAxesCombined, UsersRound } from "lucide-react";
 import ServicesPage from "../features/services/pages/ServicesPage";
 import SettingsPage from "../features/settings/pages/SettingsPage";
+import QueuesPage from "../features/queues/pages/QueuesPage";
 
 export default function AppRoutes() {
   return (
@@ -77,17 +78,7 @@ export default function AppRoutes() {
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<DashboardPage />} />
 
-            <Route
-              path="queues"
-              element={
-                <ComingSoonPage
-                  title="Live queues"
-                  description="Create and manage your digital customer queues."
-                  icon={ListOrdered}
-                  message="Manage waiting customers, call the next customer and control your queues in real time."
-                />
-              }
-            />
+            <Route path="queues" element={<QueuesPage />} />
 
             <Route path="services" element={<ServicesPage />} />
 

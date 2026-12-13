@@ -24,6 +24,7 @@ import PageHeader from "../components/PageHeader";
 import StatCard from "../components/StatCard";
 import { useServices } from "../../services/hooks/useServices";
 import SetupChecklist from "../components/SetupChecklist";
+import { useQueues } from "../../queues/hooks/useQueues";
 
 const quickActions = [
   {
@@ -60,6 +61,14 @@ const DashboardPage = () => {
   if (!business) {
     return null;
   }
+
+  const queuesQuery = useQueues();
+
+  const hasQueues = (queuesQuery.data?.summary.total ?? 0) > 0;
+
+  const isQueueProgressKnown = queuesQuery.isSuccess;
+
+  const openQueueCount = queuesQuery.data?.summary.open;
 
   return (
     <motion.div
@@ -154,8 +163,8 @@ const DashboardPage = () => {
 
         <StatCard
           title="Active queues"
-          value="—"
-          description="Available after queue setup"
+          value={openQueueCount ?? "—"}
+          description="Queues accepting customers"
           icon={ListOrdered}
           color="purple"
         />
@@ -164,36 +173,33 @@ const DashboardPage = () => {
       {/* Setup and quick actions */}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        {isServiceProgressKnown ? (
+        {isServiceProgressKnown && isQueueProgressKnown ? (
           <SetupChecklist
-            hasBusiness={Boolean(business)}
+            hasBusiness={true}
             hasServices={hasActiveServices}
-            hasQueues={false}
+            hasQueues={hasQueues}
           />
-        ) : (
-          <section className="rounded-2xl border border-gray-200 bg-white p-6">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Business setup
-            </h2>
-
-            <p className="mt-3 text-sm text-gray-500">
-              {servicesQuery.isError
-                ? "Unable to retrieve your setup progress."
-                : "Checking your setup progress..."}
+        ) : servicesQuery.isError || queuesQuery.isError ? (
+          <div className="rounded-2xl border border-gray-200 bg-white p-5">
+            <p className="text-sm text-gray-500">
+              Unable to retrieve setup progress.
             </p>
 
-            {servicesQuery.isError && (
-              <button
-                type="button"
-                onClick={() => {
-                  void servicesQuery.refetch();
-                }}
-                className="mt-4 text-sm font-medium text-emerald-700 hover:underline"
-              >
-                Try again
-              </button>
-            )}
-          </section>
+            <button
+              type="button"
+              onClick={() => {
+                void servicesQuery.refetch();
+                void queuesQuery.refetch();
+              }}
+              className="mt-2 text-sm font-medium text-emerald-600"
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-gray-200 bg-white p-5">
+            <p className="text-sm text-gray-500">Checking setup progress...</p>
+          </div>
         )}
 
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
