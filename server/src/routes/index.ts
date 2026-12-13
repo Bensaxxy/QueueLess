@@ -12,6 +12,7 @@ import accountRoutes from "../modules/account/account.routes";
 
 import queueRoutes from "../modules/queues/queue.routes";
 import publicQueueRoutes from "../modules/public-queues/public-queue.routes";
+import customerTicketRoutes from "../modules/tickets/customer/customer-ticket.routes";
 
 const router = Router();
 
@@ -27,4 +28,5 @@ router.use("/account", accountRoutes);
 
 router.use("/queues", queueRoutes);
 router.use("/public/queues", publicQueueRoutes);
+router.use("/public/tickets", customerTicketRoutes);
 export default router;
