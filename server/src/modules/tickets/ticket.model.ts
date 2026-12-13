@@ -4,30 +4,49 @@ import { TicketStatus } from "../../types/enums";
 
 export interface ITicket {
   businessId: Types.ObjectId;
+
   queueId: Types.ObjectId;
+
   serviceId: Types.ObjectId;
 
+  requestId?: string;
+
+  requestFingerprint?: string;
+
   ticketNumber: number;
+
   ticketCode: string;
 
   customerName: string;
+
   customerEmail?: string;
+
   customerPhone?: string;
 
   accessTokenHash: string;
+
+  serviceName?: string;
+
   estimatedServiceDuration: number;
 
   status: TicketStatus;
 
   joinedAt: Date;
+
   queuedAt: Date;
+
   calledAt?: Date;
+
   startedAt?: Date;
+
   completedAt?: Date;
+
   skippedAt?: Date;
+
   cancelledAt?: Date;
 
   createdAt: Date;
+
   updatedAt: Date;
 }
 
@@ -37,34 +56,47 @@ const ticketSchema = new Schema<ITicket>(
       type: Schema.Types.ObjectId,
       ref: "Business",
       required: true,
+      immutable: true,
     },
 
     queueId: {
       type: Schema.Types.ObjectId,
       ref: "Queue",
       required: true,
+      immutable: true,
     },
 
     serviceId: {
       type: Schema.Types.ObjectId,
       ref: "Service",
       required: true,
+      immutable: true,
+    },
+
+    requestId: {
+      type: String,
+      immutable: true,
+      select: false,
+    },
+
+    requestFingerprint: {
+      type: String,
+      immutable: true,
+      select: false,
     },
 
     ticketNumber: {
       type: Number,
       required: true,
+      immutable: true,
       min: 1,
-      validate: {
-        validator: Number.isSafeInteger,
-        message: "Invalid ticket number",
-      },
+      validate: Number.isSafeInteger,
     },
 
     ticketCode: {
       type: String,
       required: true,
-      uppercase: true,
+      immutable: true,
       trim: true,
     },
 
@@ -72,13 +104,14 @@ const ticketSchema = new Schema<ITicket>(
       type: String,
       required: true,
       trim: true,
+      minlength: 2,
       maxlength: 100,
     },
 
     customerEmail: {
       type: String,
-      lowercase: true,
       trim: true,
+      lowercase: true,
       maxlength: 254,
     },
 
@@ -93,6 +126,14 @@ const ticketSchema = new Schema<ITicket>(
       required: true,
       unique: true,
       select: false,
+      immutable: true,
+    },
+
+    serviceName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      immutable: true,
     },
 
     estimatedServiceDuration: {
@@ -100,26 +141,27 @@ const ticketSchema = new Schema<ITicket>(
       required: true,
       min: 1,
       max: 1440,
-      validate: {
-        validator: Number.isInteger,
-        message: "Duration must be a whole number",
-      },
+      immutable: true,
     },
 
     status: {
       type: String,
       enum: Object.values(TicketStatus),
       default: TicketStatus.WAITING,
+      required: true,
     },
 
     joinedAt: {
       type: Date,
       default: Date.now,
+      required: true,
+      immutable: true,
     },
 
     queuedAt: {
       type: Date,
       default: Date.now,
+      required: true,
     },
 
     calledAt: {
@@ -142,15 +184,21 @@ const ticketSchema = new Schema<ITicket>(
       type: Date,
     },
   },
+
   {
     timestamps: true,
-    versionKey: false,
 
     toJSON: {
-      transform: (_doc, ret) => {
-        Reflect.deleteProperty(ret, "accessTokenHash");
+      transform: (_document, result) => {
+        Reflect.deleteProperty(result, "accessTokenHash");
 
-        return ret;
+        Reflect.deleteProperty(result, "requestId");
+
+        Reflect.deleteProperty(result, "requestFingerprint");
+
+        Reflect.deleteProperty(result, "__v");
+
+        return result;
       },
     },
   },
@@ -163,6 +211,22 @@ ticketSchema.index(
   },
   {
     unique: true,
+  },
+);
+
+ticketSchema.index(
+  {
+    queueId: 1,
+    requestId: 1,
+  },
+  {
+    unique: true,
+
+    partialFilterExpression: {
+      requestId: {
+        $type: "string",
+      },
+    },
   },
 );
 
