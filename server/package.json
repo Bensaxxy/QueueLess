@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test:auth": "tsx src/scripts/test-auth.ts",
-    "test:email": "tsx src/scripts/test-email.ts"
+    "test:email": "tsx src/scripts/test-email.ts",
+    "test:estimation": "tsx --test src/modules/tickets/estimation/tests/queue-estimation.test.ts"
   },
   "keywords": [],
   "author": "",

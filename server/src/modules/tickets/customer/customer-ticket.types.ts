@@ -4,6 +4,10 @@ import type {
   TicketStatus,
 } from "../../../types/enums";
 
+import type {
+  QueueEstimationResult,
+} from "../estimation/queue-estimation.types";
+
 export interface CustomerTicketResponse {
   ticket: {
     id: string;
@@ -62,6 +66,8 @@ export interface CustomerTicketResponse {
 
     isActive: boolean;
   };
+
+  estimation: QueueEstimationResult;
 }
 
 export interface CancelCustomerTicketResponse

@@ -1,7 +1,4 @@
-
-import mongoose, {
-  type ClientSession,
-} from "mongoose";
+import mongoose, { type ClientSession } from "mongoose";
 
 import { createHash } from "node:crypto";
 
@@ -20,36 +17,25 @@ import {
   CUSTOMER_TICKET_ERROR_CODES,
 } from "./customer-ticket.constants";
 
+import { getQueueEstimation } from "../estimation/queue-estimation.service";
+
 import type {
   CustomerTicketResponse,
   CancelCustomerTicketResponse,
 } from "./customer-ticket.types";
 
-type CustomerTicketDocument =
-  mongoose.HydratedDocument<ITicket>;
+type CustomerTicketDocument = mongoose.HydratedDocument<ITicket>;
 
-const hashAccessToken = (
-  accessToken: string
-): string => {
-  return createHash("sha256")
-    .update(accessToken)
-    .digest("hex");
+const hashAccessToken = (accessToken: string): string => {
+  return createHash("sha256").update(accessToken).digest("hex");
 };
 
-const toISOString = (
-  value?: Date | null
-): string | null => {
-  return value
-    ? value.toISOString()
-    : null;
+const toISOString = (value?: Date | null): string | null => {
+  return value ? value.toISOString() : null;
 };
 
-const canCancelTicket = (
-  status: TicketStatus
-): boolean => {
-  return CUSTOMER_CANCELLABLE_STATUSES.includes(
-    status
-  );
+const canCancelTicket = (status: TicketStatus): boolean => {
+  return CUSTOMER_CANCELLABLE_STATUSES.includes(status);
 };
 
 const createTicketNotFoundError = (): ApiError => {
@@ -60,7 +46,7 @@ const createTicketNotFoundError = (): ApiError => {
 
     [],
 
-    CUSTOMER_TICKET_ERROR_CODES.NOT_FOUND
+    CUSTOMER_TICKET_ERROR_CODES.NOT_FOUND,
   );
 };
 
@@ -69,7 +55,7 @@ const findAuthorizedTicket = async (
 
   accessTokenHash: string,
 
-  databaseSession?: ClientSession
+  databaseSession?: ClientSession,
 ): Promise<CustomerTicketDocument> => {
   const query = Ticket.findOne({
     _id: ticketId,
@@ -93,21 +79,17 @@ const findAuthorizedTicket = async (
 const buildCustomerTicketResponse = async (
   ticket: CustomerTicketDocument,
 
-  databaseSession?: ClientSession
+  databaseSession?: ClientSession,
 ): Promise<CustomerTicketResponse> => {
-  const businessQuery = Business.findById(
-    ticket.businessId
-  ).select(
-    "name slug logoUrl address timezone isActive"
+  const businessQuery = Business.findById(ticket.businessId).select(
+    "name slug logoUrl address timezone isActive",
   );
 
   const queueQuery = Queue.findOne({
     _id: ticket.queueId,
 
     businessId: ticket.businessId,
-  }).select(
-    "name slug status isActive"
-  );
+  }).select("name slug status isActive");
 
   if (databaseSession) {
     businessQuery.session(databaseSession);
@@ -115,9 +97,8 @@ const buildCustomerTicketResponse = async (
     queueQuery.session(databaseSession);
   }
 
-  // Execute sequentially because parallel
-  // operations are not supported inside
-  // MongoDB transactions.
+  // Keep database operations sequential
+  // when executing inside a transaction.
 
   const business = await businessQuery;
 
@@ -131,304 +112,261 @@ const buildCustomerTicketResponse = async (
 
       [],
 
-      CUSTOMER_TICKET_ERROR_CODES.CONTEXT_UNAVAILABLE
+      CUSTOMER_TICKET_ERROR_CODES.CONTEXT_UNAVAILABLE,
     );
   }
+
+  const estimation = await getQueueEstimation({
+    ticketId: ticket._id.toString(),
+
+    businessId: ticket.businessId,
+
+    queueId: ticket.queueId,
+
+    ticketStatus: ticket.status,
+
+    queueStatus: queue.status,
+
+    isQueueActive: queue.isActive,
+
+    isBusinessActive: business.isActive,
+
+    databaseSession,
+  });
 
   return {
     ticket: {
       id: ticket._id.toString(),
 
-      ticketNumber:
-        ticket.ticketNumber,
+      ticketNumber: ticket.ticketNumber,
 
-      ticketCode:
-        ticket.ticketCode,
+      ticketCode: ticket.ticketCode,
 
-      customerName:
-        ticket.customerName,
+      customerName: ticket.customerName,
 
-      serviceName:
-        ticket.serviceName ??
-        "Selected service",
+      serviceName: ticket.serviceName ?? "Selected service",
 
-      estimatedServiceDuration:
-        ticket.estimatedServiceDuration,
+      estimatedServiceDuration: ticket.estimatedServiceDuration,
 
-      status:
-        ticket.status,
+      status: ticket.status,
 
-      joinedAt:
-        ticket.joinedAt.toISOString(),
+      joinedAt: ticket.joinedAt.toISOString(),
 
-      queuedAt:
-        ticket.queuedAt.toISOString(),
+      queuedAt: ticket.queuedAt.toISOString(),
 
-      calledAt:
-        toISOString(ticket.calledAt),
+      calledAt: toISOString(ticket.calledAt),
 
-      startedAt:
-        toISOString(ticket.startedAt),
+      startedAt: toISOString(ticket.startedAt),
 
-      completedAt:
-        toISOString(ticket.completedAt),
+      completedAt: toISOString(ticket.completedAt),
 
-      skippedAt:
-        toISOString(ticket.skippedAt),
+      skippedAt: toISOString(ticket.skippedAt),
 
-      cancelledAt:
-        toISOString(ticket.cancelledAt),
+      cancelledAt: toISOString(ticket.cancelledAt),
 
-      updatedAt:
-        ticket.updatedAt.toISOString(),
+      updatedAt: ticket.updatedAt.toISOString(),
 
-      canCancel:
-        canCancelTicket(ticket.status),
+      canCancel: canCancelTicket(ticket.status),
     },
 
     business: {
-      name:
-        business.name,
+      name: business.name,
 
-      slug:
-        business.slug,
+      slug: business.slug,
 
-      logoUrl:
-        business.logoUrl ?? null,
+      logoUrl: business.logoUrl ?? null,
 
-      address:
-        business.address ?? null,
+      address: business.address ?? null,
 
-      timezone:
-        business.timezone,
+      timezone: business.timezone,
 
-      isActive:
-        business.isActive,
+      isActive: business.isActive,
     },
 
     queue: {
-      name:
-        queue.name,
+      name: queue.name,
 
-      slug:
-        queue.slug,
+      slug: queue.slug,
 
-      status:
-        queue.status,
+      status: queue.status,
 
-      isActive:
-        queue.isActive,
+      isActive: queue.isActive,
     },
+
+    estimation,
   };
 };
 
 export const getCustomerTicket = async (
   ticketId: string,
 
-  accessToken: string
+  accessToken: string,
 ): Promise<CustomerTicketResponse> => {
-  const accessTokenHash =
-    hashAccessToken(accessToken);
+  const accessTokenHash = hashAccessToken(accessToken);
 
-  const ticket =
-    await findAuthorizedTicket(
-      ticketId,
+  const ticket = await findAuthorizedTicket(
+    ticketId,
 
-      accessTokenHash
-    );
-
-  return buildCustomerTicketResponse(
-    ticket
+    accessTokenHash,
   );
+
+  return buildCustomerTicketResponse(ticket);
 };
 
 export const cancelCustomerTicket = async (
   ticketId: string,
 
-  accessToken: string
+  accessToken: string,
 ): Promise<CancelCustomerTicketResponse> => {
-  const accessTokenHash =
-    hashAccessToken(accessToken);
+  const accessTokenHash = hashAccessToken(accessToken);
 
-  const databaseSession =
-    await mongoose.startSession();
+  const databaseSession = await mongoose.startSession();
 
   try {
-    const result =
-      await databaseSession.withTransaction(
-        async (): Promise<CancelCustomerTicketResponse> => {
-          const ticket =
-            await findAuthorizedTicket(
-              ticketId,
+    const result = await databaseSession.withTransaction(
+      async (): Promise<CancelCustomerTicketResponse> => {
+        const ticket = await findAuthorizedTicket(
+          ticketId,
 
-              accessTokenHash,
+          accessTokenHash,
 
-              databaseSession
-            );
+          databaseSession,
+        );
 
-          // Cancellation is idempotent.
-          // A previously cancelled ticket
-          // must not release capacity again.
+        if (ticket.status === TicketStatus.CANCELLED) {
+          const response = await buildCustomerTicketResponse(
+            ticket,
 
-          if (
-            ticket.status ===
-            TicketStatus.CANCELLED
-          ) {
-            const response =
-              await buildCustomerTicketResponse(
-                ticket,
-
-                databaseSession
-              );
-
-            return {
-              ...response,
-
-              alreadyCancelled: true,
-            };
-          }
-
-          if (
-            !canCancelTicket(
-              ticket.status
-            )
-          ) {
-            throw new ApiError(
-              409,
-
-              "This ticket can no longer be cancelled.",
-
-              [],
-
-              CUSTOMER_TICKET_ERROR_CODES.CANCELLATION_NOT_ALLOWED
-            );
-          }
-
-          const now = new Date();
-
-          const updatedTicket =
-            await Ticket.findOneAndUpdate(
-              {
-                _id: ticket._id,
-
-                businessId:
-                  ticket.businessId,
-
-                queueId:
-                  ticket.queueId,
-
-                accessTokenHash,
-
-                status: {
-                  $in: CUSTOMER_CANCELLABLE_STATUSES,
-                },
-              },
-
-              {
-                $set: {
-                  status:
-                    TicketStatus.CANCELLED,
-
-                  cancelledAt: now,
-                },
-              },
-
-              {
-                session:
-                  databaseSession,
-
-                returnDocument:
-                  "after",
-
-                runValidators: true,
-              }
-            );
-
-          if (!updatedTicket) {
-            throw new ApiError(
-              409,
-
-              "The ticket status has changed. Refresh your ticket and try again.",
-
-              [],
-
-              CUSTOMER_TICKET_ERROR_CODES.CANCELLATION_CONFLICT
-            );
-          }
-
-          // Release exactly one active
-          // queue space. Never allow the
-          // active counter to become negative.
-
-          const queueUpdate =
-            await Queue.updateOne(
-              {
-                _id: ticket.queueId,
-
-                businessId:
-                  ticket.businessId,
-
-                activeTicketCount: {
-                  $gt: 0,
-                },
-              },
-
-              {
-                $inc: {
-                  activeTicketCount: -1,
-                },
-              },
-
-              {
-                session:
-                  databaseSession,
-              }
-            );
-
-          if (
-            queueUpdate.modifiedCount !== 1
-          ) {
-            throw new ApiError(
-              409,
-
-              "The queue could not be updated. Please contact the business.",
-
-              [],
-
-              CUSTOMER_TICKET_ERROR_CODES.QUEUE_COUNTER_CONFLICT
-            );
-          }
-
-          const response =
-            await buildCustomerTicketResponse(
-              updatedTicket,
-
-              databaseSession
-            );
+            databaseSession,
+          );
 
           return {
             ...response,
 
-            alreadyCancelled: false,
+            alreadyCancelled: true,
           };
+        }
+
+        if (!canCancelTicket(ticket.status)) {
+          throw new ApiError(
+            409,
+
+            "This ticket can no longer be cancelled.",
+
+            [],
+
+            CUSTOMER_TICKET_ERROR_CODES.CANCELLATION_NOT_ALLOWED,
+          );
+        }
+
+        const now = new Date();
+
+        const updatedTicket = await Ticket.findOneAndUpdate(
+          {
+            _id: ticket._id,
+
+            businessId: ticket.businessId,
+
+            queueId: ticket.queueId,
+
+            accessTokenHash,
+
+            status: {
+              $in: CUSTOMER_CANCELLABLE_STATUSES,
+            },
+          },
+
+          {
+            $set: {
+              status: TicketStatus.CANCELLED,
+
+              cancelledAt: now,
+            },
+          },
+
+          {
+            session: databaseSession,
+
+            returnDocument: "after",
+
+            runValidators: true,
+          },
+        );
+
+        if (!updatedTicket) {
+          throw new ApiError(
+            409,
+
+            "The ticket status has changed. Refresh your ticket and try again.",
+
+            [],
+
+            CUSTOMER_TICKET_ERROR_CODES.CANCELLATION_CONFLICT,
+          );
+        }
+
+        const queueUpdate = await Queue.updateOne(
+          {
+            _id: ticket.queueId,
+
+            businessId: ticket.businessId,
+
+            activeTicketCount: {
+              $gt: 0,
+            },
+          },
+
+          {
+            $inc: {
+              activeTicketCount: -1,
+            },
+          },
+
+          {
+            session: databaseSession,
+          },
+        );
+
+        if (queueUpdate.modifiedCount !== 1) {
+          throw new ApiError(
+            409,
+
+            "The queue could not be updated. Please contact the business.",
+
+            [],
+
+            CUSTOMER_TICKET_ERROR_CODES.QUEUE_COUNTER_CONFLICT,
+          );
+        }
+
+        const response = await buildCustomerTicketResponse(
+          updatedTicket,
+
+          databaseSession,
+        );
+
+        return {
+          ...response,
+
+          alreadyCancelled: false,
+        };
+      },
+
+      {
+        readConcern: {
+          level: "snapshot",
         },
 
-        {
-          readConcern: {
-            level: "snapshot",
-          },
+        writeConcern: {
+          w: "majority",
+        },
 
-          writeConcern: {
-            w: "majority",
-          },
-
-          readPreference: "primary",
-        }
-      );
+        readPreference: "primary",
+      },
+    );
 
     return result;
   } finally {
     await databaseSession.endSession();
   }
 };
- 
