@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
@@ -29,9 +29,15 @@ import { getStoredCustomerTicket } from "../utils/ticket-storage";
 
 import { TERMINAL_TICKET_STATUSES } from "../constants/customer-ticket.constants";
 
+const MAX_DATA_AGE = 45_000;
+
 const TicketSkeleton = () => {
   return (
-    <div className="animate-pulse space-y-5 rounded-3xl border border-gray-200 bg-white p-6">
+    <div
+      role="status"
+      aria-label="Loading your digital ticket"
+      className="animate-pulse space-y-5 rounded-3xl border border-gray-200 bg-white p-6"
+    >
       <div className="mx-auto size-16 rounded-2xl bg-gray-100" />
 
       <div className="mx-auto h-5 w-40 rounded bg-gray-100" />
@@ -39,6 +45,14 @@ const TicketSkeleton = () => {
       <div className="mx-auto h-4 w-32 rounded bg-gray-100" />
 
       <div className="h-48 rounded-2xl bg-gray-100" />
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="h-32 rounded-2xl bg-gray-100" />
+
+        <div className="h-32 rounded-2xl bg-gray-100" />
+      </div>
+
+      <div className="h-24 rounded-2xl bg-gray-100" />
 
       <div className="space-y-5">
         {[1, 2, 3, 4].map((item) => (
@@ -62,24 +76,90 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
 
   const [showCancel, setShowCancel] = useState(false);
 
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+
   const ticketQuery = useCustomerTicket(ticketId, credential);
 
   const data = ticketQuery.data;
+
+  const isTerminal = data
+    ? TERMINAL_TICKET_STATUSES.includes(data.ticket.status)
+    : false;
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      setCurrentTime(Date.now());
+    };
+
+    const handleOffline = () => {
+      setIsOnline(false);
+      setCurrentTime(Date.now());
+    };
+
+    window.addEventListener("online", handleOnline);
+
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isTerminal) {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 5000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        setCurrentTime(Date.now());
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(interval);
+
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [isTerminal]);
 
   const errorStatus = axios.isAxiosError(ticketQuery.error)
     ? ticketQuery.error.response?.status
     : undefined;
 
   const invalidCredential =
-    errorStatus === 404 || errorStatus === 401 || errorStatus === 403;
+    errorStatus === 400 ||
+    errorStatus === 404 ||
+    errorStatus === 401 ||
+    errorStatus === 403;
+
+  const dataAge = Math.max(0, currentTime - ticketQuery.dataUpdatedAt);
+
+  const isStale =
+    !isTerminal && (!isOnline || ticketQuery.isError || dataAge > MAX_DATA_AGE);
 
   const queueUrl = credential
-    ? `/join/${encodeURIComponent(credential.businessSlug)}/${encodeURIComponent(credential.queueSlug)}`
+    ? `/join/${encodeURIComponent(
+        credential.businessSlug,
+      )}/${encodeURIComponent(credential.queueSlug)}`
     : "/";
 
-  const isTerminal = data
-    ? TERMINAL_TICKET_STATUSES.includes(data.ticket.status)
-    : false;
+  const refreshTicket = () => {
+    setCurrentTime(Date.now());
+
+    void ticketQuery.refetch();
+  };
 
   return (
     <main className="min-h-dvh bg-gray-50">
@@ -144,7 +224,9 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
               Return to queue
             </Link>
           </div>
-        ) : ticketQuery.isPending ? (
+        ) : ticketQuery.isPending &&
+          isOnline &&
+          ticketQuery.fetchStatus !== "paused" ? (
           <TicketSkeleton />
         ) : !data ? (
           <div className="rounded-3xl border border-gray-200 bg-white p-8 text-center">
@@ -161,10 +243,9 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
             <Button
               fullWidth
               className="mt-6"
+              disabled={!isOnline}
               isLoading={ticketQuery.isFetching}
-              onClick={() => {
-                void ticketQuery.refetch();
-              }}
+              onClick={refreshTicket}
             >
               <RefreshCw className="size-4" />
               Try again
@@ -172,21 +253,29 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
           </div>
         ) : (
           <div className="space-y-5">
-            {ticketQuery.isError && (
+            {isStale && (
               <div
                 role="alert"
                 className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800"
               >
                 <AlertCircle className="mt-0.5 size-5 shrink-0" />
 
-                <p>
-                  Ticket updates are currently unavailable. The information
-                  below may be outdated.
-                </p>
+                <div>
+                  <p className="font-semibold">
+                    {!isOnline
+                      ? "You're currently offline"
+                      : "Ticket updates delayed"}
+                  </p>
+
+                  <p className="mt-1 text-xs leading-relaxed">
+                    Your displayed ticket information may be outdated. Updates
+                    will resume when fresh information becomes available.
+                  </p>
+                </div>
               </div>
             )}
 
-            <DigitalTicket data={data} />
+            <DigitalTicket data={data} isStale={isStale} />
 
             {!isTerminal && (
               <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4">
@@ -198,35 +287,47 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
                   </p>
 
                   <p className="mt-1 text-xs leading-relaxed text-gray-500">
-                    Your ticket is saved in this browser. Status updates are
-                    checked automatically while this page is active.
+                    Your ticket is saved in this browser. Your position and
+                    waiting time are automatically checked while this page is
+                    active.
                   </p>
                 </div>
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-3 px-1">
-              <div className="flex items-center gap-2 text-xs text-gray-500">
-                <Clock3 className="size-3.5" />
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+              <div
+                role="status"
+                className="flex items-center gap-2 text-xs text-gray-500"
+              >
+                {!isOnline ? (
+                  <WifiOff className="size-3.5 text-amber-500" />
+                ) : isStale ? (
+                  <AlertCircle className="size-3.5 text-amber-500" />
+                ) : !isTerminal ? (
+                  <span className="size-2 rounded-full bg-emerald-500" />
+                ) : (
+                  <Clock3 className="size-3.5" />
+                )}
 
-                {ticketQuery.isError
-                  ? "Update unavailable"
+                {!isOnline
+                  ? "Offline"
                   : ticketQuery.isFetching
                     ? "Checking status..."
-                    : `Checked at ${new Date(
-                        ticketQuery.dataUpdatedAt,
-                      ).toLocaleTimeString(undefined, {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}`}
+                    : isStale
+                      ? "Awaiting update"
+                      : `Checked at ${new Date(
+                          ticketQuery.dataUpdatedAt,
+                        ).toLocaleTimeString(undefined, {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}`}
               </div>
 
               <button
                 type="button"
-                disabled={ticketQuery.isFetching}
-                onClick={() => {
-                  void ticketQuery.refetch();
-                }}
+                disabled={!isOnline || ticketQuery.isFetching}
+                onClick={refreshTicket}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 disabled:opacity-50"
               >
                 <RefreshCw
@@ -238,7 +339,7 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
               </button>
             </div>
 
-            {data.ticket.canCancel && !ticketQuery.isError && (
+            {data.ticket.canCancel && !isStale && (
               <Button
                 fullWidth
                 variant="outline"

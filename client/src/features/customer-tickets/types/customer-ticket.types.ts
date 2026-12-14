@@ -8,6 +8,38 @@ export type TicketStatus =
 
 export type CustomerQueueStatus = "OPEN" | "PAUSED" | "CLOSED";
 
+export type QueueEstimationReason =
+  | "AVAILABLE"
+  | "QUEUE_PAUSED"
+  | "QUEUE_CLOSED"
+  | "QUEUE_UNAVAILABLE"
+  | "TICKET_INACTIVE"
+  | "TICKET_NOT_IN_QUEUE"
+  | "SERVICE_OVERRUN"
+  | "INCONSISTENT_QUEUE";
+
+export interface QueueEstimation {
+  position: number | null;
+
+  peopleAhead: number | null;
+
+  estimatedWaitMinutes: number | null;
+
+  estimatedServiceStartAt: string | null;
+
+  currentServiceRemainingMinutes: number | null;
+
+  totalActiveCustomers: number;
+
+  isEstimateAvailable: boolean;
+
+  reason: QueueEstimationReason;
+
+  calculatedAt: string;
+
+  algorithmVersion: string;
+}
+
 export interface JoinQueuePayload {
   customerName: string;
   customerEmail?: string;
@@ -74,6 +106,8 @@ export interface CustomerTicketResponse {
     status: CustomerQueueStatus;
     isActive: boolean;
   };
+
+  estimation: QueueEstimation;
 }
 
 export interface CancelCustomerTicketResponse extends CustomerTicketResponse {

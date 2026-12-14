@@ -35,7 +35,7 @@ export default function ProtectedRoute() {
   // ========================================
 
   if (status !== "authenticated" || !user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   // ========================================

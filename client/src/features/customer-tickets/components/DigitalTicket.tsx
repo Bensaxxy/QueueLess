@@ -21,8 +21,13 @@ import type { CustomerTicketResponse } from "../types/customer-ticket.types";
 
 import TicketStatusBadge from "./TicketStatusBadge";
 
+import QueueEstimationCard from "./QueueEstimationCard";
+
+import TicketServiceProgress from "./TicketServiceProgress";
+
 interface DigitalTicketProps {
   data: CustomerTicketResponse;
+  isStale?: boolean;
 }
 
 const STATUS_ICONS = {
@@ -34,8 +39,8 @@ const STATUS_ICONS = {
   CANCELLED: CircleX,
 };
 
-const DigitalTicket = ({ data }: DigitalTicketProps) => {
-  const { ticket, business, queue } = data;
+const DigitalTicket = ({ data, isStale = false }: DigitalTicketProps) => {
+  const { ticket, business, queue, estimation } = data;
 
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
 
@@ -47,7 +52,7 @@ const DigitalTicket = ({ data }: DigitalTicketProps) => {
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
+    .map((word) => word.charAt(0).toUpperCase())
     .join("");
 
   const joinedDate = new Intl.DateTimeFormat(undefined, {
@@ -57,6 +62,8 @@ const DigitalTicket = ({ data }: DigitalTicketProps) => {
   }).format(new Date(ticket.joinedAt));
 
   const isCancelled = ticket.status === "CANCELLED";
+
+  const isWaiting = ticket.status === "WAITING";
 
   return (
     <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
@@ -90,11 +97,13 @@ const DigitalTicket = ({ data }: DigitalTicketProps) => {
         </div>
 
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-gray-900">
-          {config.title}
+          {isStale ? "Last known ticket status" : config.title}
         </h1>
 
         <p className="mt-2 max-w-xs text-sm leading-relaxed text-gray-500">
-          {config.description}
+          {isStale
+            ? "Refresh your ticket to confirm your current status."
+            : config.description}
         </p>
       </div>
 
@@ -125,6 +134,30 @@ const DigitalTicket = ({ data }: DigitalTicketProps) => {
           <TicketStatusBadge status={ticket.status} />
         </div>
       </div>
+
+      {isWaiting && (
+        <div className="mt-5 px-5">
+          <QueueEstimationCard
+            estimation={estimation}
+            timezone={business.timezone}
+            isStale={isStale}
+          />
+        </div>
+      )}
+
+      {!isWaiting &&
+        !isStale &&
+        (ticket.status === "CALLED" ||
+          ticket.status === "IN_SERVICE" ||
+          ticket.status === "COMPLETED") && (
+          <div className="mt-5 px-5">
+            <TicketServiceProgress
+              ticket={ticket}
+              estimation={estimation}
+              isStale={isStale}
+            />
+          </div>
+        )}
 
       <div className="relative my-6 border-t border-dashed border-gray-200">
         <div className="absolute -left-3 -top-3 size-6 rounded-full border border-gray-200 bg-gray-50" />
