@@ -28,7 +28,7 @@ import BusinessSetupSuccessPage from "../features/business/pages/BusinessSetupSu
 
 import ComingSoonPage from "../features/dashboard/pages/ComingSoonPage";
 
-import DashboardPage from "../features/dashboard/pages/DashboardPage";
+import DashboardPage from "../pages/dashboard/DashboardPage";
 
 import ServicesPage from "../features/services/pages/ServicesPage";
 

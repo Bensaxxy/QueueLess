@@ -179,10 +179,6 @@ export const useQueueExecutionActions = ({
     setRecovery(readExecutionRequest(currentScope));
   }, [businessId, queueId]);
 
-  useEffect(() => {
-    refreshRecovery();
-  }, [refreshRecovery]);
-
   // Reevaluate expiration while the page
   // remains open.
 

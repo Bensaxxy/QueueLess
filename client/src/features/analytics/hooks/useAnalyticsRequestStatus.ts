@@ -34,7 +34,25 @@ export const useAnalyticsRequestStatus = (businessId: string) => {
 
   const [now, setNow] = useState(() => Date.now());
 
-  const [cacheVersion, setCacheVersion] = useState(0);
+  const [cacheSummary, setCacheSummary] = useState(() => {
+    const activeQueries = queryClient.getQueryCache().findAll({
+      queryKey: ANALYTICS_QUERY_KEYS.business(businessId),
+      type: "active",
+    });
+
+    return {
+      pausedCount: activeQueries.filter(
+        (query) => query.state.fetchStatus === "paused",
+      ).length,
+      failedCount: activeQueries.filter(
+        (query) => query.state.status === "error",
+      ).length,
+      cachedReportCount: activeQueries.filter(
+        (query) => query.state.data !== undefined,
+      ).length,
+      totalActiveReports: activeQueries.length,
+    };
+  });
 
   useEffect(() => {
     return queryClient.getQueryCache().subscribe((event) => {
@@ -44,13 +62,36 @@ export const useAnalyticsRequestStatus = (businessId: string) => {
         return;
       }
 
-      setCacheVersion((previous) => previous + 1);
+      const activeQueries = queryClient.getQueryCache().findAll({
+        queryKey: ANALYTICS_QUERY_KEYS.business(businessId),
+        type: "active",
+      });
+
+      const nextSummary = {
+        pausedCount: activeQueries.filter(
+          (query) => query.state.fetchStatus === "paused",
+        ).length,
+        failedCount: activeQueries.filter(
+          (query) => query.state.status === "error",
+        ).length,
+        cachedReportCount: activeQueries.filter(
+          (query) => query.state.data !== undefined,
+        ).length,
+        totalActiveReports: activeQueries.length,
+      };
+
+      setCacheSummary((current) =>
+        current.pausedCount === nextSummary.pausedCount &&
+        current.failedCount === nextSummary.failedCount &&
+        current.cachedReportCount === nextSummary.cachedReportCount &&
+        current.totalActiveReports === nextSummary.totalActiveReports
+          ? current
+          : nextSummary,
+      );
     });
   }, [queryClient, businessId]);
 
   useEffect(() => {
-    setNow(Date.now());
-
     if (rateLimitUntil <= Date.now()) {
       return;
     }
@@ -74,29 +115,9 @@ export const useAnalyticsRequestStatus = (businessId: string) => {
     };
   }, [rateLimitUntil]);
 
-  const activeQueries = queryClient.getQueryCache().findAll({
-    queryKey: ANALYTICS_QUERY_KEYS.business(businessId),
-
-    type: "active",
-  });
-
-  const pausedCount = activeQueries.filter(
-    (query) => query.state.fetchStatus === "paused",
-  ).length;
-
-  const failedCount = activeQueries.filter(
-    (query) => query.state.status === "error",
-  ).length;
-
-  const cachedReportCount = activeQueries.filter(
-    (query) => query.state.data !== undefined,
-  ).length;
-
   const remainingCooldownMs = Math.max(0, rateLimitUntil - now);
 
   return {
-    cacheVersion,
-
     isOnline,
     isOffline,
 
@@ -104,13 +125,13 @@ export const useAnalyticsRequestStatus = (businessId: string) => {
 
     isFetching: fetchingCount > 0,
 
-    pausedCount,
+    pausedCount: cacheSummary.pausedCount,
 
-    failedCount,
+    failedCount: cacheSummary.failedCount,
 
-    cachedReportCount,
+    cachedReportCount: cacheSummary.cachedReportCount,
 
-    totalActiveReports: activeQueries.length,
+    totalActiveReports: cacheSummary.totalActiveReports,
 
     isRateLimited: remainingCooldownMs > 0,
 

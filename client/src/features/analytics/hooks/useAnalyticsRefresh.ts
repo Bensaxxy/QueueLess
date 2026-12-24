@@ -97,8 +97,6 @@ export const useAnalyticsRefresh = (businessId: string | null | undefined) => {
   const cooldownUntil = Math.max(manualCooldownUntil, rateLimitUntil);
 
   useEffect(() => {
-    setNow(Date.now());
-
     if (cooldownUntil <= Date.now()) {
       return;
     }

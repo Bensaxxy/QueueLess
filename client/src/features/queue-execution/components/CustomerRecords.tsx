@@ -96,7 +96,7 @@ export default function CustomerRecords({
 
   const isDataStale =
     !recordsQuery.dataUpdatedAt ||
-    Math.max(now, Date.now()) - recordsQuery.dataUpdatedAt >=
+    now - recordsQuery.dataUpdatedAt >=
       CUSTOMER_RECORDS_CONFIG.STALE_THRESHOLD;
 
   const canExecuteRecordActions =
@@ -183,17 +183,20 @@ export default function CustomerRecords({
 
     const totalPages = Math.max(1, data.pagination.totalPages);
 
-    setParams((previous) => {
-      if (previous.page <= totalPages) {
-        return previous;
-      }
+    if (params.page <= totalPages) {
+      return;
+    }
 
-      return {
-        ...previous,
-        page: totalPages,
-      };
-    });
-  }, [data, recordsQuery.isError]);
+    const timeout = window.setTimeout(() => {
+      setParams((previous) =>
+        previous.page > totalPages
+          ? { ...previous, page: totalPages }
+          : previous,
+      );
+    }, 0);
+
+    return () => window.clearTimeout(timeout);
+  }, [data, params.page, recordsQuery.isError]);
   // --------------------------------------------------
   // Tab changes
   // --------------------------------------------------

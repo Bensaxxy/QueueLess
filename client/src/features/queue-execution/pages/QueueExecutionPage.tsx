@@ -143,7 +143,7 @@ function QueueExecutionWorkspace({
   const isStale = overview
     ? isExecutionDataStale(
         overviewQuery.dataUpdatedAt,
-        Math.max(now, Date.now()),
+          now,
       )
     : true;
   const hasUnreliableData =
