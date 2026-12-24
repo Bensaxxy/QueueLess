@@ -13,7 +13,6 @@ export const ANALYTICS_TIME = {
 
   DAY_MS: 24 * 60 * 60 * 1_000,
 } as const;
-
 // --------------------------------------------------
 // Analytics configuration
 // --------------------------------------------------
@@ -237,7 +236,7 @@ export const ANALYTICS_ERROR_CODES = {
   DATE_RANGE_TOO_LARGE: "ANALYTICS_DATE_RANGE_TOO_LARGE",
 
   INVALID_TIMEZONE: "INVALID_ANALYTICS_TIMEZONE",
-
+  INVALID_LIMIT: "INVALID_ANALYTICS_LIMIT",
   INVALID_INTERVAL: "INVALID_ANALYTICS_INTERVAL",
 
   BUCKET_LIMIT_EXCEEDED: "ANALYTICS_BUCKET_LIMIT_EXCEEDED",
