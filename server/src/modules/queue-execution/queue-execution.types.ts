@@ -110,6 +110,8 @@ export interface ExecutionQueueResponse {
   availableCapacity: number | null;
 
   isFull: boolean;
+
+  executionRevision: number;
 }
 
 export interface QueueExecutionPermissions {
@@ -158,6 +160,14 @@ export interface ExecutionTicketListResponse {
   tickets: BusinessTicketResponse[];
 
   pagination: ExecutionTicketPagination;
+
+  executionRevision: number;
+}
+
+export interface ExecutionTicketDetailResponse {
+  ticket: BusinessTicketResponse;
+
+  executionRevision: number;
 }
 
 export interface ExecutionTicketListParams {
@@ -181,6 +191,10 @@ export type QueueExecutionAction =
   | "SKIP_CUSTOMER"
   | "CANCEL_TICKET"
   | "REQUEUE_CUSTOMER";
+
+export interface QueueExecutionActionInput {
+  expectedRevision: number;
+}
 
 export interface QueueExecutionActionResponse {
   action: QueueExecutionAction;

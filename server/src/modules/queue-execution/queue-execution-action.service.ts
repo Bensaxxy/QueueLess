@@ -25,8 +25,11 @@ import {
 
 import { withExecutionTransaction } from "./queue-execution.transaction";
 
+import { assertCurrentExecutionRevision } from "./queue-execution-revision.utils";
+
 import type {
   QueueExecutionAction,
+  QueueExecutionActionInput,
   QueueExecutionActionResponse,
 } from "./queue-execution.types";
 
@@ -115,7 +118,11 @@ export const acquireQueueExecutionLock = async (
 
       status: queue.status,
 
-      executionRevision: queue.executionRevision,
+      executionRevision: {
+        $eq: queue.executionRevision,
+
+        $lt: Number.MAX_SAFE_INTEGER,
+      },
     },
 
     {
@@ -136,8 +143,11 @@ export const acquireQueueExecutionLock = async (
   if (!updatedQueue) {
     throw new ApiError(
       409,
-      "The queue has changed. Refresh and try again.",
+
+      "The queue has changed or its execution revision cannot be incremented safely. Refresh and try again.",
+
       [],
+
       QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
     );
   }
@@ -260,6 +270,8 @@ export const callNextCustomer = async (
   userId: string,
 
   queueId: string,
+
+  input: QueueExecutionActionInput,
 ): Promise<QueueExecutionActionResponse> => {
   return withExecutionTransaction(async (session) => {
     const { businessId, queue } = await getOwnedExecutionQueue(
@@ -268,6 +280,12 @@ export const callNextCustomer = async (
       queueId,
 
       session,
+    );
+
+    assertCurrentExecutionRevision(
+      queue.executionRevision,
+
+      input.expectedRevision,
     );
 
     assertQueueExecutable(queue);
@@ -293,8 +311,11 @@ export const callNextCustomer = async (
     if (currentCustomer || context.hasActiveCustomer) {
       throw new ApiError(
         409,
+
         "A customer has already been called or is currently being served.",
+
         [],
+
         QUEUE_EXECUTION_ERROR_CODES.ACTIVE_CUSTOMER_EXISTS,
       );
     }
@@ -302,8 +323,11 @@ export const callNextCustomer = async (
     if (!nextCustomer) {
       throw new ApiError(
         409,
+
         "There are no waiting customers in this queue.",
+
         [],
+
         QUEUE_EXECUTION_ERROR_CODES.NO_WAITING_CUSTOMERS,
       );
     }
@@ -347,8 +371,11 @@ export const callNextCustomer = async (
     if (!updatedTicket) {
       throw new ApiError(
         409,
+
         "The next customer's ticket has changed. Refresh and try again.",
+
         [],
+
         QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
       );
     }
@@ -379,6 +406,8 @@ export const startCustomerService = async (
   queueId: string,
 
   ticketId: string,
+
+  input: QueueExecutionActionInput,
 ): Promise<QueueExecutionActionResponse> => {
   return withExecutionTransaction(async (session) => {
     const { businessId, queue } = await getOwnedExecutionQueue(
@@ -389,8 +418,6 @@ export const startCustomerService = async (
       session,
     );
 
-    assertQueueExecutable(queue);
-
     const ticket = await findExecutionTicket(
       businessId,
 
@@ -400,6 +427,14 @@ export const startCustomerService = async (
 
       session,
     );
+
+    assertCurrentExecutionRevision(
+      queue.executionRevision,
+
+      input.expectedRevision,
+    );
+
+    assertQueueExecutable(queue);
 
     if (ticket.status === TicketStatus.IN_SERVICE) {
       return buildExecutionActionResponse(
@@ -444,8 +479,11 @@ export const startCustomerService = async (
     if (!currentCustomer || !currentCustomer._id.equals(ticket._id)) {
       throw new ApiError(
         409,
+
         "This ticket is not the current called customer.",
+
         [],
+
         QUEUE_EXECUTION_ERROR_CODES.INVALID_TICKET_TRANSITION,
       );
     }
@@ -483,8 +521,11 @@ export const startCustomerService = async (
     if (!updatedTicket) {
       throw new ApiError(
         409,
+
         "The customer's ticket has changed. Refresh and try again.",
+
         [],
+
         QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
       );
     }
@@ -568,6 +609,8 @@ const executeCapacityReleaseAction = async (
   ticketId: string,
 
   config: CapacityReleaseConfig,
+
+  input: QueueExecutionActionInput,
 ): Promise<QueueExecutionActionResponse> => {
   return withExecutionTransaction(async (session) => {
     const { businessId, queue } = await getOwnedExecutionQueue(
@@ -588,8 +631,11 @@ const executeCapacityReleaseAction = async (
       session,
     );
 
-    // Repeated successful requests must not
-    // release queue capacity more than once.
+    assertCurrentExecutionRevision(
+      queue.executionRevision,
+
+      input.expectedRevision,
+    );
 
     if (ticket.status === config.targetStatus) {
       return buildExecutionActionResponse(
@@ -618,8 +664,11 @@ const executeCapacityReleaseAction = async (
     if (!occupiesQueueCapacity(ticket.status)) {
       throw new ApiError(
         409,
+
         "This ticket does not occupy queue capacity.",
+
         [],
+
         QUEUE_EXECUTION_ERROR_CODES.INVALID_TICKET_TRANSITION,
       );
     }
@@ -648,8 +697,11 @@ const executeCapacityReleaseAction = async (
     ) {
       throw new ApiError(
         409,
+
         "This ticket is not the current customer.",
+
         [],
+
         QUEUE_EXECUTION_ERROR_CODES.INVALID_TICKET_TRANSITION,
       );
     }
@@ -687,8 +739,11 @@ const executeCapacityReleaseAction = async (
     if (!updatedTicket) {
       throw new ApiError(
         409,
+
         "The customer's ticket has changed. Refresh and try again.",
+
         [],
+
         QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
       );
     }
@@ -727,6 +782,8 @@ export const completeCustomerService = async (
   queueId: string,
 
   ticketId: string,
+
+  input: QueueExecutionActionInput,
 ): Promise<QueueExecutionActionResponse> => {
   return executeCapacityReleaseAction(
     userId,
@@ -744,12 +801,10 @@ export const completeCustomerService = async (
 
       requiresCurrentCustomer: true,
     },
+
+    input,
   );
 };
-
-// --------------------------------------------------
-// Skip customer
-// --------------------------------------------------
 
 export const skipCustomer = async (
   userId: string,
@@ -757,6 +812,8 @@ export const skipCustomer = async (
   queueId: string,
 
   ticketId: string,
+
+  input: QueueExecutionActionInput,
 ): Promise<QueueExecutionActionResponse> => {
   return executeCapacityReleaseAction(
     userId,
@@ -774,12 +831,10 @@ export const skipCustomer = async (
 
       requiresCurrentCustomer: true,
     },
+
+    input,
   );
 };
-
-// --------------------------------------------------
-// Cancel customer ticket
-// --------------------------------------------------
 
 export const cancelBusinessTicket = async (
   userId: string,
@@ -787,6 +842,8 @@ export const cancelBusinessTicket = async (
   queueId: string,
 
   ticketId: string,
+
+  input: QueueExecutionActionInput,
 ): Promise<QueueExecutionActionResponse> => {
   return executeCapacityReleaseAction(
     userId,
@@ -804,6 +861,8 @@ export const cancelBusinessTicket = async (
 
       requiresCurrentCustomer: false,
     },
+
+    input,
   );
 };
 
@@ -887,23 +946,18 @@ export const requeueCustomer = async (
   queueId: string,
 
   ticketId: string,
+
+  input: QueueExecutionActionInput,
 ): Promise<QueueExecutionActionResponse> => {
   return withExecutionTransaction(async (session) => {
-    // ----------------------------------------------
-    // Validate business ownership
-    // ----------------------------------------------
+    const { businessId, queue } =
+      await getOwnedExecutionQueue(
+        userId,
 
-    const { businessId, queue } = await getOwnedExecutionQueue(
-      userId,
+        queueId,
 
-      queueId,
-
-      session,
-    );
-
-    // ----------------------------------------------
-    // Retrieve customer ticket
-    // ----------------------------------------------
+        session,
+      );
 
     const ticket = await findExecutionTicket(
       businessId,
@@ -915,9 +969,11 @@ export const requeueCustomer = async (
       session,
     );
 
-    // ----------------------------------------------
-    // Handle repeated requeue requests
-    // ----------------------------------------------
+    assertCurrentExecutionRevision(
+      queue.executionRevision,
+
+      input.expectedRevision,
+    );
 
     if (ticket.status === TicketStatus.WAITING) {
       return buildExecutionActionResponse(
@@ -935,25 +991,13 @@ export const requeueCustomer = async (
       );
     }
 
-    // ----------------------------------------------
-    // Validate queue availability
-    // ----------------------------------------------
-
     assertQueueExecutable(queue);
-
-    // ----------------------------------------------
-    // Validate ticket transition
-    // ----------------------------------------------
 
     assertValidTicketTransition(
       ticket.status,
 
       TicketStatus.WAITING,
     );
-
-    // ----------------------------------------------
-    // Acquire execution lock
-    // ----------------------------------------------
 
     const lockedQueue = await acquireQueueExecutionLock(
       businessId,
@@ -963,10 +1007,6 @@ export const requeueCustomer = async (
       session,
     );
 
-    // ----------------------------------------------
-    // Validate queue consistency
-    // ----------------------------------------------
-
     const { context } = await getExecutionState(
       businessId,
 
@@ -975,11 +1015,9 @@ export const requeueCustomer = async (
       session,
     );
 
-    assertConsistentQueue(context.hasConsistentState);
-
-    // ----------------------------------------------
-    // Validate available capacity
-    // ----------------------------------------------
+    assertConsistentQueue(
+      context.hasConsistentState,
+    );
 
     if (!context.hasAvailableCapacity) {
       throw new ApiError(
@@ -992,10 +1030,6 @@ export const requeueCustomer = async (
         QUEUE_EXECUTION_ERROR_CODES.QUEUE_CAPACITY_REACHED,
       );
     }
-
-    // ----------------------------------------------
-    // Determine new queue entry time
-    // ----------------------------------------------
 
     const lastWaitingTicket = await Ticket.findOne({
       businessId,
@@ -1017,7 +1051,8 @@ export const requeueCustomer = async (
 
     const currentTime = Date.now();
 
-    const lastQueuedTime = lastWaitingTicket?.queuedAt.getTime() ?? 0;
+    const lastQueuedTime =
+      lastWaitingTicket?.queuedAt.getTime() ?? 0;
 
     const newQueuedAt = new Date(
       Math.max(
@@ -1027,10 +1062,6 @@ export const requeueCustomer = async (
       ),
     );
 
-    // ----------------------------------------------
-    // Reserve queue capacity
-    // ----------------------------------------------
-
     const updatedQueue = await reserveQueueCapacity(
       businessId,
 
@@ -1038,10 +1069,6 @@ export const requeueCustomer = async (
 
       session,
     );
-
-    // ----------------------------------------------
-    // Return customer to waiting queue
-    // ----------------------------------------------
 
     const updatedTicket = await Ticket.findOneAndUpdate(
       {
@@ -1096,10 +1123,6 @@ export const requeueCustomer = async (
         QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
       );
     }
-
-    // ----------------------------------------------
-    // Return updated execution response
-    // ----------------------------------------------
 
     return buildExecutionActionResponse(
       "REQUEUE_CUSTOMER",

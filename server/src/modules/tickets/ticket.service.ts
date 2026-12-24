@@ -258,10 +258,16 @@ export const joinQueue = async (
 
             serviceIds: service._id,
 
+            executionRevision: queue.executionRevision,
+
             nextTicketNumber: {
               $gte: 1,
 
               $lt: Number.MAX_SAFE_INTEGER,
+            },
+
+            activeTicketCount: {
+              $gte: 0,
             },
 
             $or: [
@@ -282,6 +288,8 @@ export const joinQueue = async (
               nextTicketNumber: 1,
 
               activeTicketCount: 1,
+
+              executionRevision: 1,
             },
           },
 

@@ -8,6 +8,7 @@ import {
   executionQueueParamsSchema,
   executionTicketParamsSchema,
   executionTicketListQuerySchema,
+  executionActionBodySchema,
 } from "./queue-execution.validation";
 
 import {
@@ -29,7 +30,9 @@ import {
 // Authentication helper
 // --------------------------------------------------
 
-const getAuthenticatedUserId = (req: Request): string => {
+const getAuthenticatedUserId = (
+  req: Request,
+): string => {
   if (!req.user?.userId) {
     throw new ApiError(
       401,
@@ -52,7 +55,8 @@ export const getQueueExecutionOverviewController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId } = executionQueueParamsSchema.parse(req.params);
+  const { queueId } =
+    executionQueueParamsSchema.parse(req.params);
 
   const result = await getQueueExecutionOverview(
     userId,
@@ -82,9 +86,11 @@ export const getQueueTicketsController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId } = executionQueueParamsSchema.parse(req.params);
+  const { queueId } =
+    executionQueueParamsSchema.parse(req.params);
 
-  const params = executionTicketListQuerySchema.parse(req.query);
+  const params =
+    executionTicketListQuerySchema.parse(req.query);
 
   const result = await getQueueTickets(
     userId,
@@ -116,7 +122,8 @@ export const getQueueTicketByIdController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+  const { queueId, ticketId } =
+    executionTicketParamsSchema.parse(req.params);
 
   const result = await getQueueTicketById(
     userId,
@@ -148,12 +155,18 @@ export const callNextCustomerController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId } = executionQueueParamsSchema.parse(req.params);
+  const { queueId } =
+    executionQueueParamsSchema.parse(req.params);
+
+  const input =
+    executionActionBodySchema.parse(req.body);
 
   const result = await callNextCustomer(
     userId,
 
     queueId,
+
+    input,
   );
 
   res.status(200).json(
@@ -178,7 +191,11 @@ export const startCustomerServiceController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+  const { queueId, ticketId } =
+    executionTicketParamsSchema.parse(req.params);
+
+  const input =
+    executionActionBodySchema.parse(req.body);
 
   const result = await startCustomerService(
     userId,
@@ -186,6 +203,8 @@ export const startCustomerServiceController = async (
     queueId,
 
     ticketId,
+
+    input,
   );
 
   res.status(200).json(
@@ -212,7 +231,11 @@ export const completeCustomerServiceController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+  const { queueId, ticketId } =
+    executionTicketParamsSchema.parse(req.params);
+
+  const input =
+    executionActionBodySchema.parse(req.body);
 
   const result = await completeCustomerService(
     userId,
@@ -220,6 +243,8 @@ export const completeCustomerServiceController = async (
     queueId,
 
     ticketId,
+
+    input,
   );
 
   res.status(200).json(
@@ -246,7 +271,11 @@ export const skipCustomerController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+  const { queueId, ticketId } =
+    executionTicketParamsSchema.parse(req.params);
+
+  const input =
+    executionActionBodySchema.parse(req.body);
 
   const result = await skipCustomer(
     userId,
@@ -254,6 +283,8 @@ export const skipCustomerController = async (
     queueId,
 
     ticketId,
+
+    input,
   );
 
   res.status(200).json(
@@ -280,7 +311,11 @@ export const cancelBusinessTicketController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+  const { queueId, ticketId } =
+    executionTicketParamsSchema.parse(req.params);
+
+  const input =
+    executionActionBodySchema.parse(req.body);
 
   const result = await cancelBusinessTicket(
     userId,
@@ -288,6 +323,8 @@ export const cancelBusinessTicketController = async (
     queueId,
 
     ticketId,
+
+    input,
   );
 
   res.status(200).json(
@@ -314,7 +351,11 @@ export const requeueCustomerController = async (
 ): Promise<void> => {
   const userId = getAuthenticatedUserId(req);
 
-  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+  const { queueId, ticketId } =
+    executionTicketParamsSchema.parse(req.params);
+
+  const input =
+    executionActionBodySchema.parse(req.body);
 
   const result = await requeueCustomer(
     userId,
@@ -322,6 +363,8 @@ export const requeueCustomerController = async (
     queueId,
 
     ticketId,
+
+    input,
   );
 
   res.status(200).json(

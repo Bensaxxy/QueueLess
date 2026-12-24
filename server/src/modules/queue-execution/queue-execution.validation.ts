@@ -1,21 +1,13 @@
-
 import { z } from "zod";
 
 import { TicketStatus } from "../../types/enums";
 
-import {
-  QUEUE_EXECUTION_CONFIG,
-} from "./queue-execution.constants";
+import { QUEUE_EXECUTION_CONFIG } from "./queue-execution.constants";
 
 const objectIdSchema = z
   .string()
-  .regex(
-    /^[a-fA-F0-9]{24}$/,
-    "Invalid resource ID."
-  )
-  .transform((value) =>
-    value.toLowerCase()
-  );
+  .regex(/^[a-fA-F0-9]{24}$/, "Invalid resource ID.")
+  .transform((value) => value.toLowerCase());
 
 export const executionQueueParamsSchema = z
   .object({
@@ -31,6 +23,12 @@ export const executionTicketParamsSchema = z
   })
   .strict();
 
+export const executionActionBodySchema = z
+  .object({
+    expectedRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  })
+  .strict();
+
 export const executionTicketListQuerySchema = z
   .object({
     page: z.coerce
@@ -38,25 +36,19 @@ export const executionTicketListQuerySchema = z
       .int()
       .min(1)
       .max(QUEUE_EXECUTION_CONFIG.MAX_PAGE)
-      .default(
-        QUEUE_EXECUTION_CONFIG.DEFAULT_PAGE
-      ),
+      .default(QUEUE_EXECUTION_CONFIG.DEFAULT_PAGE),
 
     limit: z.coerce
       .number()
       .int()
       .min(1)
       .max(QUEUE_EXECUTION_CONFIG.MAX_LIMIT)
-      .default(
-        QUEUE_EXECUTION_CONFIG.DEFAULT_LIMIT
-      ),
+      .default(QUEUE_EXECUTION_CONFIG.DEFAULT_LIMIT),
 
     search: z
       .string()
       .trim()
-      .max(
-        QUEUE_EXECUTION_CONFIG.MAX_SEARCH_LENGTH
-      )
+      .max(QUEUE_EXECUTION_CONFIG.MAX_SEARCH_LENGTH)
       .default(""),
 
     status: z
@@ -74,16 +66,11 @@ export const executionTicketListQuerySchema = z
       .default("all"),
 
     sortBy: z
-      .enum([
-        "queueOrder",
-        "joinedAt",
-        "updatedAt",
-        "ticketNumber",
-      ])
+      .enum(["queueOrder", "joinedAt", "updatedAt", "ticketNumber"])
       .default("queueOrder"),
 
-    sortOrder: z
-      .enum(["asc", "desc"])
-      .default("asc"),
+    sortOrder: z.enum(["asc", "desc"]).default("asc"),
   })
   .strict();
+
+export type ExecutionActionBody = z.infer<typeof executionActionBodySchema>;

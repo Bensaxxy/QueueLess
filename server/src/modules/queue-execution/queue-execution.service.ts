@@ -1,28 +1,14 @@
+import mongoose, { type ClientSession } from "mongoose";
 
-import mongoose, {
-  type ClientSession,
-} from "mongoose";
+import { Business } from "../businesses/business.model";
 
-import {
-  Business,
-} from "../businesses/business.model";
+import { Queue } from "../queues/queue.model";
 
-import {
-  Queue,
-} from "../queues/queue.model";
+import { Ticket } from "../tickets/ticket.model";
 
-import {
-  Ticket,
-} from "../tickets/ticket.model";
+import { QueueStatus, TicketStatus } from "../../types/enums";
 
-import {
-  QueueStatus,
-  TicketStatus,
-} from "../../types/enums";
-
-import {
-  ApiError,
-} from "../../utils/api-error";
+import { ApiError } from "../../utils/api-error";
 
 import {
   ACTIVE_TICKET_STATUSES,
@@ -84,29 +70,22 @@ interface TicketStatusCount {
 }
 
 const withReadSnapshot = async <T>(
-  callback: (
-    session: ClientSession
-  ) => Promise<T>
+  callback: (session: ClientSession) => Promise<T>,
 ): Promise<T> => {
-  const session =
-    await mongoose.startSession();
+  const session = await mongoose.startSession();
 
   try {
-    const result =
-      await session.withTransaction(
-        () => callback(session),
-        {
-          readConcern: {
-            level: "snapshot",
-          },
+    const result = await session.withTransaction(() => callback(session), {
+      readConcern: {
+        level: "snapshot",
+      },
 
-          readPreference: "primary",
+      readPreference: "primary",
 
-          writeConcern: {
-            w: "majority",
-          },
-        }
-      );
+      writeConcern: {
+        w: "majority",
+      },
+    });
 
     return result;
   } finally {
@@ -117,44 +96,40 @@ const withReadSnapshot = async <T>(
 export const getOwnedExecutionQueue = async (
   userId: string,
   queueId: string,
-  session: ClientSession
+  session: ClientSession,
 ) => {
-  const business =
-    await Business.findOne({
-      ownerId: userId,
+  const business = await Business.findOne({
+    ownerId: userId,
 
-      isActive: true,
-    })
-      .select("_id")
-      .session(session)
-      .lean();
+    isActive: true,
+  })
+    .select("_id")
+    .session(session)
+    .lean();
 
   if (!business) {
     throw new ApiError(
       404,
       "Business not found.",
       [],
-      QUEUE_EXECUTION_ERROR_CODES
-        .BUSINESS_NOT_FOUND
+      QUEUE_EXECUTION_ERROR_CODES.BUSINESS_NOT_FOUND,
     );
   }
 
-  const queue =
-    await Queue.findOne({
-      _id: queueId,
+  const queue = await Queue.findOne({
+    _id: queueId,
 
-      businessId: business._id,
-    })
-      .session(session)
-      .lean();
+    businessId: business._id,
+  })
+    .session(session)
+    .lean();
 
   if (!queue) {
     throw new ApiError(
       404,
       "Queue not found.",
       [],
-      QUEUE_EXECUTION_ERROR_CODES
-        .QUEUE_NOT_FOUND
+      QUEUE_EXECUTION_ERROR_CODES.QUEUE_NOT_FOUND,
     );
   }
 
@@ -168,64 +143,48 @@ export const getOwnedExecutionQueue = async (
 const getTicketStatistics = async (
   businessId: mongoose.Types.ObjectId,
   queueId: mongoose.Types.ObjectId,
-  session: ClientSession
+  session: ClientSession,
 ): Promise<QueueTicketStatistics> => {
-  const results =
-    await Ticket.aggregate<TicketStatusCount>([
-      {
-        $match: {
-          businessId,
+  const results = await Ticket.aggregate<TicketStatusCount>([
+    {
+      $match: {
+        businessId,
 
-          queueId,
+        queueId,
+      },
+    },
+
+    {
+      $group: {
+        _id: "$status",
+
+        count: {
+          $sum: 1,
         },
       },
+    },
+  ]).session(session);
 
-      {
-        $group: {
-          _id: "$status",
-
-          count: {
-            $sum: 1,
-          },
-        },
-      },
-    ]).session(session);
-
-  const counts = new Map<
-    TicketStatus,
-    number
-  >();
+  const counts = new Map<TicketStatus, number>();
 
   for (const result of results) {
-    counts.set(
-      result._id,
-      result.count
-    );
+    counts.set(result._id, result.count);
   }
 
-  const waiting =
-    counts.get(TicketStatus.WAITING) ?? 0;
+  const waiting = counts.get(TicketStatus.WAITING) ?? 0;
 
-  const called =
-    counts.get(TicketStatus.CALLED) ?? 0;
+  const called = counts.get(TicketStatus.CALLED) ?? 0;
 
-  const inService =
-    counts.get(TicketStatus.IN_SERVICE) ?? 0;
+  const inService = counts.get(TicketStatus.IN_SERVICE) ?? 0;
 
-  const completed =
-    counts.get(TicketStatus.COMPLETED) ?? 0;
+  const completed = counts.get(TicketStatus.COMPLETED) ?? 0;
 
-  const skipped =
-    counts.get(TicketStatus.SKIPPED) ?? 0;
+  const skipped = counts.get(TicketStatus.SKIPPED) ?? 0;
 
-  const cancelled =
-    counts.get(TicketStatus.CANCELLED) ?? 0;
+  const cancelled = counts.get(TicketStatus.CANCELLED) ?? 0;
 
   return {
-    total: results.reduce(
-      (sum, item) => sum + item.count,
-      0
-    ),
+    total: results.reduce((sum, item) => sum + item.count, 0),
 
     waiting,
 
@@ -239,10 +198,7 @@ const getTicketStatistics = async (
 
     cancelled,
 
-    active:
-      waiting +
-      called +
-      inService,
+    active: waiting + called + inService,
   };
 };
 
@@ -261,90 +217,59 @@ export const getExecutionState = async (
     activeTicketCount: number;
   },
 
-  session: ClientSession
+  session: ClientSession,
 ) => {
-  const statistics =
-    await getTicketStatistics(
-      businessId,
-      queue._id,
-      session
-    );
+  const statistics = await getTicketStatistics(businessId, queue._id, session);
 
-  const currentCustomers =
-    await Ticket.find({
-      businessId,
+  const currentCustomers = await Ticket.find({
+    businessId,
 
-      queueId: queue._id,
+    queueId: queue._id,
 
-      status: {
-        $in: SERVING_TICKET_STATUSES,
-      },
-    })
-      .select(TICKET_RESPONSE_FIELDS)
-      .sort(FIFO_SORT)
-      .limit(2)
-      .session(session)
-      .lean();
+    status: {
+      $in: SERVING_TICKET_STATUSES,
+    },
+  })
+    .select(TICKET_RESPONSE_FIELDS)
+    .sort(FIFO_SORT)
+    .limit(2)
+    .session(session)
+    .lean();
 
-  const nextCustomer =
-    await Ticket.findOne({
-      businessId,
+  const nextCustomer = await Ticket.findOne({
+    businessId,
 
-      queueId: queue._id,
+    queueId: queue._id,
 
-      status: TicketStatus.WAITING,
-    })
-      .select(TICKET_RESPONSE_FIELDS)
-      .sort(FIFO_SORT)
-      .session(session)
-      .lean();
+    status: TicketStatus.WAITING,
+  })
+    .select(TICKET_RESPONSE_FIELDS)
+    .sort(FIFO_SORT)
+    .session(session)
+    .lean();
 
-  const hasActiveCustomer =
-    currentCustomers.length > 0;
+  const hasActiveCustomer = currentCustomers.length > 0;
 
   const hasConsistentState =
-    statistics.active ===
-      queue.activeTicketCount &&
-
-    statistics.called +
-      statistics.inService <= 1 &&
-
+    statistics.active === queue.activeTicketCount &&
+    statistics.called + statistics.inService <= 1 &&
     currentCustomers.length <= 1 &&
-
-    (
-      queue.status !== QueueStatus.CLOSED ||
-      statistics.active === 0
-    ) &&
-
-    (
-      queue.isActive ||
-      (
-        queue.status === QueueStatus.CLOSED &&
-        statistics.active === 0
-      )
-    ) &&
-
-    (
-      queue.maxCapacity === null ||
-      statistics.active <= queue.maxCapacity
-    );
+    (queue.status !== QueueStatus.CLOSED || statistics.active === 0) &&
+    (queue.isActive ||
+      (queue.status === QueueStatus.CLOSED && statistics.active === 0)) &&
+    (queue.maxCapacity === null || statistics.active <= queue.maxCapacity);
 
   const hasAvailableCapacity =
-    queue.maxCapacity === null ||
-    queue.activeTicketCount <
-      queue.maxCapacity;
+    queue.maxCapacity === null || queue.activeTicketCount < queue.maxCapacity;
 
   const context: ExecutionActionContext = {
-    queueStatus:
-      queue.status,
+    queueStatus: queue.status,
 
-    isQueueActive:
-      queue.isActive,
+    isQueueActive: queue.isActive,
 
     hasActiveCustomer,
 
-    nextTicketId:
-      nextCustomer?._id.toString() ?? null,
+    nextTicketId: nextCustomer?._id.toString() ?? null,
 
     hasAvailableCapacity,
 
@@ -354,10 +279,7 @@ export const getExecutionState = async (
   return {
     statistics,
 
-    currentCustomer:
-      currentCustomers.length === 1
-        ? currentCustomers[0]
-        : null,
+    currentCustomer: currentCustomers.length === 1 ? currentCustomers[0] : null,
 
     nextCustomer,
 
@@ -367,155 +289,100 @@ export const getExecutionState = async (
 
 export const getQueueExecutionOverview = async (
   userId: string,
-  queueId: string
+  queueId: string,
 ): Promise<QueueExecutionOverview> => {
-  return withReadSnapshot(
-    async (session) => {
-      const {
-        businessId,
-        queue,
-      } = await getOwnedExecutionQueue(
-        userId,
-        queueId,
-        session
-      );
+  return withReadSnapshot(async (session) => {
+    const { businessId, queue } = await getOwnedExecutionQueue(
+      userId,
+      queueId,
+      session,
+    );
 
-      const {
-        statistics,
-        currentCustomer,
-        nextCustomer,
-        context,
-      } = await getExecutionState(
-        businessId,
-        queue,
-        session
-      );
+    const { statistics, currentCustomer, nextCustomer, context } =
+      await getExecutionState(businessId, queue, session);
 
-      const waitingCustomers =
-        await Ticket.find({
-          businessId,
+    const waitingCustomers = await Ticket.find({
+      businessId,
 
-          queueId: queue._id,
+      queueId: queue._id,
 
-          status: TicketStatus.WAITING,
-        })
-          .select(TICKET_RESPONSE_FIELDS)
-          .sort(FIFO_SORT)
-          .limit(
-            QUEUE_EXECUTION_CONFIG
-              .WAITING_PREVIEW_LIMIT
-          )
-          .session(session)
-          .lean();
+      status: TicketStatus.WAITING,
+    })
+      .select(TICKET_RESPONSE_FIELDS)
+      .sort(FIFO_SORT)
+      .limit(QUEUE_EXECUTION_CONFIG.WAITING_PREVIEW_LIMIT)
+      .session(session)
+      .lean();
 
-      const canProcess =
-        canProcessQueue(
-          queue.status,
-          queue.isActive
-        ) &&
-        context.hasConsistentState;
+    const canProcess =
+      canProcessQueue(queue.status, queue.isActive) &&
+      context.hasConsistentState;
 
-      const availableCapacity =
-        queue.maxCapacity === null
-          ? null
-          : Math.max(
-              0,
-              queue.maxCapacity -
-                queue.activeTicketCount
-            );
+    const availableCapacity =
+      queue.maxCapacity === null
+        ? null
+        : Math.max(0, queue.maxCapacity - queue.activeTicketCount);
 
-      return {
-        queue: {
-          id:
-            queue._id.toString(),
+    return {
+      queue: {
+        id: queue._id.toString(),
 
-          businessId:
-            businessId.toString(),
+        businessId: businessId.toString(),
 
-          name:
-            queue.name,
+        name: queue.name,
 
-          slug:
-            queue.slug,
+        slug: queue.slug,
 
-          status:
-            queue.status,
+        status: queue.status,
 
-          ticketPrefix:
-            queue.ticketPrefix,
+        ticketPrefix: queue.ticketPrefix,
 
-          isActive:
-            queue.isActive,
+        isActive: queue.isActive,
 
-          maxCapacity:
-            queue.maxCapacity,
+        maxCapacity: queue.maxCapacity,
 
-          activeTicketCount:
-            queue.activeTicketCount,
+        activeTicketCount: queue.activeTicketCount,
 
-          availableCapacity,
+        availableCapacity,
 
-          isFull:
-            availableCapacity !== null &&
-            availableCapacity === 0,
-        },
+        isFull: availableCapacity !== null && availableCapacity === 0,
 
-        statistics,
+        executionRevision: queue.executionRevision,
+      },
 
-        currentCustomer:
-          currentCustomer
-            ? serializeBusinessTicket(
-                currentCustomer,
-                context
-              )
-            : null,
+      statistics,
 
-        nextCustomer:
-          nextCustomer
-            ? serializeBusinessTicket(
-                nextCustomer,
-                context
-              )
-            : null,
+      currentCustomer: currentCustomer
+        ? serializeBusinessTicket(currentCustomer, context)
+        : null,
 
-        waitingCustomers:
-          waitingCustomers.map(
-            (ticket) =>
-              serializeBusinessTicket(
-                ticket,
-                context
-              )
-          ),
+      nextCustomer: nextCustomer
+        ? serializeBusinessTicket(nextCustomer, context)
+        : null,
 
-        permissions: {
-          canCallNext:
-            canProcess &&
-            !context.hasActiveCustomer &&
-            Boolean(nextCustomer),
+      waitingCustomers: waitingCustomers.map((ticket) =>
+        serializeBusinessTicket(ticket, context),
+      ),
 
-          canProcessTickets:
-            canProcess,
+      permissions: {
+        canCallNext:
+          canProcess && !context.hasActiveCustomer && Boolean(nextCustomer),
 
-          hasActiveCustomer:
-            context.hasActiveCustomer,
+        canProcessTickets: canProcess,
 
-          hasWaitingCustomers:
-            statistics.waiting > 0,
+        hasActiveCustomer: context.hasActiveCustomer,
 
-          hasConsistentState:
-            context.hasConsistentState,
-        },
+        hasWaitingCustomers: statistics.waiting > 0,
 
-        generatedAt:
-          new Date().toISOString(),
-      };
-    }
-  );
+        hasConsistentState: context.hasConsistentState,
+      },
+
+      generatedAt: new Date().toISOString(),
+    };
+  });
 };
 
-const getTicketStatusFilter = (
-  status: ExecutionTicketListParams["status"]
-) => {
+const getTicketStatusFilter = (status: ExecutionTicketListParams["status"]) => {
   if (status === "all") {
     return {};
   }
@@ -544,10 +411,9 @@ const getTicketStatusFilter = (
 const getTicketSort = (
   sortBy: ExecutionTicketListParams["sortBy"],
 
-  sortOrder: ExecutionTicketListParams["sortOrder"]
+  sortOrder: ExecutionTicketListParams["sortOrder"],
 ): Record<string, 1 | -1> => {
-  const direction =
-    sortOrder === "asc" ? 1 : -1;
+  const direction = sortOrder === "asc" ? 1 : -1;
 
   switch (sortBy) {
     case "queueOrder":
@@ -587,123 +453,85 @@ export const getQueueTickets = async (
 
   queueId: string,
 
-  params: ExecutionTicketListParams
+  params: ExecutionTicketListParams,
 ): Promise<ExecutionTicketListResponse> => {
-  return withReadSnapshot(
-    async (session) => {
-      const {
-        businessId,
-        queue,
-      } = await getOwnedExecutionQueue(
-        userId,
-        queueId,
-        session
-      );
+  return withReadSnapshot(async (session) => {
+    const { businessId, queue } = await getOwnedExecutionQueue(
+      userId,
+      queueId,
+      session,
+    );
 
-      const { context } =
-        await getExecutionState(
-          businessId,
-          queue,
-          session
-        );
+    const { context } = await getExecutionState(businessId, queue, session);
 
-      const searchFilter =
-        params.search
-          ? {
-              $or: [
-                {
-                  customerName: {
-                    $regex: escapeRegex(
-                      params.search
-                    ),
+    const searchFilter = params.search
+      ? {
+          $or: [
+            {
+              customerName: {
+                $regex: escapeRegex(params.search),
 
-                    $options: "i",
-                  },
-                },
+                $options: "i",
+              },
+            },
 
-                {
-                  ticketCode: {
-                    $regex: escapeRegex(
-                      params.search
-                    ),
+            {
+              ticketCode: {
+                $regex: escapeRegex(params.search),
 
-                    $options: "i",
-                  },
-                },
-              ],
-            }
-          : {};
+                $options: "i",
+              },
+            },
+          ],
+        }
+      : {};
 
-      const filter = {
-        businessId,
+    const filter = {
+      businessId,
 
-        queueId: queue._id,
+      queueId: queue._id,
 
-        ...getTicketStatusFilter(
-          params.status
-        ),
+      ...getTicketStatusFilter(params.status),
 
-        ...searchFilter,
-      };
+      ...searchFilter,
+    };
 
-      const totalItems =
-        await Ticket.countDocuments(
-          filter
-        ).session(session);
+    const totalItems = await Ticket.countDocuments(filter).session(session);
 
-      const skip =
-        (params.page - 1) *
-        params.limit;
+    const skip = (params.page - 1) * params.limit;
 
-      const tickets =
-        await Ticket.find(filter)
-          .select(TICKET_RESPONSE_FIELDS)
-          .sort(
-            getTicketSort(
-              params.sortBy,
-              params.sortOrder
-            )
-          )
-          .skip(skip)
-          .limit(params.limit)
-          .session(session)
-          .lean();
+    const tickets = await Ticket.find(filter)
+      .select(TICKET_RESPONSE_FIELDS)
+      .sort(getTicketSort(params.sortBy, params.sortOrder))
+      .skip(skip)
+      .limit(params.limit)
+      .session(session)
+      .lean();
 
-      const totalPages =
-        Math.ceil(
-          totalItems / params.limit
-        );
+    const totalPages = Math.ceil(totalItems / params.limit);
 
-      return {
-        tickets:
-          tickets.map((ticket) =>
-            serializeBusinessTicket(
-              ticket,
-              context
-            )
-          ),
+    return {
+      tickets: tickets.map((ticket) =>
+        serializeBusinessTicket(ticket, context),
+      ),
 
-        pagination: {
-          page:
-            params.page,
+      pagination: {
+        page: params.page,
 
-          limit:
-            params.limit,
+        limit: params.limit,
 
-          totalItems,
+        totalItems,
 
-          totalPages,
+        totalPages,
 
-          hasNextPage:
-            params.page < totalPages,
+        hasNextPage: params.page < totalPages,
 
-          hasPreviousPage:
-            params.page > 1 &&
-            totalItems > 0,
-        },
-      };
-    }
-  );
+        hasPreviousPage: params.page > 1 && totalItems > 0,
+      },
+
+      executionRevision: queue.executionRevision,
+    };
+  });
 };
 
 export const getQueueTicketById = async (
@@ -711,52 +539,37 @@ export const getQueueTicketById = async (
 
   queueId: string,
 
-  ticketId: string
+  ticketId: string,
 ): Promise<BusinessTicketResponse> => {
-  return withReadSnapshot(
-    async (session) => {
-      const {
-        businessId,
-        queue,
-      } = await getOwnedExecutionQueue(
-        userId,
-        queueId,
-        session
-      );
+  return withReadSnapshot(async (session) => {
+    const { businessId, queue } = await getOwnedExecutionQueue(
+      userId,
+      queueId,
+      session,
+    );
 
-      const ticket =
-        await Ticket.findOne({
-          _id: ticketId,
+    const ticket = await Ticket.findOne({
+      _id: ticketId,
 
-          businessId,
+      businessId,
 
-          queueId: queue._id,
-        })
-          .select(TICKET_RESPONSE_FIELDS)
-          .session(session)
-          .lean();
+      queueId: queue._id,
+    })
+      .select(TICKET_RESPONSE_FIELDS)
+      .session(session)
+      .lean();
 
-      if (!ticket) {
-        throw new ApiError(
-          404,
-          "Ticket not found.",
-          [],
-          QUEUE_EXECUTION_ERROR_CODES
-            .TICKET_NOT_FOUND
-        );
-      }
-
-      const { context } =
-        await getExecutionState(
-          businessId,
-          queue,
-          session
-        );
-
-      return serializeBusinessTicket(
-        ticket,
-        context
+    if (!ticket) {
+      throw new ApiError(
+        404,
+        "Ticket not found.",
+        [],
+        QUEUE_EXECUTION_ERROR_CODES.TICKET_NOT_FOUND,
       );
     }
-  );
+
+    const { context } = await getExecutionState(businessId, queue, session);
+
+    return serializeBusinessTicket(ticket, context);
+  });
 };
