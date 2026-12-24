@@ -32,7 +32,7 @@ export default function AuthInitializer({ children }: AuthInitializerProps) {
       const wasAuthenticated =
         useAuthStore.getState().status === "authenticated";
 
-      clearAuthSession();
+      void clearAuthSession();
 
       if (event === "SESSION_EXPIRED" && wasAuthenticated) {
         toast.error("Your session has expired.", {

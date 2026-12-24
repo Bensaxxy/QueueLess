@@ -8,10 +8,17 @@ import { useAnalyticsOverview } from "../hooks/useAnalyticsOverview";
 
 import { useAnalyticsRefresh } from "../hooks/useAnalyticsRefresh";
 
+import { useAnalyticsRequestStatus } from "../hooks/useAnalyticsRequestStatus";
+
 import {
   useAnalyticsResourceOptions,
   type AnalyticsResourceSource,
 } from "../hooks/useAnalyticsResourceOptions";
+
+import {
+  ANALYTICS_UI_CLASSES,
+  ANALYTICS_UI_CONFIG,
+} from "../constants/analytics-ui.constants";
 
 import AnalyticsHeader from "./AnalyticsHeader";
 import AnalyticsFilters from "./AnalyticsFilters";
@@ -22,6 +29,11 @@ import AnalyticsOverview from "./AnalyticsOverview";
 import AnalyticsTrendsSection from "./AnalyticsTrendsSection";
 import AnalyticsDistributionSection from "./AnalyticsDistributionSection";
 import AnalyticsPerformanceSection from "./AnalyticsPerformanceSection";
+
+import AnalyticsConnectionBanner from "./AnalyticsConnectionBanner";
+import AnalyticsRequestStatus from "./AnalyticsRequestStatus";
+import AnalyticsSectionNavigation from "./AnalyticsSectionNavigation";
+import AnalyticsSection from "./AnalyticsSection";
 
 interface AnalyticsWorkspaceBusiness {
   id: string;
@@ -56,13 +68,9 @@ export default function AnalyticsWorkspace({
 }: AnalyticsWorkspaceProps) {
   const [refreshFeedback, setRefreshFeedback] = useState<string | null>(null);
 
-  // Reporting filters
-
   const filters = useAnalyticsFilters({
     businessTimezone: business.timezone,
   });
-
-  // Resource options
 
   const resources = useAnalyticsResourceOptions({
     queues,
@@ -77,11 +85,9 @@ export default function AnalyticsWorkspace({
     isComplete: isResourceComplete && !isResourceError,
   });
 
-  // Overview request
-
   const overview = useAnalyticsOverview(business.id, filters.analyticsQuery);
 
-  // Refresh management
+  const requestStatus = useAnalyticsRequestStatus(business.id);
 
   const refresh = useAnalyticsRefresh(business.id);
 
@@ -90,9 +96,15 @@ export default function AnalyticsWorkspace({
       return;
     }
 
-    const timeout = window.setTimeout(() => setRefreshFeedback(null), 5000);
+    const timeout = window.setTimeout(
+      () => setRefreshFeedback(null),
 
-    return () => window.clearTimeout(timeout);
+      ANALYTICS_UI_CONFIG.REFRESH_FEEDBACK_DURATION_MS,
+    );
+
+    return () => {
+      window.clearTimeout(timeout);
+    };
   }, [refreshFeedback]);
 
   const handleRefresh = async () => {
@@ -100,60 +112,100 @@ export default function AnalyticsWorkspace({
 
     const result = await refresh.refreshAnalytics();
 
-    switch (result) {
-      case "refreshed":
-        setRefreshFeedback("Analytics updated successfully.");
-        break;
+    const messages = {
+      refreshed: "Analytics updated successfully.",
 
-      case "offline":
-        setRefreshFeedback("Reconnect to the internet to refresh analytics.");
-        break;
+      offline: "Reconnect to the internet to refresh analytics.",
 
-      case "busy":
-        setRefreshFeedback("Analytics are already being updated.");
-        break;
+      busy: "Analytics are already being updated.",
 
-      case "cooldown":
-        setRefreshFeedback("Please wait before refreshing again.");
-        break;
+      cooldown: "Please wait before refreshing again.",
 
-      case "failed":
-        setRefreshFeedback("Some analytics could not be refreshed.");
-        break;
+      failed: "Some analytics reports could not be refreshed.",
 
-      case "unavailable":
-        setRefreshFeedback(
-          "Analytics are not currently available for refresh.",
-        );
-        break;
+      unavailable: "No analytics reports are currently available for refresh.",
+    };
+
+    setRefreshFeedback(messages[result]);
+  };
+
+  const handleOverviewRetry = () => {
+    if (
+      requestStatus.isOffline ||
+      requestStatus.isRateLimited ||
+      overview.isFetching
+    ) {
+      return;
     }
+
+    void overview.refetch({
+      cancelRefetch: false,
+    });
   };
 
   const data = overview.data;
 
-  const isReportStale = overview.isError || overview.isPaused;
+  const isReportStale =
+    overview.isError ||
+    overview.isPaused ||
+    requestStatus.isOffline ||
+    requestStatus.isRateLimited;
 
-  const isInitialLoading = !data && overview.isPending;
+  const isInitialLoading =
+    !data &&
+    overview.isPending &&
+    !requestStatus.isOffline &&
+    !requestStatus.isRateLimited &&
+    !overview.isPaused;
 
-  const isInitialError = !data && overview.isError;
+  const isInitialError =
+    !data &&
+    overview.isError &&
+    !requestStatus.isOffline &&
+    !requestStatus.isRateLimited;
 
-  const isWaitingForConnection = overview.fetchStatus === "paused";
+  const isWaiting =
+    !data &&
+    (requestStatus.isOffline ||
+      requestStatus.isRateLimited ||
+      overview.isPaused);
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-6">
-      {/* Analytics header */}
+    <div className={ANALYTICS_UI_CLASSES.workspace}>
+      {/* Page header */}
 
-      <AnalyticsHeader
-        isRefreshing={refresh.isRefreshing}
-        isFetching={overview.isFetching}
-        canRefresh={refresh.canRefresh}
-        remainingCooldownSeconds={refresh.remainingCooldownSeconds}
-        onRefresh={() => {
-          void handleRefresh();
-        }}
+      <div className="space-y-2">
+        <AnalyticsHeader
+          isRefreshing={refresh.isRefreshing}
+          isFetching={requestStatus.isFetching}
+          canRefresh={refresh.canRefresh}
+          remainingCooldownSeconds={refresh.remainingCooldownSeconds}
+          onRefresh={() => {
+            void handleRefresh();
+          }}
+        />
+
+        <AnalyticsRequestStatus
+          isOffline={requestStatus.isOffline}
+          isFetching={requestStatus.isFetching}
+          fetchingCount={requestStatus.fetchingCount}
+          failedCount={requestStatus.failedCount}
+          cachedReportCount={requestStatus.cachedReportCount}
+          isRateLimited={requestStatus.isRateLimited}
+          remainingCooldownSeconds={requestStatus.remainingCooldownSeconds}
+        />
+      </div>
+
+      {/* Shared connectivity feedback */}
+
+      <AnalyticsConnectionBanner
+        isOffline={requestStatus.isOffline}
+        isRateLimited={requestStatus.isRateLimited}
+        remainingCooldownSeconds={requestStatus.remainingCooldownSeconds}
+        hasCachedReports={requestStatus.cachedReportCount > 0}
       />
 
-      {/* Global reporting filters */}
+      {/* Reporting filters */}
 
       <AnalyticsFilters
         filters={filters}
@@ -163,7 +215,11 @@ export default function AnalyticsWorkspace({
         onRetryResources={onRetryResources}
       />
 
-      {/* Refresh feedback */}
+      {/* Quick section navigation */}
+
+      <AnalyticsSectionNavigation />
+
+      {/* Manual refresh feedback */}
 
       {refreshFeedback && (
         <div
@@ -174,103 +230,109 @@ export default function AnalyticsWorkspace({
         </div>
       )}
 
-      {/* Initial overview loading */}
+      {/* Overview section */}
 
-      {isInitialLoading &&
-        (isWaitingForConnection ? (
-          <div
-            role="status"
-            className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-          >
-            Analytics will load when your internet connection is restored.
+      <AnalyticsSection id="analytics-overview" label="Performance overview">
+        {isInitialLoading && <AnalyticsSkeleton variant="overview" />}
+
+        {isWaiting && (
+          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            The overview report is waiting for updates to become available.
           </div>
-        ) : (
-          <AnalyticsSkeleton variant="overview" />
-        ))}
+        )}
 
-      {/* Initial overview error */}
-
-      {isInitialError && (
-        <AnalyticsErrorState
-          error={overview.error}
-          isRetrying={overview.isFetching}
-          remainingCooldownSeconds={refresh.remainingCooldownSeconds}
-          onRetry={() => {
-            void handleRefresh();
-          }}
-        />
-      )}
-
-      {/* Overview and KPI metrics */}
-
-      {data && (
-        <>
-          <AnalyticsReportingPeriod
-            metadata={data.metadata}
-            isFetching={overview.isFetching}
-            isStale={isReportStale}
+        {isInitialError && (
+          <AnalyticsErrorState
+            error={overview.error}
+            isRetrying={overview.isFetching}
+            remainingCooldownSeconds={requestStatus.remainingCooldownSeconds}
+            onRetry={handleOverviewRetry}
           />
+        )}
 
-          {overview.isError && (
-            <div
-              role="alert"
-              className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
-            >
-              <AlertCircle size={18} className="shrink-0" aria-hidden="true" />
+        {data && (
+          <>
+            <AnalyticsReportingPeriod
+              metadata={data.metadata}
+              isFetching={overview.isFetching}
+              isStale={isReportStale}
+            />
 
-              <p>
-                Analytics could not be updated. You are viewing the last
-                available report for these filters.
-              </p>
-            </div>
-          )}
+            {overview.isError &&
+              !requestStatus.isOffline &&
+              !requestStatus.isRateLimited && (
+                <div
+                  role="status"
+                  className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
+                >
+                  <AlertCircle
+                    size={18}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
 
-          {overview.isPaused && (
-            <div
-              role="status"
-              className="rounded-lg border border-slate-200 p-3 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400"
-            >
-              Updates are paused until your connection is restored.
-            </div>
-          )}
+                  <div className="min-w-0">
+                    <p>
+                      The overview could not be refreshed. The last available
+                      report is being displayed.
+                    </p>
 
-          <AnalyticsOverview data={data} isStale={isReportStale} />
-        </>
-      )}
+                    <button
+                      type="button"
+                      disabled={overview.isFetching}
+                      onClick={handleOverviewRetry}
+                      className="mt-2 font-semibold underline underline-offset-2 disabled:opacity-50"
+                    >
+                      Retry overview
+                    </button>
+                  </div>
+                </div>
+              )}
 
-      {/* Activity and duration trends */}
+            <AnalyticsOverview data={data} isStale={isReportStale} />
+          </>
+        )}
+      </AnalyticsSection>
 
-      <AnalyticsTrendsSection
-        businessId={business.id}
-        query={filters.analyticsQuery}
-        remainingCooldownSeconds={refresh.remainingCooldownSeconds}
-        onRetry={() => {
-          void handleRefresh();
-        }}
-      />
+      {/* Trends section */}
 
-      {/* Status distribution and peak hours */}
+      <AnalyticsSection
+        id="analytics-trends"
+        label="Activity and duration trends"
+      >
+        <AnalyticsTrendsSection
+          businessId={business.id}
+          query={filters.analyticsQuery}
+          remainingCooldownSeconds={requestStatus.remainingCooldownSeconds}
+        />
+      </AnalyticsSection>
 
-      <AnalyticsDistributionSection
-        businessId={business.id}
-        query={filters.analyticsQuery}
-        remainingCooldownSeconds={refresh.remainingCooldownSeconds}
-        onRetry={() => {
-          void handleRefresh();
-        }}
-      />
+      {/* Distribution section */}
 
-      {/* Queue and service performance */}
+      <AnalyticsSection
+        id="analytics-distribution"
+        label="Ticket distribution and peak hours"
+      >
+        <AnalyticsDistributionSection
+          businessId={business.id}
+          query={filters.analyticsQuery}
+          remainingCooldownSeconds={requestStatus.remainingCooldownSeconds}
+        />
+      </AnalyticsSection>
 
-      <AnalyticsPerformanceSection
-        key={business.id}
-        businessId={business.id}
-        query={filters.analyticsQuery}
-        remainingCooldownSeconds={refresh.remainingCooldownSeconds}
-        onRetry={() => {
-          void handleRefresh();
-        }}
-      />
-    </main>
+      {/* Performance section */}
+
+      <AnalyticsSection
+        id="analytics-performance"
+        label="Queue and service performance"
+      >
+        <AnalyticsPerformanceSection
+          key={business.id}
+          businessId={business.id}
+          query={filters.analyticsQuery}
+          remainingCooldownSeconds={requestStatus.remainingCooldownSeconds}
+        />
+      </AnalyticsSection>
+    </div>
   );
 }

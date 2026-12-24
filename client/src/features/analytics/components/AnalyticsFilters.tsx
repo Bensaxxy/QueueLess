@@ -110,7 +110,7 @@ export default function AnalyticsFilters({
           }}
           className="border-t border-slate-100 p-4 sm:p-5 dark:border-slate-800"
         >
-          <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <AnalyticsDateRangeFilter
               range={draftFilters.range}
               timezone={draftFilters.timezone}
@@ -236,11 +236,11 @@ export default function AnalyticsFilters({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
               <button
                 type="button"
                 onClick={filters.resetFilters}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 sm:w-auto dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <RotateCcw size={15} aria-hidden="true" />
                 Reset
@@ -250,7 +250,7 @@ export default function AnalyticsFilters({
                 <button
                   type="button"
                   onClick={filters.discardChanges}
-                  className="min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Discard
                 </button>
@@ -259,7 +259,7 @@ export default function AnalyticsFilters({
               <button
                 type="submit"
                 disabled={!canApply}
-                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                className="min-h-11 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 Apply filters
               </button>

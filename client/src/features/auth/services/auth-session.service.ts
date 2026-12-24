@@ -2,6 +2,12 @@ import axios from "axios";
 
 import { queryClient } from "../../../lib/query-client";
 
+import { ANALYTICS_QUERY_KEYS } from "../../analytics/constants/analytics.constants";
+
+import { clearAllAnalyticsRefreshStates } from "../../analytics/hooks/useAnalyticsRefresh";
+
+import { clearAllAnalyticsRateLimits } from "../../analytics/utils/analytics-rate-limit.utils";
+
 import { getApiError } from "../../../lib/api-error";
 
 import { withAuthLock } from "../../../services/auth-lock";
@@ -38,26 +44,40 @@ let authRevision = 0;
 // CLEAR AUTHENTICATION STATE
 // ========================================
 
-export const clearAuthSession = (): void => {
+const clearAuthenticatedQueryState = async (): Promise<void> => {
+  await queryClient.cancelQueries({
+    queryKey: ANALYTICS_QUERY_KEYS.all,
+  });
+
+  queryClient.removeQueries({
+    queryKey: ANALYTICS_QUERY_KEYS.all,
+  });
+
+  clearAllAnalyticsRateLimits();
+
+  clearAllAnalyticsRefreshStates();
+
+  await queryClient.cancelQueries();
+
+  queryClient.getQueryCache().clear();
+};
+
+export const clearAuthSession = async (): Promise<void> => {
   authRevision += 1;
 
   useAuthStore.getState().clearAuth();
 
-  void queryClient.cancelQueries();
-
-  queryClient.getQueryCache().clear();
+  await clearAuthenticatedQueryState();
 };
 
 // ========================================
 // ACCEPT AUTHENTICATED USER
 // ========================================
 
-const acceptAuthenticatedUser = (user: AuthUser): void => {
+const acceptAuthenticatedUser = async (user: AuthUser): Promise<void> => {
   authRevision += 1;
 
-  void queryClient.cancelQueries();
-
-  queryClient.getQueryCache().clear();
+  await clearAuthenticatedQueryState();
 
   useAuthStore.getState().setUser(user);
 };
@@ -92,7 +112,7 @@ export const initializeAuth = (): Promise<void> => {
       const apiError = getApiError(error);
 
       if (apiError.statusCode === 401 || apiError.statusCode === 403) {
-        clearAuthSession();
+        await clearAuthSession();
 
         return;
       }
@@ -113,9 +133,7 @@ export const initializeAuth = (): Promise<void> => {
 export const revalidateAuth = async (): Promise<void> => {
   authRevision += 1;
 
-  void queryClient.cancelQueries();
-
-  queryClient.getQueryCache().clear();
+  await clearAuthenticatedQueryState();
 
   // Wait for an older initialization
   // operation before starting a new one.
@@ -137,7 +155,7 @@ export const signIn = (credentials: LoginCredentials): Promise<AuthUser> => {
 
     advanceRefreshVersion();
 
-    acceptAuthenticatedUser(user);
+    await acceptAuthenticatedUser(user);
 
     publishAuthEvent("SIGNED_IN");
 
@@ -182,7 +200,7 @@ export const signOut = (allDevices = false): Promise<void> => {
 
     advanceRefreshVersion();
 
-    clearAuthSession();
+    await clearAuthSession();
 
     publishAuthEvent("SIGNED_OUT");
   });
@@ -220,7 +238,7 @@ export const changePasswordAndSignOut = async (
 
       advanceRefreshVersion();
 
-      clearAuthSession();
+      await clearAuthSession();
 
       publishAuthEvent("SIGNED_OUT");
 
@@ -234,7 +252,7 @@ export const changePasswordAndSignOut = async (
       ) {
         advanceRefreshVersion();
 
-        clearAuthSession();
+        await clearAuthSession();
 
         publishAuthEvent("SESSION_EXPIRED");
       }

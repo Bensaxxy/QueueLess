@@ -173,7 +173,7 @@ export default function AnalyticsTrendsSection({
             connection is restored.
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid min-w-0 grid-cols-1 gap-4">
             <AnalyticsSkeleton
               variant="chart"
             />
@@ -221,19 +221,21 @@ export default function AnalyticsTrendsSection({
             </div>
           )}
 
-          <AnalyticsActivityTrendChart
-            points={data.points}
-            interval={data.interval}
-            isFetching={trends.isFetching}
-            isStale={isStale}
-          />
+          <div className="grid min-w-0 grid-cols-1 gap-4">
+            <AnalyticsActivityTrendChart
+              points={data.points}
+              interval={data.interval}
+              isFetching={trends.isFetching}
+              isStale={isStale}
+            />
 
-          <AnalyticsDurationTrendChart
-            points={data.points}
-            interval={data.interval}
-            isFetching={trends.isFetching}
-            isStale={isStale}
-          />
+            <AnalyticsDurationTrendChart
+              points={data.points}
+              interval={data.interval}
+              isFetching={trends.isFetching}
+              isStale={isStale}
+            />
+          </div>
         </>
       )}
     </section>

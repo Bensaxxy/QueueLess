@@ -101,7 +101,7 @@ export default function AnalyticsPerformanceSection({
 
       {/* Performance reports */}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 2xl:grid-cols-2">
         <AnalyticsPerformanceCard
           resourceType="queue"
           controller={queueController}

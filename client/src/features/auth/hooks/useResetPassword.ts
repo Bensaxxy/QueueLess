@@ -22,7 +22,7 @@ export const useResetPassword = () => {
 
         advanceRefreshVersion();
 
-        clearAuthSession();
+        await clearAuthSession();
 
         publishAuthEvent("SIGNED_OUT");
 

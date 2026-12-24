@@ -1,22 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
 import { ANALYTICS_QUERY_KEYS } from "../constants/analytics.constants";
 
-import { getAnalyticsCooldownRemaining } from "../utils/analytics-query.utils";
+import { ANALYTICS_UI_CONFIG } from "../constants/analytics-ui.constants";
 
-import { isAnalyticsOffline } from "../utils/analytics-error.utils";
+import {
+  getAnalyticsRateLimitRemaining,
+  getAnalyticsRateLimitUntil,
+  subscribeAnalyticsRateLimit,
+} from "../utils/analytics-rate-limit.utils";
 
-// --------------------------------------------------
-// Manual refresh configuration
-// --------------------------------------------------
-
-const MANUAL_REFRESH_COOLDOWN_MS = 10_000;
-
-// --------------------------------------------------
-// Refresh result
-// --------------------------------------------------
+import { useAnalyticsRequestStatus } from "./useAnalyticsRequestStatus";
 
 export type AnalyticsRefreshResult =
   | "refreshed"
@@ -26,244 +22,215 @@ export type AnalyticsRefreshResult =
   | "cooldown"
   | "failed";
 
-// --------------------------------------------------
-// Analytics refresh hook
-// --------------------------------------------------
+interface RefreshState {
+  isRefreshing: boolean;
+
+  lastAttemptAt: number;
+
+  lastRefreshedAt: number | null;
+}
+
+const EMPTY_REFRESH_STATE: RefreshState = {
+  isRefreshing: false,
+  lastAttemptAt: 0,
+  lastRefreshedAt: null,
+};
+
+const refreshStates = new Map<string, RefreshState>();
+
+const listeners = new Set<() => void>();
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const getRefreshState = (businessId: string): RefreshState => {
+  return refreshStates.get(businessId) ?? EMPTY_REFRESH_STATE;
+};
+
+const updateRefreshState = (
+  businessId: string,
+  updates: Partial<RefreshState>,
+): void => {
+  refreshStates.set(businessId, {
+    ...getRefreshState(businessId),
+    ...updates,
+  });
+
+  listeners.forEach((listener) => listener());
+};
+
+export const clearAllAnalyticsRefreshStates = (): void => {
+  refreshStates.clear();
+
+  listeners.forEach((listener) => listener());
+};
 
 export const useAnalyticsRefresh = (businessId: string | null | undefined) => {
+  const id = businessId ?? "";
+
   const queryClient = useQueryClient();
 
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const requestStatus = useAnalyticsRequestStatus(id);
 
-  const [remainingCooldownMs, setRemainingCooldownMs] = useState(0);
+  const state = useSyncExternalStore(
+    subscribe,
+    () => getRefreshState(id),
+    () => EMPTY_REFRESH_STATE,
+  );
 
-  const [lastRefreshedAt, setLastRefreshedAt] = useState<number | null>(null);
+  const rateLimitUntil = useSyncExternalStore(
+    subscribeAnalyticsRateLimit,
+    () => getAnalyticsRateLimitUntil(id),
+    () => 0,
+  );
 
-  const refreshLock = useRef(false);
+  const [now, setNow] = useState(() => Date.now());
 
-  const lastAttemptAt = useRef(0);
+  const manualCooldownUntil =
+    state.lastAttemptAt + ANALYTICS_UI_CONFIG.MANUAL_REFRESH_COOLDOWN_MS;
 
-  const mountedRef = useRef(true);
-
-  // ------------------------------------------------
-  // Track component lifecycle
-  // ------------------------------------------------
+  const cooldownUntil = Math.max(manualCooldownUntil, rateLimitUntil);
 
   useEffect(() => {
-    mountedRef.current = true;
+    setNow(Date.now());
 
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  // ------------------------------------------------
-  // Calculate remaining cooldown
-  // ------------------------------------------------
-
-  const getRemainingCooldown = useCallback(() => {
-    if (!businessId) {
-      return 0;
+    if (cooldownUntil <= Date.now()) {
+      return;
     }
 
-    const manualCooldown = Math.max(
-      lastAttemptAt.current + MANUAL_REFRESH_COOLDOWN_MS - Date.now(),
+    const interval = window.setInterval(() => {
+      const currentTime = Date.now();
 
-      0,
-    );
+      setNow(currentTime);
 
-    const queries = queryClient.getQueryCache().findAll({
-      queryKey: ANALYTICS_QUERY_KEYS.business(businessId),
-    });
-
-    const rateLimitCooldown = queries.reduce(
-      (maximum, query) =>
-        Math.max(
-          maximum,
-
-          getAnalyticsCooldownRemaining(
-            query.state.error,
-
-            query.state.errorUpdatedAt,
-          ),
-        ),
-
-      0,
-    );
-
-    return Math.max(
-      manualCooldown,
-
-      rateLimitCooldown,
-    );
-  }, [businessId, queryClient]);
-
-  // ------------------------------------------------
-  // Update cooldown state
-  // ------------------------------------------------
-
-  useEffect(() => {
-    const updateCooldown = () => {
-      setRemainingCooldownMs(getRemainingCooldown());
-    };
-
-    updateCooldown();
-
-    const unsubscribe = queryClient.getQueryCache().subscribe(updateCooldown);
-
-    const intervalId = window.setInterval(
-      updateCooldown,
-
-      1000,
-    );
+      if (currentTime >= cooldownUntil) {
+        window.clearInterval(interval);
+      }
+    }, ANALYTICS_UI_CONFIG.STATUS_UPDATE_INTERVAL_MS);
 
     return () => {
-      unsubscribe();
-
-      window.clearInterval(intervalId);
+      window.clearInterval(interval);
     };
-  }, [getRemainingCooldown, queryClient]);
+  }, [cooldownUntil]);
 
-  // ------------------------------------------------
-  // Reset display state when business changes
-  // ------------------------------------------------
-
-  useEffect(() => {
-    lastAttemptAt.current = 0;
-
-    setLastRefreshedAt(null);
-  }, [businessId]);
-
-  // ------------------------------------------------
-  // Refresh active business analytics
-  // ------------------------------------------------
+  const remainingCooldownMs = Math.max(0, cooldownUntil - now);
 
   const refreshAnalytics =
     useCallback(async (): Promise<AnalyticsRefreshResult> => {
-      if (!businessId) {
+      if (!id) {
         return "unavailable";
       }
 
-      if (isAnalyticsOffline()) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
         return "offline";
       }
 
-      if (refreshLock.current) {
+      const currentState = getRefreshState(id);
+
+      if (currentState.isRefreshing) {
         return "busy";
       }
 
-      const remaining = getRemainingCooldown();
+      const manualRemaining =
+        currentState.lastAttemptAt +
+        ANALYTICS_UI_CONFIG.MANUAL_REFRESH_COOLDOWN_MS -
+        Date.now();
 
-      if (remaining > 0) {
-        setRemainingCooldownMs(remaining);
-
+      if (manualRemaining > 0 || getAnalyticsRateLimitRemaining(id) > 0) {
         return "cooldown";
       }
 
-      const businessQueryKey = ANALYTICS_QUERY_KEYS.business(businessId);
+      const activeQueries = queryClient
+        .getQueryCache()
+        .findAll({
+          queryKey: ANALYTICS_QUERY_KEYS.business(id),
 
-      const activeQueries = queryClient.getQueryCache().findAll({
-        queryKey: businessQueryKey,
-
-        type: "active",
-      });
+          type: "active",
+        })
+        .filter((query) => !query.isDisabled());
 
       if (activeQueries.length === 0) {
         return "unavailable";
       }
 
-      // Avoid interrupting an existing refresh.
-
-      const hasFetchingQuery = activeQueries.some(
-        (query) => query.state.fetchStatus !== "idle",
-      );
-
-      if (hasFetchingQuery) {
+      if (activeQueries.some((query) => query.state.fetchStatus !== "idle")) {
         return "busy";
       }
 
-      refreshLock.current = true;
-
-      lastAttemptAt.current = Date.now();
-
-      setIsRefreshing(true);
-
-      setRemainingCooldownMs(MANUAL_REFRESH_COOLDOWN_MS);
+      updateRefreshState(id, {
+        isRefreshing: true,
+        lastAttemptAt: Date.now(),
+      });
 
       try {
         await queryClient.invalidateQueries(
           {
-            queryKey: businessQueryKey,
+            queryKey: ANALYTICS_QUERY_KEYS.business(id),
 
             refetchType: "active",
           },
-
           {
             cancelRefetch: false,
-
             throwOnError: true,
           },
         );
 
-        if (mountedRef.current) {
-          setLastRefreshedAt(Date.now());
-        }
+        updateRefreshState(id, {
+          lastRefreshedAt: Date.now(),
+        });
 
         return "refreshed";
       } catch {
         return "failed";
       } finally {
-        refreshLock.current = false;
-
-        if (mountedRef.current) {
-          setIsRefreshing(false);
-
-          setRemainingCooldownMs(getRemainingCooldown());
-        }
+        updateRefreshState(id, {
+          isRefreshing: false,
+        });
       }
-    }, [businessId, queryClient, getRemainingCooldown]);
+    }, [id, queryClient]);
 
-  // ------------------------------------------------
-  // Mark business analytics as stale
-  // ------------------------------------------------
-
-  const invalidateAnalytics = useCallback(async (): Promise<void> => {
-    if (!businessId) {
+  const invalidateAnalytics = useCallback(async () => {
+    if (!id) {
       return;
     }
 
     await queryClient.invalidateQueries({
-      queryKey: ANALYTICS_QUERY_KEYS.business(businessId),
+      queryKey: ANALYTICS_QUERY_KEYS.business(id),
 
       refetchType: "none",
     });
-  }, [businessId, queryClient]);
+  }, [id, queryClient]);
 
-  // ------------------------------------------------
-  // Cancel business analytics requests
-  // ------------------------------------------------
-
-  const cancelAnalyticsRequests = useCallback(async (): Promise<void> => {
-    if (!businessId) {
+  const cancelAnalyticsRequests = useCallback(async () => {
+    if (!id) {
       return;
     }
 
     await queryClient.cancelQueries({
-      queryKey: ANALYTICS_QUERY_KEYS.business(businessId),
+      queryKey: ANALYTICS_QUERY_KEYS.business(id),
     });
-  }, [businessId, queryClient]);
+  }, [id, queryClient]);
 
   return {
-    isRefreshing,
+    isRefreshing: state.isRefreshing,
+
+    lastRefreshedAt: state.lastRefreshedAt,
 
     remainingCooldownMs,
 
-    remainingCooldownSeconds: Math.ceil(remainingCooldownMs / 1000),
-
-    lastRefreshedAt,
+    remainingCooldownSeconds: Math.ceil(remainingCooldownMs / 1_000),
 
     canRefresh:
-      Boolean(businessId) && !isRefreshing && remainingCooldownMs === 0,
+      Boolean(id) &&
+      requestStatus.isOnline &&
+      !requestStatus.isFetching &&
+      !state.isRefreshing &&
+      remainingCooldownMs === 0,
 
     refreshAnalytics,
 

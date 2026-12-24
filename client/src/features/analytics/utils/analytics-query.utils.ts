@@ -4,13 +4,15 @@ import { ANALYTICS_CONFIG } from "../constants/analytics.constants";
 
 import {
   getAnalyticsErrorDetails,
-  getAnalyticsRetryDelay,
   shouldRetryAnalyticsQuery,
+  getAnalyticsRetryDelay,
 } from "./analytics-error.utils";
 
-// --------------------------------------------------
-// Analytics refresh modes
-// --------------------------------------------------
+import {
+  registerAnalyticsRateLimit,
+  getAnalyticsRateLimitRemaining,
+  isAnalyticsRateLimited,
+} from "./analytics-rate-limit.utils";
 
 export type AnalyticsRefreshMode =
   | "overview"
@@ -18,19 +20,10 @@ export type AnalyticsRefreshMode =
   | "historical"
   | "manual";
 
-// --------------------------------------------------
-// Analytics hook options
-// --------------------------------------------------
-
 export interface AnalyticsHookOptions {
   enabled?: boolean;
-
   autoRefresh?: boolean;
 }
-
-// --------------------------------------------------
-// Analytics query configuration
-// --------------------------------------------------
 
 interface CreateAnalyticsQueryOptions<TData, TQueryKey extends QueryKey> {
   queryKey: TQueryKey;
@@ -44,9 +37,13 @@ interface CreateAnalyticsQueryOptions<TData, TQueryKey extends QueryKey> {
   autoRefresh?: boolean;
 }
 
-// --------------------------------------------------
-// Resolve refresh interval
-// --------------------------------------------------
+export class AnalyticsRateLimitCooldownError extends Error {
+  constructor() {
+    super("Analytics requests are temporarily paused.");
+
+    this.name = "AnalyticsRateLimitCooldownError";
+  }
+}
 
 export const getAnalyticsRefreshInterval = (
   mode: AnalyticsRefreshMode,
@@ -61,21 +58,16 @@ export const getAnalyticsRefreshInterval = (
     case "historical":
       return ANALYTICS_CONFIG.HISTORICAL_REFETCH_INTERVAL_MS;
 
-    case "manual":
+    default:
       return false;
   }
 };
 
-// --------------------------------------------------
-// Check rate-limit cooldown
-// --------------------------------------------------
-
 export const getAnalyticsCooldownRemaining = (
   error: unknown,
-
   errorUpdatedAt: number,
 ): number => {
-  if (!error || errorUpdatedAt <= 0) {
+  if (!error || !errorUpdatedAt) {
     return 0;
   }
 
@@ -85,64 +77,77 @@ export const getAnalyticsCooldownRemaining = (
     return 0;
   }
 
-  const retryAfter =
+  const retryAfterMs =
     details.retryAfterMs ?? ANALYTICS_CONFIG.RATE_LIMIT_RETRY_DELAY_MS;
 
-  return Math.max(
-    errorUpdatedAt + retryAfter - Date.now(),
-
-    0,
-  );
+  return Math.max(0, errorUpdatedAt + retryAfterMs - Date.now());
 };
 
-// --------------------------------------------------
-// Check whether background refetching is allowed
-// --------------------------------------------------
-
-const canAutomaticallyRefetch = (
+export const canAutomaticallyRefetch = (
   error: unknown,
-
   errorUpdatedAt: number,
 ): boolean => {
   if (!error) {
     return true;
   }
 
-  const details = getAnalyticsErrorDetails(error);
-
-  if (details.category === "rate-limit") {
-    return (
-      getAnalyticsCooldownRemaining(
-        error,
-
-        errorUpdatedAt,
-      ) === 0
-    );
+  if (error instanceof AnalyticsRateLimitCooldownError) {
+    return true;
   }
 
-  return ![
-    "authentication",
-    "authorization",
-    "validation",
-    "not-found",
-    "cancelled",
-    "unknown",
-  ].includes(details.category);
+  const details = getAnalyticsErrorDetails(error);
+
+  switch (details.category) {
+    case "authentication":
+    case "authorization":
+    case "validation":
+    case "not-found":
+    case "cancelled":
+    case "unknown":
+      return false;
+
+    case "rate-limit":
+      return getAnalyticsCooldownRemaining(error, errorUpdatedAt) === 0;
+
+    default:
+      return true;
+  }
 };
 
-// --------------------------------------------------
-// Create shared analytics query options
-// --------------------------------------------------
+export const createAnalyticsQueryOptions = <TData, TQueryKey extends QueryKey>({
+  queryKey,
+  queryFn,
+  enabled,
+  refreshMode,
+  autoRefresh = true,
+}: CreateAnalyticsQueryOptions<TData, TQueryKey>) => {
+  const businessId = typeof queryKey[1] === "string" ? queryKey[1] : "";
 
-export const createAnalyticsQueryOptions = <TData, TQueryKey extends QueryKey>(
-  options: CreateAnalyticsQueryOptions<TData, TQueryKey>,
-) => {
   return queryOptions({
-    queryKey: options.queryKey,
+    queryKey,
 
-    queryFn: ({ signal }) => options.queryFn(signal),
+    enabled,
 
-    enabled: options.enabled,
+    queryFn: async ({ signal }) => {
+      if (businessId && isAnalyticsRateLimited(businessId)) {
+        throw new AnalyticsRateLimitCooldownError();
+      }
+
+      try {
+        return await queryFn(signal);
+      } catch (error) {
+        const details = getAnalyticsErrorDetails(error);
+
+        if (businessId && details.category === "rate-limit") {
+          registerAnalyticsRateLimit(
+            businessId,
+            details.retryAfterMs ?? ANALYTICS_CONFIG.RATE_LIMIT_RETRY_DELAY_MS,
+          );
+        }
+
+        throw error;
+      }
+    },
 
     staleTime: ANALYTICS_CONFIG.STALE_TIME_MS,
 
@@ -150,71 +155,61 @@ export const createAnalyticsQueryOptions = <TData, TQueryKey extends QueryKey>(
 
     networkMode: "online",
 
-    retry: shouldRetryAnalyticsQuery,
-
-    retryDelay: getAnalyticsRetryDelay,
-
-    // Do not poll inactive browser tabs.
-
-    refetchIntervalInBackground: false,
-
-    // Avoid retrying failed queries immediately
-    // when their components remount.
-
-    retryOnMount: false,
-
-    // Avoid automatically refreshing expensive
-    // analytics whenever the window gains focus.
-
-    refetchOnWindowFocus: false,
-
-    // Resume appropriate queries after reconnecting.
-
-    refetchOnReconnect: (query) =>
-      canAutomaticallyRefetch(
-        query.state.error,
-
-        query.state.errorUpdatedAt,
-      ),
-
-    // Apply controlled background refresh.
-
-    refetchInterval: (query) => {
-      if (!options.enabled || options.autoRefresh === false) {
+    retry: (failureCount, error) => {
+      if (
+        error instanceof AnalyticsRateLimitCooldownError ||
+        isAnalyticsRateLimited(businessId)
+      ) {
         return false;
       }
 
-      if (query.state.error) {
-        const details = getAnalyticsErrorDetails(query.state.error);
+      return shouldRetryAnalyticsQuery(failureCount, error);
+    },
 
-        if (details.category === "rate-limit") {
-          const remaining = getAnalyticsCooldownRemaining(
-            query.state.error,
+    retryDelay: getAnalyticsRetryDelay,
 
-            query.state.errorUpdatedAt,
-          );
+    retryOnMount: false,
 
-          if (remaining > 0) {
-            return Math.max(
-              remaining,
+    refetchOnWindowFocus: false,
 
-              1000,
-            );
-          }
-        }
-
-        if (
-          !canAutomaticallyRefetch(
-            query.state.error,
-
-            query.state.errorUpdatedAt,
-          )
-        ) {
-          return false;
-        }
+    refetchOnReconnect: (query) => {
+      if (isAnalyticsRateLimited(businessId)) {
+        return false;
       }
 
-      return getAnalyticsRefreshInterval(options.refreshMode);
+      return canAutomaticallyRefetch(
+        query.state.error,
+        query.state.errorUpdatedAt,
+      );
+    },
+
+    refetchIntervalInBackground: false,
+
+    refetchInterval: (query) => {
+      if (!enabled || !autoRefresh || refreshMode === "manual") {
+        return false;
+      }
+
+      const sharedCooldown = getAnalyticsRateLimitRemaining(businessId);
+
+      const queryCooldown = getAnalyticsCooldownRemaining(
+        query.state.error,
+        query.state.errorUpdatedAt,
+      );
+
+      const cooldown = Math.max(sharedCooldown, queryCooldown);
+
+      if (cooldown > 0) {
+        return Math.max(1_000, cooldown + 250);
+      }
+
+      if (
+        !canAutomaticallyRefetch(query.state.error, query.state.errorUpdatedAt)
+      ) {
+        return false;
+      }
+
+      return getAnalyticsRefreshInterval(refreshMode);
     },
   });
 };
