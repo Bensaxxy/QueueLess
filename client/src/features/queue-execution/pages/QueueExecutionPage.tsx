@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useParams } from "react-router-dom";
 
 import { useBusiness } from "../../business/hooks/useBusiness";
+
 import CustomerRecords from "../components/CustomerRecords";
+
 import { useQueueExecutionOverview } from "../hooks/useQueueExecutionOverview";
 
 import QueueExecutionHeader from "../components/QueueExecutionHeader";
@@ -21,13 +23,27 @@ import QueueExecutionCapacity from "../components/QueueExecutionCapacity";
 import CurrentCustomerCard from "../components/CurrentCustomerCard";
 
 import NextCustomerCard from "../components/NextCustomerCard";
+
 import { useQueueExecutionActions } from "../hooks/useQueueExecutionActions";
 
 import ExecutionActionFeedback from "../components/ExecutionActionFeedback";
 
+import ExecutionConfirmationModal from "../components/ExecutionConfirmationModal";
+
+import CustomerDetailsModal from "../components/CustomerDetailsModal";
+
+import { requiresExecutionConfirmation } from "../constants/execution-confirmation.constants";
+
+import { isExecutionActionAllowed } from "../utils/execution-actions.utils";
+
 import type { ExecutionAction } from "../types/execution-actions.types";
 
 import type { BusinessTicket } from "../types/queue-execution.types";
+
+import type {
+  ExecutionConfirmationRequest,
+  SelectedCustomerDetails,
+} from "../types/execution-confirmation.types";
 
 import {
   isExecutionDataStale,
@@ -35,26 +51,35 @@ import {
   isValidResourceId,
 } from "../utils/queue-execution.utils";
 
-export default function QueueExecutionPage() {
-  const { queueId = "" } = useParams<{
-    queueId: string;
-  }>();
+interface QueueExecutionWorkspaceProps {
+  businessId: string;
 
+  queueId: string;
+}
+
+// --------------------------------------------------
+// Queue execution workspace
+// --------------------------------------------------
+
+function QueueExecutionWorkspace({
+  businessId,
+  queueId,
+}: QueueExecutionWorkspaceProps) {
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
 
   const [now, setNow] = useState(() => Date.now());
 
-  const businessQuery = useBusiness();
+  const [confirmationRequest, setConfirmationRequest] =
+    useState<ExecutionConfirmationRequest | null>(null);
 
-  const businessId = businessQuery.data?.id ?? "";
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<SelectedCustomerDetails | null>(null);
 
-  const isValidQueueId = isValidResourceId(queueId);
+  const [isConfirming, setIsConfirming] = useState(false);
 
-  const overviewQuery = useQueueExecutionOverview(
-    businessId,
-    queueId,
-    isValidQueueId && businessQuery.isSuccess,
-  );
+  const confirmationLockRef = useRef(false);
+
+  const overviewQuery = useQueueExecutionOverview(businessId, queueId, true);
 
   // --------------------------------------------------
   // Network connection monitoring
@@ -108,6 +133,10 @@ export default function QueueExecutionPage() {
     };
   }, []);
 
+  // --------------------------------------------------
+  // Queue execution permissions
+  // --------------------------------------------------
+
   const overview = overviewQuery.data;
 
   const isStale = overview
@@ -132,68 +161,169 @@ export default function QueueExecutionPage() {
 
   const executionActions = useQueueExecutionActions({
     businessId,
+
     queueId,
+
     executionRevision: overview?.queue.executionRevision ?? -1,
+
     canExecute,
+
     isOnline,
   });
 
   const canPerformExecution =
-    canExecute && !executionActions.isExecutionBlocked;
+    canExecute &&
+    !executionActions.isExecutionBlocked &&
+    !confirmationRequest &&
+    !selectedCustomer;
+
+  // --------------------------------------------------
+  // Validate selected customer
+  // --------------------------------------------------
+
+  const belongsToQueue = (ticket: BusinessTicket): boolean => {
+    return (
+      ticket.businessId === businessId &&
+      ticket.queueId === queueId &&
+      isValidResourceId(ticket.id)
+    );
+  };
+
+  // --------------------------------------------------
+  // Handle execution action
+  // --------------------------------------------------
 
   const handleExecutionAction = (
     action: ExecutionAction,
     ticket: BusinessTicket,
   ) => {
+    if (
+      !overview ||
+      !canPerformExecution ||
+      confirmationLockRef.current ||
+      !belongsToQueue(ticket) ||
+      !isExecutionActionAllowed(action, ticket)
+    ) {
+      return;
+    }
+
+    // Calling is a queue-level operation.
+    // Ensure the displayed ticket is still
+    // the next eligible customer.
+
+    if (
+      action === "CALL_NEXT" &&
+      (!overview.permissions.canCallNext ||
+        overview.nextCustomer?.id !== ticket.id)
+    ) {
+      void overviewQuery.refetch();
+
+      return;
+    }
+
+    // Open confirmation for sensitive actions.
+
+    if (requiresExecutionConfirmation(action)) {
+      setConfirmationRequest({
+        action,
+
+        ticket,
+
+        expectedRevision: overview.queue.executionRevision,
+      });
+
+      return;
+    }
+
+    // Call and start service are immediate.
+
     void executionActions.executeAction({
       action,
+
       ticket,
     });
   };
 
   // --------------------------------------------------
-  // Invalid queue ID
+  // Confirm execution action
   // --------------------------------------------------
 
-  if (!isValidQueueId) {
-    return <QueueExecutionError invalidQueueId />;
-  }
+  const handleConfirmExecution = async (): Promise<void> => {
+    const request = confirmationRequest;
 
-  // --------------------------------------------------
-  // Business loading
-  // --------------------------------------------------
-
-  if (businessQuery.isPending) {
-    if (!isOnline) {
-      return (
-        <QueueExecutionError
-          isOnline={false}
-          onRetry={() => void businessQuery.refetch()}
-        />
-      );
+    if (
+      !request ||
+      !overview ||
+      !canExecute ||
+      executionActions.isExecutionBlocked ||
+      confirmationLockRef.current ||
+      !belongsToQueue(request.ticket) ||
+      request.expectedRevision !== overview.queue.executionRevision ||
+      !isExecutionActionAllowed(request.action, request.ticket)
+    ) {
+      return;
     }
 
-    return <QueueExecutionSkeleton />;
-  }
+    confirmationLockRef.current = true;
+
+    setIsConfirming(true);
+
+    try {
+      await executionActions.executeAction({
+        action: request.action,
+
+        ticket: request.ticket,
+      });
+    } finally {
+      confirmationLockRef.current = false;
+
+      setIsConfirming(false);
+
+      setConfirmationRequest(null);
+    }
+  };
 
   // --------------------------------------------------
-  // Business error
+  // Close confirmation
   // --------------------------------------------------
 
-  if (businessQuery.isError) {
-    return (
-      <QueueExecutionError
-        error={businessQuery.error}
-        isFetching={businessQuery.isFetching}
-        isOnline={isOnline}
-        onRetry={() => void businessQuery.refetch()}
-      />
-    );
-  }
+  const handleCloseConfirmation = () => {
+    if (
+      confirmationLockRef.current ||
+      isConfirming ||
+      executionActions.isActionPending
+    ) {
+      return;
+    }
 
-  if (!isValidResourceId(businessId)) {
-    return <QueueExecutionError />;
-  }
+    setConfirmationRequest(null);
+  };
+
+  // --------------------------------------------------
+  // View customer details
+  // --------------------------------------------------
+
+  const handleViewCustomerDetails = (ticket: BusinessTicket) => {
+    if (
+      !belongsToQueue(ticket) ||
+      confirmationRequest ||
+      confirmationLockRef.current
+    ) {
+      return;
+    }
+
+    setSelectedCustomer({
+      businessId,
+
+      queueId,
+
+      ticketId: ticket.id,
+    });
+  };
+
+  const handleCloseCustomerDetails = () => {
+    setSelectedCustomer(null);
+  };
 
   // --------------------------------------------------
   // Permanent overview errors
@@ -209,7 +339,7 @@ export default function QueueExecutionPage() {
   // Initial loading
   // --------------------------------------------------
 
-  if (overviewQuery.isPending && !overviewQuery.data) {
+  if (overviewQuery.isPending && !overview) {
     if (!isOnline) {
       return (
         <QueueExecutionError
@@ -266,6 +396,8 @@ export default function QueueExecutionPage() {
         isStale={isStale}
         hasRefreshError={overviewQuery.isError}
       />
+
+      {/* Execution feedback */}
 
       <ExecutionActionFeedback
         feedback={executionActions.feedback}
@@ -325,6 +457,7 @@ export default function QueueExecutionPage() {
             onCancelCustomer={(ticket) =>
               handleExecutionAction("CANCEL_TICKET", ticket)
             }
+            onViewDetails={handleViewCustomerDetails}
           />
 
           <NextCustomerCard
@@ -336,11 +469,13 @@ export default function QueueExecutionPage() {
             isActionPending={executionActions.isActionPending}
             pendingAction={executionActions.pendingAction}
             onCallNext={(ticket) => handleExecutionAction("CALL_NEXT", ticket)}
+            onViewDetails={handleViewCustomerDetails}
           />
         </div>
       </section>
 
       {/* Customer records */}
+
       <CustomerRecords
         key={`${businessId}:${queue.id}`}
         businessId={businessId}
@@ -350,7 +485,104 @@ export default function QueueExecutionPage() {
         isOnline={isOnline}
         isActionPending={executionActions.isActionPending}
         onAction={handleExecutionAction}
+        onViewDetails={handleViewCustomerDetails}
       />
+
+      {/* Execution confirmation */}
+
+      <ExecutionConfirmationModal
+        request={confirmationRequest}
+        currentRevision={queue.executionRevision}
+        canExecute={canExecute && !executionActions.isExecutionBlocked}
+        isOnline={isOnline}
+        isBusy={isConfirming || executionActions.isActionPending}
+        onClose={handleCloseConfirmation}
+        onConfirm={() => void handleConfirmExecution()}
+      />
+
+      {/* Customer details */}
+
+      {selectedCustomer && (
+        <CustomerDetailsModal
+          key={selectedCustomer.ticketId}
+          selection={selectedCustomer}
+          isOnline={isOnline}
+          currentRevision={queue.executionRevision}
+          onClose={handleCloseCustomerDetails}
+        />
+      )}
     </div>
+  );
+}
+
+// --------------------------------------------------
+// Queue execution route
+// --------------------------------------------------
+
+export default function QueueExecutionPage() {
+  const { queueId = "" } = useParams<{
+    queueId: string;
+  }>();
+
+  const businessQuery = useBusiness();
+
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  if (!isValidResourceId(queueId)) {
+    return <QueueExecutionError invalidQueueId />;
+  }
+
+  if (businessQuery.isPending) {
+    if (!isOnline) {
+      return (
+        <QueueExecutionError
+          isOnline={false}
+          onRetry={() => void businessQuery.refetch()}
+        />
+      );
+    }
+
+    return <QueueExecutionSkeleton />;
+  }
+
+  if (businessQuery.isError) {
+    return (
+      <QueueExecutionError
+        error={businessQuery.error}
+        isFetching={businessQuery.isFetching}
+        isOnline={isOnline}
+        onRetry={() => void businessQuery.refetch()}
+      />
+    );
+  }
+
+  const businessId = businessQuery.data?.id ?? "";
+
+  if (!isValidResourceId(businessId)) {
+    return <QueueExecutionError />;
+  }
+
+  return (
+    <QueueExecutionWorkspace
+      key={`${businessId}:${queueId}`}
+      businessId={businessId}
+      queueId={queueId}
+    />
   );
 }

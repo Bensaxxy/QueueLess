@@ -3,10 +3,10 @@ import api from "../../../services/api";
 import type { ApiResponse } from "../../../types/api.types";
 
 import type {
-  BusinessTicket,
   QueueExecutionOverview,
   ExecutionTicketListParams,
   ExecutionTicketListResponse,
+  ExecutionTicketDetailResponse,
   QueueExecutionActionInput,
   QueueExecutionActionRequest,
   QueueExecutionActionResponse,
@@ -66,8 +66,10 @@ export const getQueueTicketById = async (
   ticketId: string,
 
   signal?: AbortSignal,
-): Promise<BusinessTicket> => {
-  const response = await api.get<ApiResponse<BusinessTicket>>(
+): Promise<ExecutionTicketDetailResponse> => {
+  const response = await api.get<
+    ApiResponse<ExecutionTicketDetailResponse>
+  >(
     `${BASE_PATH}/${queueId}/tickets/${ticketId}`,
     {
       signal,

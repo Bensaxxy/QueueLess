@@ -59,7 +59,7 @@ export const useQueueTicket = (
         return QUEUE_EXECUTION_CONFIG.ERROR_POLLING_INTERVAL;
       }
 
-      const ticket = query.state.data;
+      const ticket = query.state.data?.ticket;
 
       if (ticket && isFinalTicket(ticket.status)) {
         return false;

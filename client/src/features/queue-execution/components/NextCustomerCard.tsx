@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Timer,
   Info,
+  Eye,
 } from "lucide-react";
 
 import Button from "../../../components/ui/Button";
@@ -40,6 +41,7 @@ interface NextCustomerCardProps {
   isActionPending?: boolean;
 
   pendingAction?: ExecutionAction | null;
+  onViewDetails?: (ticket: BusinessTicket) => void;
 
   onCallNext?: (ticket: BusinessTicket) => void;
 }
@@ -52,6 +54,7 @@ export default function NextCustomerCard({
   isStale = false,
   isActionPending = false,
   pendingAction = null,
+  onViewDetails,
   onCallNext,
 }: NextCustomerCardProps) {
   const isWaiting = customer?.status === "WAITING";
@@ -253,6 +256,17 @@ export default function NextCustomerCard({
                 </>
               )}
             </Button>
+
+            {onViewDetails && (
+              <Button
+                variant="ghost"
+                fullWidth
+                onClick={() => onViewDetails(customer)}
+              >
+                <Eye className="size-4" />
+                View customer details
+              </Button>
+            )}
 
             {actionMessage && (
               <div className="flex items-start gap-2 text-xs leading-5 text-gray-500">

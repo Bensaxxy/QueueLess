@@ -7,6 +7,7 @@ import {
   Clock3,
   Mail,
   Phone,
+  Eye,
   CalendarDays,
 } from "lucide-react";
 
@@ -38,7 +39,7 @@ interface CurrentCustomerCardProps {
   onCompleteService?: (ticket: BusinessTicket) => void;
 
   onSkipCustomer?: (ticket: BusinessTicket) => void;
-
+  onViewDetails?: (ticket: BusinessTicket) => void;
   onCancelCustomer?: (ticket: BusinessTicket) => void;
 }
 
@@ -50,6 +51,7 @@ export default function CurrentCustomerCard({
   onStartService,
   onCompleteService,
   onSkipCustomer,
+  onViewDetails,
   onCancelCustomer,
 }: CurrentCustomerCardProps) {
   const actionsDisabled = !canExecute || isStale || isActionPending;
@@ -256,6 +258,17 @@ export default function CurrentCustomerCard({
               >
                 <CircleCheck className="size-4" />
                 Complete service
+              </Button>
+            )}
+
+            {onViewDetails && (
+              <Button
+                variant="ghost"
+                fullWidth
+                onClick={() => onViewDetails(customer)}
+              >
+                <Eye className="size-4" />
+                View customer details
               </Button>
             )}
 

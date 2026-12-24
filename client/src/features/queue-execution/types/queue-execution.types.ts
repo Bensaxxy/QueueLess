@@ -84,6 +84,14 @@ export interface BusinessTicket {
   actions: TicketActionPermissions;
 }
 
+export type BusinessTicketResponse = BusinessTicket;
+
+export interface ExecutionTicketDetailResponse {
+  ticket: BusinessTicket;
+
+  executionRevision: number;
+}
+
 // --------------------------------------------------
 // Queue statistics
 // --------------------------------------------------
@@ -194,6 +202,8 @@ export interface ExecutionTicketListResponse {
   tickets: BusinessTicket[];
 
   pagination: QueuePagination;
+
+  executionRevision: number;
 }
 
 // --------------------------------------------------
