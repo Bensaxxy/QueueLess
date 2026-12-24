@@ -29,14 +29,14 @@ export type AnalyticsSectionId = (typeof ANALYTICS_SECTIONS)[number]["id"];
 export const ANALYTICS_UI_CLASSES = {
   workspace: "mx-auto w-full min-w-0 max-w-[1600px] space-y-6 lg:space-y-8",
 
-  card: "min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5",
+  card: "min-w-0 rounded-xl border border-gray-200 bg-white p-4   sm:p-5",
 
   section: "min-w-0 scroll-mt-28 space-y-4",
 
-  sectionHeading: "text-lg font-semibold text-slate-900 dark:text-white",
+  sectionHeading: "text-lg font-semibold text-gray-900 ",
 
   sectionDescription:
-    "mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400",
+    "mt-1 text-sm leading-relaxed text-gray-500 ",
 
   kpiGrid:
     "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6",
@@ -46,5 +46,5 @@ export const ANALYTICS_UI_CLASSES = {
   chartGrid: "grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2",
 
   focusRing:
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 ",
 } as const;

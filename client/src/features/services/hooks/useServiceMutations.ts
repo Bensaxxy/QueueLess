@@ -9,6 +9,10 @@ import {
 } from "../../auth/stores/auth.store";
 
 import {
+  scheduleBusinessCacheSync,
+} from "../../../lib/synchronization/business-cache-sync";
+
+import {
   useBusiness,
 } from "../../business/hooks/useBusiness";
 
@@ -39,7 +43,12 @@ const useServiceCache = () => {
   const businessId = business?.id;
 
   const synchronizeService = async (
-    service: Service
+    service: Service,
+    event:
+      | "service.created"
+      | "service.updated"
+      | "service.deactivated"
+      | "service.activated",
   ) => {
     if (
       !businessId ||
@@ -62,6 +71,12 @@ const useServiceCache = () => {
       queryKey:
         SERVICE_QUERY_KEYS.lists(businessId),
     });
+
+    scheduleBusinessCacheSync(queryClient, {
+      businessId: service.businessId,
+      resourceId: service.id,
+      event,
+    });
   };
 
   return {
@@ -78,7 +93,8 @@ export const useCreateService = () => {
 
     retry: false,
 
-    onSuccess: synchronizeService,
+    onSuccess: (service) =>
+      synchronizeService(service, "service.created"),
   });
 };
 
@@ -98,7 +114,8 @@ export const useUpdateService = () => {
 
     retry: false,
 
-    onSuccess: synchronizeService,
+    onSuccess: (service) =>
+      synchronizeService(service, "service.updated"),
   });
 };
 
@@ -120,6 +137,10 @@ export const useUpdateServiceStatus = () => {
 
     retry: false,
 
-    onSuccess: synchronizeService,
+    onSuccess: (service) =>
+      synchronizeService(
+        service,
+        service.isActive ? "service.activated" : "service.deactivated",
+      ),
   });
 };

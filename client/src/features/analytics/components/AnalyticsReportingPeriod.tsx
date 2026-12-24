@@ -27,27 +27,27 @@ export default function AnalyticsReportingPeriod({
           <div className="flex flex-wrap items-center gap-2">
             <CalendarDays
               size={16}
-              className="text-slate-500 dark:text-slate-400"
+              className="text-gray-500 "
               aria-hidden="true"
             />
 
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-gray-900 ">
               {formatAnalyticsRangeLabel(metadata.range)}
             </h2>
 
-            <span className="text-sm text-slate-600 dark:text-slate-300">
+            <span className="text-sm text-gray-600 ">
               {formatAnalyticsReportingPeriod(metadata)}
             </span>
           </div>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-gray-500 ">
             Compared with {formatAnalyticsPreviousPeriod(metadata)}
           </p>
         </div>
 
         <div
           aria-live="polite"
-          className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"
+          className="flex items-center gap-2 text-xs text-gray-500 "
         >
           <Clock3 size={14} aria-hidden="true" />
 
@@ -65,7 +65,7 @@ export default function AnalyticsReportingPeriod({
       </div>
 
       {metadata.isPartialPeriod && (
-        <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2.5 text-xs leading-relaxed text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/5 dark:text-blue-300">
+        <div className="flex items-start gap-2 rounded-lg border border-primary-100 bg-primary-50/60 px-3 py-2.5 text-xs leading-relaxed text-primary-700   ">
           <Info size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
 
           <p>

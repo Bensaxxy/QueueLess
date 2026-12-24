@@ -4,6 +4,8 @@ import { useBusiness } from "../../business/hooks/useBusiness";
 
 import { useAuthStore } from "../../auth/stores/auth.store";
 
+import { scheduleBusinessCacheSync } from "../../../lib/synchronization/business-cache-sync";
+
 import {
   createQueue,
   updateQueue,
@@ -29,7 +31,15 @@ const useQueueCache = () => {
 
   const userId = useAuthStore((state) => state.user?.id);
 
-  const synchronizeQueue = async (queue: Queue): Promise<void> => {
+  const synchronizeQueue = async (
+    queue: Queue,
+    event:
+      | "queue.created"
+      | "queue.updated"
+      | "queue.status_changed"
+      | "queue.archived"
+      | "queue.restored",
+  ): Promise<void> => {
     const authState = useAuthStore.getState();
 
     if (
@@ -50,6 +60,12 @@ const useQueueCache = () => {
     await queryClient.invalidateQueries({
       queryKey: QUEUE_QUERY_KEYS.lists(businessId),
     });
+
+    scheduleBusinessCacheSync(queryClient, {
+      businessId: queue.businessId,
+      resourceId: queue.id,
+      event,
+    });
   };
 
   return synchronizeQueue;
@@ -61,7 +77,7 @@ export const useCreateQueue = () => {
   return useMutation({
     mutationFn: (payload: CreateQueuePayload) => createQueue(payload),
 
-    onSuccess: synchronizeQueue,
+    onSuccess: (queue) => synchronizeQueue(queue, "queue.created"),
 
     retry: false,
   });
@@ -79,7 +95,7 @@ export const useUpdateQueue = () => {
       payload: UpdateQueuePayload;
     }) => updateQueue(queueId, payload),
 
-    onSuccess: synchronizeQueue,
+    onSuccess: (queue) => synchronizeQueue(queue, "queue.updated"),
 
     retry: false,
   });
@@ -97,7 +113,7 @@ export const useUpdateQueueStatus = () => {
       status: QueueStatus;
     }) => updateQueueStatus(queueId, status),
 
-    onSuccess: synchronizeQueue,
+    onSuccess: (queue) => synchronizeQueue(queue, "queue.status_changed"),
 
     retry: false,
   });
@@ -115,7 +131,11 @@ export const useUpdateQueueArchive = () => {
       isArchived: boolean;
     }) => updateQueueArchive(queueId, isArchived),
 
-    onSuccess: synchronizeQueue,
+    onSuccess: (queue) =>
+      synchronizeQueue(
+        queue,
+        queue.isActive ? "queue.restored" : "queue.archived",
+      ),
 
     retry: false,
   });

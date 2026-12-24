@@ -88,12 +88,12 @@ export default function AnalyticsPerformanceSection({
       <div>
         <h2
           id="analytics-performance-heading"
-          className="text-lg font-semibold text-slate-900 dark:text-white"
+          className="text-lg font-semibold text-gray-900 "
         >
           Operational performance
         </h2>
 
-        <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm leading-relaxed text-gray-500 ">
           Compare queues and services to identify operational strengths,
           customer waiting patterns and areas for improvement.
         </p>

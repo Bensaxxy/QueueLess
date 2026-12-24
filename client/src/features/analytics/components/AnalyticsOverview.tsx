@@ -29,18 +29,18 @@ export default function AnalyticsOverview({
       {!hasHistoricalActivity && (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+          className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4  "
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600  ">
             <Info size={18} aria-hidden="true" />
           </div>
 
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-gray-900 ">
               No historical activity
             </h2>
 
-            <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm leading-relaxed text-gray-500 ">
               No ticket arrivals, service starts, completions or cancellations
               were recorded for the selected reporting period and resource
               filters. Try selecting another reporting period.

@@ -33,6 +33,10 @@ import {
 
 import { EXECUTION_QUERY_KEYS } from "../constants/queue-execution.constants";
 
+import { scheduleTicketExecutionSync } from "../../../lib/synchronization/ticket-cache-sync";
+
+import type { TicketExecutionSyncAction } from "../../../lib/synchronization/ticket-sync.types";
+
 import { useQueueExecutionSync } from "./useQueueExecutionSync";
 
 import type {
@@ -118,6 +122,15 @@ const mustPreserveRecovery = (error: unknown): boolean => {
     code === "IDEMPOTENCY_REQUEST_CONFLICT" ||
     code === "IDEMPOTENCY_RESPONSE_UNAVAILABLE"
   );
+};
+
+const TICKET_SYNC_ACTIONS: Record<ExecutionAction, TicketExecutionSyncAction> = {
+  CALL_NEXT: "CALL_NEXT",
+  START_SERVICE: "START_SERVICE",
+  COMPLETE_SERVICE: "COMPLETE_SERVICE",
+  SKIP_CUSTOMER: "SKIP_TICKET",
+  CANCEL_TICKET: "CANCEL_TICKET",
+  REQUEUE_CUSTOMER: "REQUEUE_TICKET",
 };
 
 // --------------------------------------------------
@@ -325,6 +338,14 @@ export const useQueueExecutionActions = ({
 
     isRecovery: boolean,
   ): Promise<void> => {
+    // Keep the identifiers associated with this request even if the user
+    // navigates to another queue while the server response is in flight.
+    const requestScope = {
+      businessId,
+
+      queueId: request.queueId,
+    };
+
     if (!navigator.onLine || !isOnline) {
       refreshRecovery();
 
@@ -352,6 +373,26 @@ export const useQueueExecutionActions = ({
 
         return;
       }
+
+      // Both normal submissions and recovery retries pass through this
+      // confirmed response handler. The sync helper deduplicates replays.
+      scheduleTicketExecutionSync(queryClient, {
+        businessId: requestScope.businessId,
+
+        queueId: requestScope.queueId,
+
+        ticketId: response.ticket?.id,
+
+        action: TICKET_SYNC_ACTIONS[response.action],
+
+        requestId: response.requestId,
+
+        executionRevision: response.executionRevision,
+
+        replayed: response.replayed,
+
+        alreadyApplied: response.alreadyApplied,
+      });
 
       // Never replace the current queue cache
       // with a potentially historical mutation

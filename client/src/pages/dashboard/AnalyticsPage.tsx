@@ -17,16 +17,16 @@ export default function AnalyticsPage() {
 
   if (!business) {
     return (
-      <div className="flex min-h-96 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+      <div className="flex min-h-96 flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-8 text-center  ">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-500  ">
           <Building2 size={26} aria-hidden="true" />
         </div>
 
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-white">
+        <h1 className="text-lg font-semibold text-gray-900 ">
           Business information unavailable
         </h1>
 
-        <p className="mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-2 max-w-sm text-sm text-gray-500 ">
           We could not retrieve your business information. Please try again to
           access your analytics.
         </p>
@@ -37,7 +37,7 @@ export default function AnalyticsPage() {
           onClick={() => {
             void businessQuery.refetch();
           }}
-          className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
         >
           <RefreshCw
             size={15}

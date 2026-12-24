@@ -36,12 +36,12 @@ const QUEUE_STATUSES = [
   {
     key: "closed",
     label: "Closed",
-    color: "bg-slate-500",
+    color: "bg-gray-500",
   },
   {
     key: "archived",
     label: "Archived",
-    color: "bg-slate-300 dark:bg-slate-700",
+    color: "bg-gray-300 ",
   },
 ] as const;
 
@@ -59,17 +59,17 @@ export default function DashboardQueueOverview({
         <div>
           <h2
             id="dashboard-queues-heading"
-            className="text-lg font-semibold text-slate-900 dark:text-white"
+            className="text-lg font-semibold text-gray-900 "
           >
             Queue overview
           </h2>
 
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-gray-500 ">
             Current status of your business queues.
           </p>
         </div>
 
-        <div className="rounded-lg bg-blue-50 p-3 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+        <div className="rounded-lg bg-primary-50 p-3 text-primary-600  ">
           <ListOrdered
             size={22}
             aria-hidden="true"
@@ -78,11 +78,11 @@ export default function DashboardQueueOverview({
       </div>
 
       <div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-gray-500 ">
           Total queues
         </p>
 
-        <p className="mt-1 text-4xl font-bold tabular-nums text-slate-900 dark:text-white">
+        <p className="mt-1 text-4xl font-bold tabular-nums text-gray-900 ">
           {formatAnalyticsNumber(
             queues.total,
           )}
@@ -93,7 +93,7 @@ export default function DashboardQueueOverview({
         <>
           <div
             aria-hidden="true"
-            className="flex h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+            className="flex h-3 overflow-hidden rounded-full bg-gray-100 "
           >
             {QUEUE_STATUSES.map((status) => {
               const percentage =
@@ -126,12 +126,12 @@ export default function DashboardQueueOverview({
                     className={`h-2.5 w-2.5 rounded-full ${status.color}`}
                   />
 
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                  <span className="text-sm text-gray-600 ">
                     {status.label}
                   </span>
                 </div>
 
-                <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                <span className="text-sm font-semibold tabular-nums text-gray-900 ">
                   {formatAnalyticsNumber(
                     queues[status.key],
                   )}
@@ -141,12 +141,12 @@ export default function DashboardQueueOverview({
           </div>
         </>
       ) : (
-        <div className="rounded-lg bg-slate-50 p-4 text-center dark:bg-slate-800/50">
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+        <div className="rounded-lg bg-gray-50 p-4 text-center ">
+          <p className="text-sm font-medium text-gray-700 ">
             No queues created yet
           </p>
 
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-gray-500 ">
             Create your first queue to start
             managing customer visits.
           </p>
@@ -155,7 +155,7 @@ export default function DashboardQueueOverview({
 
       <Link
         to={DASHBOARD_ROUTES.QUEUES}
-        className="mt-auto flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-blue-600 transition hover:bg-blue-50 dark:border-slate-700 dark:text-blue-400 dark:hover:bg-blue-500/10"
+        className="mt-auto flex min-h-11 items-center justify-between gap-3 rounded-lg border border-gray-200 px-4 text-sm font-semibold text-primary-600 transition hover:bg-primary-50   "
       >
         {hasQueues
           ? "Manage queues"

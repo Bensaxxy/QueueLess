@@ -224,7 +224,7 @@ export default function AnalyticsWorkspace({
       {refreshFeedback && (
         <div
           role="status"
-          className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+          className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-600   "
         >
           {refreshFeedback}
         </div>
@@ -236,7 +236,7 @@ export default function AnalyticsWorkspace({
         {isInitialLoading && <AnalyticsSkeleton variant="overview" />}
 
         {isWaiting && (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+          <div className="rounded-xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-500   ">
             The overview report is waiting for updates to become available.
           </div>
         )}
@@ -263,7 +263,7 @@ export default function AnalyticsWorkspace({
               !requestStatus.isRateLimited && (
                 <div
                   role="status"
-                  className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
+                  className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700   "
                 >
                   <AlertCircle
                     size={18}

@@ -28,11 +28,11 @@ interface AnalyticsPerformanceControlsProps {
 
 const selectClassName =
   "h-10 w-full min-w-0 rounded-lg border " +
-  "border-slate-200 bg-white px-3 text-sm " +
-  "text-slate-700 outline-none transition " +
-  "focus:border-blue-500 focus:ring-2 " +
-  "focus:ring-blue-500/20 dark:border-slate-700 " +
-  "dark:bg-slate-900 dark:text-slate-200";
+  "border-gray-200 bg-white px-3 text-sm " +
+  "text-gray-700 outline-none transition " +
+  "focus:border-primary-500 focus:ring-2 " +
+  "focus:ring-primary-500/20  " +
+  " ";
 
 export default function AnalyticsPerformanceControls({
   controller,
@@ -59,7 +59,7 @@ export default function AnalyticsPerformanceControls({
         {/* Comparison metric */}
 
         <label className="min-w-0 space-y-1.5">
-          <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+          <span className="block text-xs font-medium text-gray-600 ">
             Compare by
           </span>
 
@@ -88,7 +88,7 @@ export default function AnalyticsPerformanceControls({
         {/* Sort order */}
 
         <label className="min-w-0 space-y-1.5">
-          <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+          <span className="block text-xs font-medium text-gray-600 ">
             Sort order
           </span>
 
@@ -114,7 +114,7 @@ export default function AnalyticsPerformanceControls({
 
       {/* Metric description */}
 
-      <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+      <p className="text-xs leading-relaxed text-gray-500 ">
         {definition.description}
       </p>
 
@@ -125,16 +125,16 @@ export default function AnalyticsPerformanceControls({
         <div
           role="group"
           aria-label="Performance report view"
-          className="inline-flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+          className="inline-flex rounded-lg bg-gray-100 p-1 "
         >
           <button
             type="button"
             aria-pressed={controls.view === "chart"}
             onClick={() => setView("chart")}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-blue-500 ${
+            className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-primary-500 ${
               controls.view === "chart"
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
-                : "text-slate-500 dark:text-slate-400"
+                ? "bg-white text-gray-900 shadow-sm  "
+                : "text-gray-500 "
             }`}
           >
             <BarChart3
@@ -149,10 +149,10 @@ export default function AnalyticsPerformanceControls({
             type="button"
             aria-pressed={controls.view === "table"}
             onClick={() => setView("table")}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-blue-500 ${
+            className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-primary-500 ${
               controls.view === "table"
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
-                : "text-slate-500 dark:text-slate-400"
+                ? "bg-white text-gray-900 shadow-sm  "
+                : "text-gray-500 "
             }`}
           >
             <Table2
@@ -195,7 +195,7 @@ export default function AnalyticsPerformanceControls({
             title="Reset comparison controls"
             aria-label="Reset comparison controls"
             onClick={resetControls}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-primary-500   "
           >
             <RotateCcw
               size={16}

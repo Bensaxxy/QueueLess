@@ -100,7 +100,7 @@ export default function AnalyticsTimezoneFilter({
     <div className="min-w-0 space-y-1.5">
       <label
         htmlFor={id}
-        className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300"
+        className="flex items-center gap-2 text-sm font-medium text-gray-700 "
       >
         <Globe size={15} aria-hidden="true" />
         Timezone
@@ -112,10 +112,10 @@ export default function AnalyticsTimezoneFilter({
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={`${id}-description`}
-        className={`min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-blue-500/10 dark:bg-slate-900 dark:text-slate-100 ${
+        className={`min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-primary-500/10   ${
           error
             ? "border-red-500"
-            : "border-slate-200 focus:border-blue-500 dark:border-slate-700"
+            : "border-gray-200 focus:border-primary-500 "
         }`}
       >
         {!timezoneOptions.includes(value) && (
@@ -132,7 +132,7 @@ export default function AnalyticsTimezoneFilter({
       <p
         id={`${id}-description`}
         className={`text-xs ${
-          error ? "text-red-600" : "text-slate-500 dark:text-slate-400"
+          error ? "text-red-600" : "text-gray-500 "
         }`}
       >
         {error ?? "Dates and activity hours use this timezone."}

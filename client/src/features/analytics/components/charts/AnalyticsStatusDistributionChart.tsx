@@ -109,7 +109,7 @@ export default function AnalyticsStatusDistributionChart({
                     }
 
                     return (
-                      <div className="min-w-40 rounded-xl border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                      <div className="min-w-40 rounded-xl border border-gray-200 bg-white p-3 shadow-lg  ">
                         <div className="flex items-center gap-2">
                           <span
                             className="h-2.5 w-2.5 rounded-full"
@@ -118,16 +118,16 @@ export default function AnalyticsStatusDistributionChart({
                             }}
                           />
 
-                          <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                          <span className="text-xs font-semibold text-gray-900 ">
                             {point.label}
                           </span>
                         </div>
 
-                        <p className="mt-3 text-lg font-bold tabular-nums text-slate-900 dark:text-white">
+                        <p className="mt-3 text-lg font-bold tabular-nums text-gray-900 ">
                           {formatDistributionCount(point.count)}
                         </p>
 
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 text-xs text-gray-500 ">
                           {formatDistributionPercentage(point.percentage)} of
                           total tickets
                         </p>
@@ -143,12 +143,12 @@ export default function AnalyticsStatusDistributionChart({
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <p
                 title={formatDistributionCount(data.totalTickets)}
-                className="text-3xl font-bold tabular-nums text-slate-900 dark:text-white"
+                className="text-3xl font-bold tabular-nums text-gray-900 "
               >
                 {formatDistributionCompactCount(data.totalTickets)}
               </p>
 
-              <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs font-medium text-gray-500 ">
                 Total tickets
               </p>
             </div>
@@ -171,17 +171,17 @@ export default function AnalyticsStatusDistributionChart({
                 />
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <p className="text-sm font-medium text-gray-700 ">
                     {item.label}
                   </p>
 
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-xs text-gray-500 ">
                     {formatDistributionCount(item.count)}{" "}
                     {item.count === 1 ? "ticket" : "tickets"}
                   </p>
                 </div>
 
-                <p className="shrink-0 text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                <p className="shrink-0 text-sm font-semibold tabular-nums text-gray-900 ">
                   {formatDistributionPercentage(item.percentage)}
                 </p>
               </div>

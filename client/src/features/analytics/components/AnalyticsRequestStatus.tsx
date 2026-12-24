@@ -35,20 +35,20 @@ export default function AnalyticsRequestStatus({
 
   let message = "Reports loaded";
 
-  let className = "text-emerald-600 dark:text-emerald-400";
+  let className = "text-emerald-600 ";
 
   if (isOffline) {
     Icon = WifiOff;
 
     message = "Offline";
 
-    className = "text-slate-500 dark:text-slate-400";
+    className = "text-gray-500 ";
   } else if (isRateLimited) {
     Icon = Clock3;
 
-    message = `Updates paused · ${remainingCooldownSeconds}s`;
+    message = `Updates paused Ã‚Â· ${remainingCooldownSeconds}s`;
 
-    className = "text-amber-600 dark:text-amber-400";
+    className = "text-amber-600 ";
   } else if (isFetching) {
     Icon = RefreshCw;
 
@@ -56,7 +56,7 @@ export default function AnalyticsRequestStatus({
       fetchingCount === 1 ? "report" : "reports"
     }`;
 
-    className = "text-blue-600 dark:text-blue-400";
+    className = "text-primary-600 ";
   } else if (failedCount > 0) {
     Icon = AlertCircle;
 
@@ -64,13 +64,13 @@ export default function AnalyticsRequestStatus({
       failedCount === 1 ? "report needs" : "reports need"
     } attention`;
 
-    className = "text-amber-600 dark:text-amber-400";
+    className = "text-amber-600 ";
   } else if (cachedReportCount === 0) {
     Icon = Clock3;
 
     message = "Preparing reports";
 
-    className = "text-slate-500 dark:text-slate-400";
+    className = "text-gray-500 ";
   }
 
   return (

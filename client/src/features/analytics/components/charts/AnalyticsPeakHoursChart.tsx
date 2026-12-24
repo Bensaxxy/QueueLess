@@ -66,7 +66,7 @@ export default function AnalyticsPeakHoursChart({
         <>
           Arrivals are grouped by local hour across the selected reporting
           period using the{" "}
-          <span className="font-medium text-slate-700 dark:text-slate-300">
+          <span className="font-medium text-gray-700 ">
             {data.metadata.timezone}
           </span>{" "}
           timezone. These values represent arrivals, not concurrent queue
@@ -86,40 +86,40 @@ export default function AnalyticsPeakHoursChart({
           {/* Peak hour summary */}
 
           <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="min-w-0 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/40">
-              <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+            <div className="min-w-0 rounded-lg bg-gray-50 p-3 ">
+              <div className="flex items-center gap-2 text-gray-500 ">
                 <Clock3 size={15} aria-hidden="true" />
 
                 <span className="text-xs font-medium">Busiest hour</span>
               </div>
 
-              <p className="mt-3 text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-                {peakHour ? formatAnalyticsHourRange(peakHour.hour) : "—"}
+              <p className="mt-3 text-lg font-bold tabular-nums text-gray-900 ">
+                {peakHour ? formatAnalyticsHourRange(peakHour.hour) : "Ã¢â‚¬â€"}
               </p>
             </div>
 
-            <div className="min-w-0 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/40">
-              <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+            <div className="min-w-0 rounded-lg bg-gray-50 p-3 ">
+              <div className="flex items-center gap-2 text-gray-500 ">
                 <UsersRound size={15} aria-hidden="true" />
 
                 <span className="text-xs font-medium">Peak arrivals</span>
               </div>
 
-              <p className="mt-3 text-xl font-bold tabular-nums text-slate-900 dark:text-white">
+              <p className="mt-3 text-xl font-bold tabular-nums text-gray-900 ">
                 {peakHour
                   ? formatDistributionCount(peakHour.totalTickets)
-                  : "—"}
+                  : "Ã¢â‚¬â€"}
               </p>
             </div>
 
-            <div className="min-w-0 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/40">
-              <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+            <div className="min-w-0 rounded-lg bg-gray-50 p-3 ">
+              <div className="flex items-center gap-2 text-gray-500 ">
                 <TrendingUp size={15} aria-hidden="true" />
 
                 <span className="text-xs font-medium">Share of arrivals</span>
               </div>
 
-              <p className="mt-3 text-xl font-bold tabular-nums text-slate-900 dark:text-white">
+              <p className="mt-3 text-xl font-bold tabular-nums text-gray-900 ">
                 {formatDistributionPercentage(peakHour?.percentage ?? null)}
               </p>
             </div>
@@ -137,7 +137,7 @@ export default function AnalyticsPeakHoursChart({
                 }}
               />
 
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-gray-500 ">
                 Ticket arrivals
               </span>
             </div>
@@ -151,7 +151,7 @@ export default function AnalyticsPeakHoursChart({
                 }}
               />
 
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-gray-500 ">
                 Peak hour
               </span>
             </div>
@@ -160,7 +160,7 @@ export default function AnalyticsPeakHoursChart({
           {/* Hourly arrival chart */}
 
           <div
-            className="w-full min-w-0 text-slate-500 dark:text-slate-400"
+            className="w-full min-w-0 text-gray-500 "
             style={{
               height: ANALYTICS_DISTRIBUTION_CONFIG.PEAK_HOURS_HEIGHT,
             }}
@@ -222,33 +222,33 @@ export default function AnalyticsPeakHoursChart({
                     }
 
                     return (
-                      <div className="min-w-44 rounded-xl border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-                        <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      <div className="min-w-44 rounded-xl border border-gray-200 bg-white p-3 shadow-lg  ">
+                        <p className="text-xs font-semibold text-gray-900 ">
                           {point.timeRange}
                         </p>
 
                         {point.isPeak && (
-                          <p className="mt-1 text-xs font-medium text-blue-600 dark:text-blue-400">
+                          <p className="mt-1 text-xs font-medium text-primary-600 ">
                             Peak arrival hour
                           </p>
                         )}
 
                         <div className="mt-3 flex items-center justify-between gap-4">
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-xs text-gray-500 ">
                             Arrivals
                           </span>
 
-                          <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                          <span className="text-sm font-bold tabular-nums text-gray-900 ">
                             {formatDistributionCount(point.totalTickets)}
                           </span>
                         </div>
 
                         <div className="mt-2 flex items-center justify-between gap-4">
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-xs text-gray-500 ">
                             Share of total
                           </span>
 
-                          <span className="text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                          <span className="text-xs font-semibold tabular-nums text-gray-900 ">
                             {formatDistributionPercentage(point.percentage)}
                           </span>
                         </div>
@@ -279,12 +279,12 @@ export default function AnalyticsPeakHoursChart({
 
           {/* Total arrivals */}
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-4 py-3 dark:bg-slate-800/40">
-            <span className="text-sm text-slate-500 dark:text-slate-400">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-4 py-3 ">
+            <span className="text-sm text-gray-500 ">
               Total arrivals
             </span>
 
-            <span className="text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+            <span className="text-sm font-semibold tabular-nums text-gray-900 ">
               {formatDistributionCount(data.totalTickets)}
             </span>
           </div>

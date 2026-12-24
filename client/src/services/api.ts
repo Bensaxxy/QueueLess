@@ -6,6 +6,17 @@ import { getRefreshVersion, refreshAccessToken } from "./refresh.service";
 
 import { emitSessionExpired } from "./auth-events";
 
+import {
+  guardSessionRequest,
+  guardSessionResponse,
+} from "../lib/session/session-request";
+
+import {
+  assertCurrentSession,
+  getSessionIdentity,
+  isSessionEndedError,
+} from "../lib/session/session-manager";
+
 interface AuthRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 
@@ -36,6 +47,15 @@ const excludedAuthEndpoints = new Set([
   "/auth/resend-verification",
 ]);
 
+const unauthenticatedEndpoints = new Set([
+  "/auth/login",
+  "/auth/register",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/verify-email",
+  "/auth/resend-verification",
+]);
+
 const isExcludedEndpoint = (config: AuthRequestConfig): boolean => {
   const pathname = new URL(
     config.url ?? "",
@@ -49,6 +69,20 @@ const isExcludedEndpoint = (config: AuthRequestConfig): boolean => {
 
 api.interceptors.request.use(
   (config: AuthRequestConfig) => {
+    const pathname = new URL(
+      config.url ?? "",
+      "http://localhost",
+    ).pathname.replace(/\/+$/, "");
+
+    if (
+      unauthenticatedEndpoints.has(pathname) ||
+      (pathname.endsWith("/auth/me") && !getSessionIdentity())
+    ) {
+      config.skipSessionGuard = true;
+    }
+
+    guardSessionRequest(config);
+
     config._refreshVersion = getRefreshVersion();
 
     return config;
@@ -58,10 +92,18 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => guardSessionResponse(response),
 
   async (error: AxiosError) => {
+    if (isSessionEndedError(error)) {
+      return Promise.reject(error);
+    }
+
     const originalRequest = error.config as AuthRequestConfig | undefined;
+
+    if (originalRequest?.sessionIdentity) {
+      assertCurrentSession(originalRequest.sessionIdentity);
+    }
 
     if (!originalRequest || isExcludedEndpoint(originalRequest)) {
       return Promise.reject(error);

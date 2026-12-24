@@ -29,7 +29,7 @@ interface AnalyticsDateRangeFilterProps {
 }
 
 const fieldClassName =
-  "min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+  "min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-primary-500 focus:ring-2 focus:ring-primary-500/10   ";
 
 const errorClassName =
   "border-red-500 focus:border-red-500 focus:ring-red-500/10";
@@ -57,7 +57,7 @@ export default function AnalyticsDateRangeFilter({
       <div className="space-y-1.5">
         <label
           htmlFor={`${id}-range`}
-          className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300"
+          className="flex items-center gap-2 text-sm font-medium text-gray-700 "
         >
           <CalendarDays size={15} aria-hidden="true" />
           Date range
@@ -88,12 +88,12 @@ export default function AnalyticsDateRangeFilter({
       </div>
 
       {range === "custom" && (
-        <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+        <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3  ">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
               <label
                 htmlFor={`${id}-start`}
-                className="text-xs font-medium text-slate-600 dark:text-slate-300"
+                className="text-xs font-medium text-gray-600 "
               >
                 Start date
               </label>
@@ -128,7 +128,7 @@ export default function AnalyticsDateRangeFilter({
             <div className="min-w-0 space-y-1.5">
               <label
                 htmlFor={`${id}-end`}
-                className="text-xs font-medium text-slate-600 dark:text-slate-300"
+                className="text-xs font-medium text-gray-600 "
               >
                 End date
               </label>
@@ -172,7 +172,7 @@ export default function AnalyticsDateRangeFilter({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 ">
             <span>Maximum {ANALYTICS_CONFIG.MAX_DATE_RANGE_DAYS} days</span>
 
             {calendarDays !== null && (

@@ -40,7 +40,7 @@ function AnalyticsStaleNotice({
   return (
     <div
       role="status"
-      className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
+      className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-700   "
     >
       <AlertCircle
         size={16}
@@ -57,7 +57,7 @@ function AnalyticsOfflineNotice() {
   return (
     <div
       role="status"
-      className="flex min-h-64 items-center justify-center rounded-xl border border-slate-200 bg-white p-5 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+      className="flex min-h-64 items-center justify-center rounded-xl border border-gray-200 bg-white p-5 text-center text-sm text-gray-500   "
     >
       Analytics will load when your internet
       connection is restored.
@@ -140,12 +140,12 @@ export default function AnalyticsDistributionSection({
       <div>
         <h2
           id="analytics-distribution-heading"
-          className="text-lg font-semibold text-slate-900 dark:text-white"
+          className="text-lg font-semibold text-gray-900 "
         >
           Ticket distribution and arrival patterns
         </h2>
 
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-gray-500 ">
           Explore ticket outcomes and identify
           periods of high customer demand.
         </p>

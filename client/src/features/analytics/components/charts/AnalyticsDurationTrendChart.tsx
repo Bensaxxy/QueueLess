@@ -127,7 +127,7 @@ export default function AnalyticsDurationTrendChart({
       isFetching={isFetching}
       isStale={isStale}
       actions={
-        <span className="inline-flex rounded-md bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+        <span className="inline-flex rounded-md bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-600  ">
           {getAnalyticsResolvedIntervalLabel(
             interval,
           )}
@@ -172,7 +172,7 @@ export default function AnalyticsDurationTrendChart({
             />
           ) : (
             <div
-              className="w-full min-w-0 text-slate-500 dark:text-slate-400"
+              className="w-full min-w-0 text-gray-500 "
               style={{
                 height:
                   ANALYTICS_CHART_CONFIG.DURATION_HEIGHT,

@@ -8,6 +8,15 @@ import { clearAllAnalyticsRefreshStates } from "../../analytics/hooks/useAnalyti
 
 import { clearAllAnalyticsRateLimits } from "../../analytics/utils/analytics-rate-limit.utils";
 
+import { clearTicketSyncState } from "../../../lib/synchronization/ticket-cache-sync";
+
+import {
+  invalidateSession,
+  startSession,
+} from "../../../lib/session/session-manager";
+
+import type { SessionIdentity } from "../../../lib/session/session.types";
+
 import { getApiError } from "../../../lib/api-error";
 
 import { withAuthLock } from "../../../services/auth-lock";
@@ -57,6 +66,8 @@ const clearAuthenticatedQueryState = async (): Promise<void> => {
 
   clearAllAnalyticsRefreshStates();
 
+  clearTicketSyncState();
+
   await queryClient.cancelQueries();
 
   queryClient.getQueryCache().clear();
@@ -64,6 +75,8 @@ const clearAuthenticatedQueryState = async (): Promise<void> => {
 
 export const clearAuthSession = async (): Promise<void> => {
   authRevision += 1;
+
+  invalidateSession();
 
   useAuthStore.getState().clearAuth();
 
@@ -74,10 +87,23 @@ export const clearAuthSession = async (): Promise<void> => {
 // ACCEPT AUTHENTICATED USER
 // ========================================
 
-const acceptAuthenticatedUser = async (user: AuthUser): Promise<void> => {
+type BeginSession = (userId: string) => Promise<SessionIdentity>;
+
+const acceptAuthenticatedUser = async (
+  user: AuthUser,
+  beginSession?: BeginSession,
+): Promise<void> => {
   authRevision += 1;
 
-  await clearAuthenticatedQueryState();
+  if (beginSession) {
+    await beginSession(user.id);
+  } else {
+    invalidateSession();
+
+    await clearAuthenticatedQueryState();
+
+    startSession(user.id);
+  }
 
   useAuthStore.getState().setUser(user);
 };
@@ -86,7 +112,9 @@ const acceptAuthenticatedUser = async (user: AuthUser): Promise<void> => {
 // RESTORE SESSION
 // ========================================
 
-export const initializeAuth = (): Promise<void> => {
+export const initializeAuth = (
+  beginSession?: BeginSession,
+): Promise<void> => {
   if (initializationPromise) {
     return initializationPromise;
   }
@@ -101,6 +129,12 @@ export const initializeAuth = (): Promise<void> => {
 
       if (revision !== authRevision) {
         return;
+      }
+
+      if (beginSession) {
+        await beginSession(user.id);
+      } else {
+        startSession(user.id);
       }
 
       useAuthStore.getState().setUser(user);
@@ -130,7 +164,9 @@ export const initializeAuth = (): Promise<void> => {
 // REVALIDATE SESSION
 // ========================================
 
-export const revalidateAuth = async (): Promise<void> => {
+export const revalidateAuth = async (
+  beginSession?: BeginSession,
+): Promise<void> => {
   authRevision += 1;
 
   await clearAuthenticatedQueryState();
@@ -142,20 +178,23 @@ export const revalidateAuth = async (): Promise<void> => {
     await initializationPromise;
   }
 
-  await initializeAuth();
+  await initializeAuth(beginSession);
 };
 
 // ========================================
 // LOGIN
 // ========================================
 
-export const signIn = (credentials: LoginCredentials): Promise<AuthUser> => {
+export const signIn = (
+  credentials: LoginCredentials,
+  beginSession?: BeginSession,
+): Promise<AuthUser> => {
   return withAuthLock(async () => {
     const user = await loginAccount(credentials);
 
     advanceRefreshVersion();
 
-    await acceptAuthenticatedUser(user);
+    await acceptAuthenticatedUser(user, beginSession);
 
     publishAuthEvent("SIGNED_IN");
 

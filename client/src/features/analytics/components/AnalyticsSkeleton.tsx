@@ -16,7 +16,7 @@ const SkeletonBlock = ({
 }) => (
   <div
     aria-hidden="true"
-    className={`rounded-md bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800 ${className}`}
+    className={`rounded-md bg-gray-200 motion-safe:animate-pulse  ${className}`}
   />
 );
 
@@ -38,7 +38,7 @@ export default function AnalyticsSkeleton({
             </div>
             <SkeletonBlock className="h-10 w-32" />
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-xl border border-gray-200 bg-white p-5  ">
             <SkeletonBlock className="mb-5 h-4 w-36" />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, index) => (
@@ -57,7 +57,7 @@ export default function AnalyticsSkeleton({
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}
-              className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+              className="space-y-4 rounded-xl border border-gray-200 bg-white p-4  "
             >
               <SkeletonBlock className="h-3 w-24 max-w-full" />
               <SkeletonBlock className="h-8 w-28 max-w-full" />
@@ -76,7 +76,7 @@ export default function AnalyticsSkeleton({
               <div
                 key={index}
                 aria-hidden="true"
-                className="flex-1 rounded-t-md bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800"
+                className="flex-1 rounded-t-md bg-gray-200 motion-safe:animate-pulse "
                 style={{ height: `${height}%` }}
               />
             ))}
@@ -95,7 +95,7 @@ export default function AnalyticsSkeleton({
           {Array.from({ length: 5 }).map((_, index) => (
             <div
               key={index}
-              className="flex items-center gap-4 border-b border-slate-100 pb-3 dark:border-slate-800"
+              className="flex items-center gap-4 border-b border-gray-100 pb-3 "
             >
               <SkeletonBlock className="h-4 flex-1" />
               <SkeletonBlock className="h-4 w-12" />

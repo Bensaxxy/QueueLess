@@ -57,22 +57,22 @@ const accentClasses: Record<
   string
 > = {
   blue:
-    "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400",
+    "bg-primary-50 text-primary-600  ",
 
   green:
-    "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400",
+    "bg-emerald-50 text-emerald-600  ",
 
   amber:
-    "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400",
+    "bg-amber-50 text-amber-600  ",
 
   red:
-    "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400",
+    "bg-red-50 text-red-600  ",
 
   purple:
-    "bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400",
+    "bg-purple-50 text-purple-600  ",
 
   slate:
-    "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
+    "bg-gray-100 text-gray-600  ",
 };
 
 export default function AnalyticsMetricCard({
@@ -94,13 +94,13 @@ export default function AnalyticsMetricCard({
     <article
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
-      className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-5 transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-5 transition-shadow hover:shadow-sm  "
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-1.5">
           <h3
             id={`${id}-title`}
-            className="text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-400"
+            className="text-sm font-medium leading-relaxed text-gray-600 "
           >
             {title}
           </h3>
@@ -108,7 +108,7 @@ export default function AnalyticsMetricCard({
           <span
             tabIndex={0}
             aria-label={description}
-            className="group relative inline-flex shrink-0 cursor-help rounded-sm text-slate-400 outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="group relative inline-flex shrink-0 cursor-help rounded-sm text-gray-400 outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             <Info
               size={14}
@@ -117,7 +117,7 @@ export default function AnalyticsMetricCard({
 
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-56 -translate-x-1/2 rounded-lg bg-slate-900 p-3 text-xs font-normal leading-relaxed text-white shadow-lg group-hover:block group-focus:block dark:bg-slate-700"
+              className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-56 -trangray-x-1/2 rounded-lg bg-gray-900 p-3 text-xs font-normal leading-relaxed text-white shadow-lg group-hover:block group-focus:block "
             >
               {description}
             </span>
@@ -137,8 +137,8 @@ export default function AnalyticsMetricCard({
       <p
         className={`mt-4 break-words text-3xl font-bold tracking-tight tabular-nums ${
           isUnavailable
-            ? "text-slate-400 dark:text-slate-500"
-            : "text-slate-900 dark:text-white"
+            ? "text-gray-400 "
+            : "text-gray-900 "
         }`}
       >
         {value}
@@ -152,7 +152,7 @@ export default function AnalyticsMetricCard({
       </p>
 
       {isUnavailable && (
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-xs text-gray-500 ">
           Insufficient data
         </p>
       )}
@@ -170,10 +170,10 @@ export default function AnalyticsMetricCard({
         )}
 
         {sampleCount !== undefined && (
-          <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+          <div className="border-t border-gray-100 pt-3 ">
+            <p className="text-xs text-gray-500 ">
               Based on{" "}
-              <span className="font-medium tabular-nums text-slate-700 dark:text-slate-300">
+              <span className="font-medium tabular-nums text-gray-700 ">
                 {formatAnalyticsNumber(
                   sampleCount,
                 )}

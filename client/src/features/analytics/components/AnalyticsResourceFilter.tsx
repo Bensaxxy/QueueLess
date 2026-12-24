@@ -50,7 +50,7 @@ export default function AnalyticsResourceFilter({
     <div className="min-w-0 space-y-1.5">
       <label
         htmlFor={id}
-        className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300"
+        className="flex items-center gap-2 text-sm font-medium text-gray-700 "
       >
         <Icon size={15} aria-hidden="true" />
 
@@ -64,10 +64,10 @@ export default function AnalyticsResourceFilter({
         onChange={(event) => onChange(event.target.value || null)}
         aria-invalid={Boolean(error)}
         aria-describedby={`${id}-description`}
-        className={`min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-900 dark:text-slate-100 ${
+        className={`min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-primary-500/10 disabled:cursor-not-allowed disabled:opacity-60   ${
           error
             ? "border-red-500"
-            : "border-slate-200 focus:border-blue-500 dark:border-slate-700"
+            : "border-gray-200 focus:border-primary-500 "
         }`}
       >
         <option value="">
@@ -107,7 +107,7 @@ export default function AnalyticsResourceFilter({
         {error ? (
           <p className="text-xs text-red-600">{error}</p>
         ) : isComplete && options.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-gray-500 ">
             No {pluralLabel} available.
           </p>
         ) : missingSelection && isComplete ? (

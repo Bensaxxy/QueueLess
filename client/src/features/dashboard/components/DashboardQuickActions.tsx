@@ -53,12 +53,12 @@ export default function DashboardQuickActions() {
       <div>
         <h2
           id="dashboard-actions-heading"
-          className="text-lg font-semibold text-slate-900 dark:text-white"
+          className="text-lg font-semibold text-gray-900 "
         >
           Quick actions
         </h2>
 
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-gray-500 ">
           Quickly access your business tools.
         </p>
       </div>
@@ -71,9 +71,9 @@ export default function DashboardQuickActions() {
             <Link
               key={action.to}
               to={action.to}
-              className={`${DASHBOARD_CARD_CLASS} group flex items-start gap-3 transition hover:border-blue-300 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:border-blue-500/40`}
+              className={`${DASHBOARD_CARD_CLASS} group flex items-start gap-3 transition hover:border-primary-300 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-primary-500`}
             >
-              <div className="shrink-0 rounded-lg bg-blue-50 p-3 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+              <div className="shrink-0 rounded-lg bg-primary-50 p-3 text-primary-600  ">
                 <Icon
                   size={22}
                   aria-hidden="true"
@@ -81,11 +81,11 @@ export default function DashboardQuickActions() {
               </div>
 
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-sm font-semibold text-gray-900 ">
                   {action.title}
                 </h3>
 
-                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-gray-500 ">
                   {action.description}
                 </p>
               </div>
@@ -93,7 +93,7 @@ export default function DashboardQuickActions() {
               <ChevronRight
                 size={17}
                 aria-hidden="true"
-                className="mt-1 shrink-0 text-slate-400 transition group-hover:text-blue-600 motion-safe:group-hover:translate-x-0.5"
+                className="mt-1 shrink-0 text-gray-400 transition group-hover:text-primary-600 motion-safe:group-hover:translate-x-0.5"
               />
             </Link>
           );

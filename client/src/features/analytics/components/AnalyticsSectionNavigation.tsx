@@ -4,7 +4,7 @@ export default function AnalyticsSectionNavigation() {
   return (
     <nav
       aria-label="Analytics report sections"
-      className="min-w-0 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900"
+      className="min-w-0 rounded-xl border border-gray-200 bg-white p-2  "
     >
       <div className="flex flex-wrap items-center gap-1">
         {ANALYTICS_SECTIONS.map((section) => (
@@ -34,7 +34,7 @@ export default function AnalyticsSectionNavigation() {
                 block: "start",
               });
             }}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-primary-500   "
           >
             {section.label}
           </a>

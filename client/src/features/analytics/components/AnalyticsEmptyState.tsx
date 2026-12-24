@@ -66,15 +66,15 @@ export default function AnalyticsEmptyState({
 
   return (
     <div className="flex min-h-56 flex-col items-center justify-center gap-3 px-4 py-8 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 ">
         <Icon size={26} aria-hidden="true" />
       </div>
 
-      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+      <h3 className="text-sm font-semibold text-gray-900 ">
         {title ?? content.title}
       </h3>
 
-      <p className="max-w-sm text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+      <p className="max-w-sm text-sm leading-relaxed text-gray-500 ">
         {description ?? content.description}
       </p>
 
@@ -82,7 +82,7 @@ export default function AnalyticsEmptyState({
         <button
           type="button"
           onClick={onResetFilters}
-          className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="mt-1 inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-primary-500   "
         >
           Reset filters
         </button>

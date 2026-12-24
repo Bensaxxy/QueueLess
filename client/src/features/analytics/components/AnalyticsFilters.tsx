@@ -63,27 +63,27 @@ export default function AnalyticsFilters({
   const canApply = filters.canApplyFilters && !hasMissingResource;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white  ">
       <button
         type="button"
         aria-expanded={isExpanded}
         aria-controls={`${id}-content`}
         onClick={() => setIsExpanded((previous) => !previous)}
-        className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-slate-50 sm:px-5 dark:hover:bg-slate-800/50"
+        className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-gray-50 sm:px-5 "
       >
         <div className="flex items-center gap-2">
           <SlidersHorizontal
             size={18}
-            className="text-slate-500 dark:text-slate-400"
+            className="text-gray-500 "
             aria-hidden="true"
           />
 
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-sm font-semibold text-gray-900 ">
             Reporting filters
           </h2>
 
           {activeFilterCount > 0 && (
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-600  ">
               {activeFilterCount}
             </span>
           )}
@@ -92,7 +92,7 @@ export default function AnalyticsFilters({
         <ChevronDown
           size={18}
           aria-hidden="true"
-          className={`shrink-0 text-slate-400 transition-transform ${
+          className={`shrink-0 text-gray-400 transition-transform ${
             isExpanded ? "rotate-180" : ""
           }`}
         />
@@ -108,7 +108,7 @@ export default function AnalyticsFilters({
               filters.applyFilters();
             }
           }}
-          className="border-t border-slate-100 p-4 sm:p-5 dark:border-slate-800"
+          className="border-t border-gray-100 p-4 sm:p-5 "
         >
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <AnalyticsDateRangeFilter
@@ -166,7 +166,7 @@ export default function AnalyticsFilters({
             <div className="min-w-0 space-y-1.5">
               <label
                 htmlFor={`${id}-interval`}
-                className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="flex items-center gap-2 text-sm font-medium text-gray-700 "
               >
                 <ChartNoAxesColumn size={15} aria-hidden="true" />
                 Reporting interval
@@ -179,7 +179,7 @@ export default function AnalyticsFilters({
                   filters.setInterval(event.target.value as AnalyticsInterval)
                 }
                 aria-invalid={Boolean(visibleErrors.interval)}
-                className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/10   "
               >
                 {ANALYTICS_INTERVAL_OPTIONS.map((option) => (
                   <option
@@ -192,7 +192,7 @@ export default function AnalyticsFilters({
                 ))}
               </select>
 
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-gray-500 ">
                 {visibleErrors.interval ??
                   "Controls how activity trends are grouped."}
               </p>
@@ -202,7 +202,7 @@ export default function AnalyticsFilters({
           {isResourceError && (
             <div
               role="status"
-              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-700  "
             >
               <span>
                 Some filter options could not be loaded. You can still view
@@ -221,16 +221,16 @@ export default function AnalyticsFilters({
             </div>
           )}
 
-          <div className="mt-5 flex flex-col gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+          <div className="mt-5 flex flex-col gap-4 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between ">
             <div aria-live="polite" className="min-w-0">
               {hasPendingChanges ? (
-                <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400">
+                <div className="flex items-center gap-2 text-xs text-amber-600 ">
                   <Info size={15} className="shrink-0" aria-hidden="true" />
 
                   <span>You have unapplied filter changes.</span>
                 </div>
               ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-gray-500 ">
                   Your reporting filters are up to date.
                 </p>
               )}
@@ -240,7 +240,7 @@ export default function AnalyticsFilters({
               <button
                 type="button"
                 onClick={filters.resetFilters}
-                className="min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 sm:w-auto dark:text-slate-300 dark:hover:bg-slate-800"
+                className="min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 sm:w-auto  "
               >
                 <RotateCcw size={15} aria-hidden="true" />
                 Reset
@@ -250,7 +250,7 @@ export default function AnalyticsFilters({
                 <button
                   type="button"
                   onClick={filters.discardChanges}
-                  className="min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="min-h-11 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto   "
                 >
                   Discard
                 </button>
@@ -259,7 +259,7 @@ export default function AnalyticsFilters({
               <button
                 type="submit"
                 disabled={!canApply}
-                className="min-h-11 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                className="min-h-11 w-full rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 Apply filters
               </button>

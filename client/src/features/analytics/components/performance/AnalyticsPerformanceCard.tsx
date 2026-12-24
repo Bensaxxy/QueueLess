@@ -62,16 +62,16 @@ export default function AnalyticsPerformanceCard({
   const isStale = Boolean(data) && (isError || isPaused);
 
   return (
-    <article className="min-w-0 space-y-5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+    <article className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4   sm:p-5">
       {/* Card heading */}
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-base font-semibold text-gray-900 ">
             {title}
           </h3>
 
-          <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm leading-relaxed text-gray-500 ">
             {description}
           </p>
         </div>
@@ -80,7 +80,7 @@ export default function AnalyticsPerformanceCard({
           <span
             role="status"
             aria-label="Updating performance report"
-            className="shrink-0 text-slate-400"
+            className="shrink-0 text-gray-400"
           >
             <RefreshCw
               size={16}
@@ -95,7 +95,7 @@ export default function AnalyticsPerformanceCard({
 
       <AnalyticsPerformanceControls controller={controller} />
 
-      <div className="border-t border-slate-100 dark:border-slate-800" />
+      <div className="border-t border-gray-100 " />
 
       {/* Initial loading */}
 
@@ -106,7 +106,7 @@ export default function AnalyticsPerformanceCard({
       {!data && isPaused && (
         <div
           role="status"
-          className="flex min-h-56 items-center justify-center px-4 text-center text-sm text-slate-500 dark:text-slate-400"
+          className="flex min-h-56 items-center justify-center px-4 text-center text-sm text-gray-500 "
         >
           Performance reports will load when your internet connection is
           restored.
@@ -129,7 +129,7 @@ export default function AnalyticsPerformanceCard({
       {isStale && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
+          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-700   "
         >
           <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
 
@@ -175,26 +175,26 @@ export default function AnalyticsPerformanceCard({
 
           {/* Result summary */}
 
-          <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <div className="space-y-2 border-t border-gray-100 pt-4 ">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-gray-500 ">
                 Showing{" "}
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                <span className="font-semibold text-gray-700 ">
                   {data.items.length}
                 </span>{" "}
                 of{" "}
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                <span className="font-semibold text-gray-700 ">
                   {data.totalItems}
                 </span>{" "}
                 {resourceLabel}
               </p>
 
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-gray-400">
                 {data.sortOrder === "asc" ? "Lowest first" : "Highest first"}
               </span>
             </div>
 
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-[11px] leading-relaxed text-gray-400">
               {isQueue
                 ? "Archived queues are included when eligible for the selected filters."
                 : "Inactive services are included when eligible for the selected filters."}

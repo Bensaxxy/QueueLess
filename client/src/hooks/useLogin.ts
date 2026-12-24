@@ -7,11 +7,20 @@ import {
   signIn,
 } from "../features/auth/services/auth-session.service";
 
+import {
+  useAuthSessionLifecycle,
+} from "../providers/SessionLifecycleProvider";
+
+import type { LoginCredentials } from "../features/auth/types/auth.types";
+
 export const useLogin = () => {
+  const { beginSession } = useAuthSessionLifecycle();
+
   return useMutation({
     mutationKey: ["auth", "login"],
 
-    mutationFn: signIn,
+    mutationFn: (credentials: LoginCredentials) =>
+      signIn(credentials, beginSession),
 
     retry: false,
 

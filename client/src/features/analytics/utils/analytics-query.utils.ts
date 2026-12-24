@@ -153,6 +153,8 @@ export const createAnalyticsQueryOptions = <TData, TQueryKey extends QueryKey>({
 
     gcTime: ANALYTICS_CONFIG.GC_TIME_MS,
 
+    refetchOnMount: true,
+
     networkMode: "online",
 
     retry: (failureCount, error) => {

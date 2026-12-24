@@ -33,7 +33,7 @@ interface AnalyticsKpiGridProps {
 
 const formatDuration = (metric: AnalyticsDurationMetric): string => {
   if (metric.averageSeconds === null) {
-    return "—";
+    return "Ã¢â‚¬â€";
   }
 
   return formatAnalyticsDurationMetric(metric);
@@ -41,7 +41,7 @@ const formatDuration = (metric: AnalyticsDurationMetric): string => {
 
 const formatRate = (value: number | null): string => {
   if (value === null) {
-    return "—";
+    return "Ã¢â‚¬â€";
   }
 
   return formatAnalyticsPercentage(value);
@@ -60,12 +60,12 @@ export default function AnalyticsKpiGrid({
       <div>
         <h2
           id="analytics-performance-heading"
-          className="text-lg font-semibold text-slate-900 dark:text-white"
+          className="text-lg font-semibold text-gray-900 "
         >
           Performance overview
         </h2>
 
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-gray-500 ">
           Business performance for the selected reporting period.
         </p>
       </div>
@@ -213,7 +213,7 @@ export default function AnalyticsKpiGrid({
         />
       </div>
 
-      <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+      <p className="text-xs leading-relaxed text-gray-500 ">
         Ticket arrivals, service starts, completions and cancellations are
         counted using their respective event dates. Therefore, tickets completed
         during a reporting period may have arrived before that period.

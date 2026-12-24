@@ -49,15 +49,15 @@ export default function AnalyticsPerformanceChart({
   if (points.length === 0) {
     return (
       <div className="flex min-h-56 flex-col items-center justify-center gap-3 px-4 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 text-gray-400 ">
           <ChartNoAxesColumn size={24} aria-hidden="true" />
         </div>
 
-        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        <p className="text-sm font-semibold text-gray-900 ">
           No resources to compare
         </p>
 
-        <p className="max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+        <p className="max-w-xs text-xs leading-relaxed text-gray-500 ">
           No matching resources are available for the selected reporting
           filters.
         </p>
@@ -70,7 +70,7 @@ export default function AnalyticsPerformanceChart({
       {!hasMeasurements && (
         <div
           role="status"
-          className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/50 dark:text-slate-400"
+          className="rounded-lg bg-gray-50 p-3 text-xs leading-relaxed text-gray-500  "
         >
           No eligible measurements are available for this metric during the
           selected reporting period.
@@ -80,8 +80,7 @@ export default function AnalyticsPerformanceChart({
       <div
         role="list"
         aria-label={`${definition.label} comparison`}
-        tabIndex={0}
-        className="max-h-[560px] space-y-5 overflow-y-auto overscroll-contain py-2 pr-2 focus-visible:outline-2 focus-visible:outline-blue-500"
+        className="min-w-0 space-y-5 py-2"
       >
         {points.map((point) => {
           const width = getPerformanceBarWidth(point.value, maximum);
@@ -100,26 +99,26 @@ export default function AnalyticsPerformanceChart({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="break-words text-sm font-medium text-slate-700 dark:text-slate-200">
+                    <span className="break-words text-sm font-medium text-gray-700 ">
                       {point.name}
                     </span>
 
                     {!point.isActive && (
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                      <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500  ">
                         {getPerformanceInactiveLabel(resourceType)}
                       </span>
                     )}
                   </div>
 
                   {sampleCount !== null && (
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-gray-400">
                       {sampleCount.toLocaleString()}{" "}
                       {sampleCount === 1 ? "sample" : "samples"}
                     </p>
                   )}
                 </div>
 
-                <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-gray-900 ">
                   {formattedValue}
                 </span>
               </div>
@@ -128,7 +127,7 @@ export default function AnalyticsPerformanceChart({
 
               <div
                 aria-hidden="true"
-                className="h-3 overflow-hidden rounded-md bg-slate-100 dark:bg-slate-800"
+                className="h-3 overflow-hidden rounded-md bg-gray-100 "
               >
                 <div
                   className="h-full rounded-md motion-safe:transition-[width] motion-safe:duration-300"
@@ -140,7 +139,7 @@ export default function AnalyticsPerformanceChart({
               </div>
 
               {point.value === null && (
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-gray-400">
                   No measurement available
                 </p>
               )}
@@ -151,13 +150,13 @@ export default function AnalyticsPerformanceChart({
 
       {/* Chart scale */}
 
-      <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs tabular-nums text-slate-400 dark:border-slate-800">
+      <div className="flex items-center justify-between border-t border-gray-100 pt-3 text-xs tabular-nums text-gray-400 ">
         <span>{formatPerformanceMetric(0, metric)}</span>
 
         <span>{formatPerformanceMetric(maximum, metric)}</span>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-slate-400">
+      <p className="text-[11px] leading-relaxed text-gray-400">
         {definition.format === "percentage"
           ? "Percentage metrics use a fixed scale from 0% to 100%."
           : "Bar lengths are relative to the highest displayed value."}

@@ -37,7 +37,7 @@ export default function AnalyticsConnectionBanner({
   return (
     <div
       role="status"
-      className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300 sm:flex-row sm:items-center"
+      className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800    sm:flex-row sm:items-center"
     >
       <Icon size={20} aria-hidden="true" className="shrink-0" />
 

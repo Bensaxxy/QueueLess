@@ -30,13 +30,13 @@ const toneClasses: Record<
   string
 > = {
   positive:
-    "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+    "bg-emerald-50 text-emerald-700  ",
 
   negative:
-    "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400",
+    "bg-red-50 text-red-700  ",
 
   neutral:
-    "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
+    "bg-gray-100 text-gray-600  ",
 };
 
 export default function AnalyticsMetricComparison({
@@ -78,7 +78,7 @@ export default function AnalyticsMetricComparison({
         </span>
 
         {hasComparison && (
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs text-gray-500 ">
             vs previous period
           </span>
         )}
@@ -86,9 +86,9 @@ export default function AnalyticsMetricComparison({
 
       {comparison.previous !== null &&
         previousValueLabel !== undefined && (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-gray-500 ">
             Previously{" "}
-            <span className="font-medium tabular-nums text-slate-700 dark:text-slate-300">
+            <span className="font-medium tabular-nums text-gray-700 ">
               {previousValueLabel}
             </span>
           </p>

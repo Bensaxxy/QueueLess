@@ -28,9 +28,9 @@ export default function AnalyticsChartTooltip({
   }
 
   return (
-    <div className="pointer-events-none min-w-44 max-w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+    <div className="pointer-events-none min-w-44 max-w-64 rounded-xl border border-gray-200 bg-white p-3 shadow-lg  ">
       {label && (
-        <p className="mb-3 border-b border-slate-100 pb-2 text-xs font-semibold text-slate-900 dark:border-slate-800 dark:text-white">
+        <p className="mb-3 border-b border-gray-100 pb-2 text-xs font-semibold text-gray-900  ">
           {label}
         </p>
       )}
@@ -49,12 +49,12 @@ export default function AnalyticsChartTooltip({
                   }}
                 />
 
-                <span className="text-xs text-slate-600 dark:text-slate-400">
+                <span className="text-xs text-gray-600 ">
                   {entry.label}
                 </span>
               </div>
 
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+              <span className="shrink-0 text-xs font-semibold tabular-nums text-gray-900 ">
                 {formatAnalyticsChartValue(
                   entry.value,
                   valueType,
@@ -63,7 +63,7 @@ export default function AnalyticsChartTooltip({
             </div>
 
             {entry.sampleCount !== undefined && (
-              <p className="mt-1 pl-4 text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="mt-1 pl-4 text-[11px] text-gray-500 ">
                 {entry.sampleCount === 0
                   ? "No samples"
                   : `${entry.sampleCount.toLocaleString()} ${
