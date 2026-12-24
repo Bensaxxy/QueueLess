@@ -7,6 +7,11 @@ import { useAuthStore } from "../../auth/stores/auth.store";
 import { scheduleBusinessCacheSync } from "../../../lib/synchronization/business-cache-sync";
 
 import {
+  captureSession,
+  isCurrentSession,
+} from "../../../lib/session/session-manager";
+
+import {
   createQueue,
   updateQueue,
   updateQueueStatus,
@@ -41,10 +46,13 @@ const useQueueCache = () => {
       | "queue.restored",
   ): Promise<void> => {
     const authState = useAuthStore.getState();
+    const session = captureSession();
 
     if (
       !businessId ||
       !userId ||
+      !session ||
+      session.identity.userId !== userId ||
       authState.status !== "authenticated" ||
       authState.user?.id !== userId ||
       queue.businessId !== businessId
@@ -61,10 +69,15 @@ const useQueueCache = () => {
       queryKey: QUEUE_QUERY_KEYS.lists(businessId),
     });
 
+    if (!isCurrentSession(session.identity)) {
+      return;
+    }
+
     scheduleBusinessCacheSync(queryClient, {
       businessId: queue.businessId,
       resourceId: queue.id,
       event,
+      sessionIdentity: session.identity,
     });
   };
 

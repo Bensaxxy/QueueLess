@@ -1,5 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { CUSTOMER_QUERY_KEYS } from "../../features/customers/constants/customers.constants";
+
+import {
+  captureSession,
+  isCurrentSession,
+} from "../session/session-manager";
+
 import { synchronizeBusinessCache } from "./business-cache-sync";
 
 import {
@@ -99,7 +106,43 @@ const executeTicketSynchronization = async (
   payload: TicketLifecycleSyncPayload,
   options: TicketSyncOptions,
 ): Promise<TicketSyncResult> => {
+  const session = captureSession();
+
+  if (!session) {
+    return {
+      status: "unavailable",
+      invalidatedQueries: 0,
+    };
+  }
+
   try {
+    const customerQueryKey = CUSTOMER_QUERY_KEYS.business(
+      payload.businessId,
+    );
+
+    await queryClient.cancelQueries({
+      queryKey: customerQueryKey,
+    });
+
+    if (!isCurrentSession(session.identity)) {
+      return {
+        status: "unavailable",
+        invalidatedQueries: 0,
+      };
+    }
+
+    await queryClient.invalidateQueries({
+      queryKey: customerQueryKey,
+      refetchType: "none",
+    });
+
+    if (!isCurrentSession(session.identity)) {
+      return {
+        status: "unavailable",
+        invalidatedQueries: 0,
+      };
+    }
+
     const result = await synchronizeBusinessCache(
       queryClient,
       {
@@ -108,6 +151,8 @@ const executeTicketSynchronization = async (
         event: payload.event,
 
         resourceId: payload.ticketId,
+
+        sessionIdentity: session.identity,
       },
       {
         refetchActive: options.refetchActive ?? true,

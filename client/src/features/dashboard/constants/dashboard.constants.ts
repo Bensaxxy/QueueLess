@@ -29,4 +29,4 @@ export const DASHBOARD_ROUTES = {
 } as const;
 
 export const DASHBOARD_CARD_CLASS =
-  "min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5";
+  "min-w-0 rounded-xl border border-gray-200 bg-white p-4   sm:p-5";

@@ -1,4 +1,18 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
+
+import { authenticate } from "../middleware/auth.middleware";
+
+import { authorize } from "../middleware/authorize.middleware";
+
+import { UserRole } from "../types/enums";
+
+import { ApiError } from "../utils/api-error";
+
+import { AUTH_MESSAGES } from "../modules/auth/auth.constants";
+
+import { getMyBusiness } from "../modules/businesses/business.service";
+
+import { createCustomersRouter } from "../modules/customers/customers.routes";
 
 import healthRoutes from "./health.routes";
 
@@ -15,6 +29,28 @@ import publicQueueRoutes from "../modules/public-queues/public-queue.routes";
 import customerTicketRoutes from "../modules/tickets/customer/customer-ticket.routes";
 import queueExecutionRoutes from "../modules/queue-execution/queue-execution.routes";
 import analyticsRoutes from "../modules/analytics/analytics.routes";
+import { createBusinessResourcesRouter } from "../modules/business/resources/business-resources.routes";
+
+const authorizeBusinessOwner = authorize(UserRole.BUSINESS_OWNER);
+
+const resolveBusinessId = async (request: Request): Promise<string> => {
+  const ownerId = request.user?.userId;
+
+  if (!ownerId) {
+    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
+  }
+
+  const business = await getMyBusiness(ownerId);
+
+  return business.id;
+};
+
+const customersRoutes = createCustomersRouter({
+  authenticate,
+  authorizeBusinessOwner,
+  resolveBusinessId,
+});
+
 const router = Router();
 
 router.use("/health", healthRoutes);
@@ -32,8 +68,16 @@ router.use("/public/queues", publicQueueRoutes);
 router.use("/public/tickets", customerTicketRoutes);
 router.use("/queue-execution", queueExecutionRoutes);
 
+router.use("/analytics", analyticsRoutes);
+
+router.use("/customers", customersRoutes);
 router.use(
-  "/analytics",
-  analyticsRoutes,
+  "/resources",
+
+  createBusinessResourcesRouter({
+    authenticate,
+    authorizeBusinessOwner,
+    resolveBusinessId,
+  }),
 );
 export default router;

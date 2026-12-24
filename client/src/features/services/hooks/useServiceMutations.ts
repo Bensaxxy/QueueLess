@@ -13,6 +13,11 @@ import {
 } from "../../../lib/synchronization/business-cache-sync";
 
 import {
+  captureSession,
+  isCurrentSession,
+} from "../../../lib/session/session-manager";
+
+import {
   useBusiness,
 } from "../../business/hooks/useBusiness";
 
@@ -50,9 +55,13 @@ const useServiceCache = () => {
       | "service.deactivated"
       | "service.activated",
   ) => {
+    const session = captureSession();
+
     if (
       !businessId ||
       !userId ||
+      !session ||
+      session.identity.userId !== userId ||
       service.businessId !== businessId ||
       useAuthStore.getState().user?.id !== userId
     ) {
@@ -72,10 +81,15 @@ const useServiceCache = () => {
         SERVICE_QUERY_KEYS.lists(businessId),
     });
 
+    if (!isCurrentSession(session.identity)) {
+      return;
+    }
+
     scheduleBusinessCacheSync(queryClient, {
       businessId: service.businessId,
       resourceId: service.id,
       event,
+      sessionIdentity: session.identity,
     });
   };
 

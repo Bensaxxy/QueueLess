@@ -1,3 +1,5 @@
+import type { SessionIdentity } from "../session/session.types";
+
 export type QueueSyncEvent =
   | "queue.created"
   | "queue.updated"
@@ -31,6 +33,8 @@ export interface BusinessSyncPayload {
   event: BusinessSyncEvent;
 
   resourceId?: string;
+
+  sessionIdentity?: SessionIdentity;
 }
 
 export interface BusinessSyncResult {

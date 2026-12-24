@@ -1,55 +1,29 @@
 import { Route, Routes } from "react-router-dom";
-
-import { UsersRound } from "lucide-react";
-
 import AuthLayout from "../components/layouts/AuthLayout";
-
 import HomePage from "../pages/HomePage";
-
 import WelcomePage from "../pages/WelcomePage";
-
 import NotFoundPage from "../pages/NotFoundPage";
-
 import LoginPage from "../features/auth/pages/LoginPage";
-
 import RegisterPage from "../features/auth/pages/RegisterPage";
-
 import ForgotPasswordPage from "../features/auth/pages/ForgotPasswordPage";
-
 import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
-
 import VerifyEmailPage from "../features/auth/pages/VerifyEmailPage";
-
 import CheckYourEmailPage from "../features/auth/pages/CheckYourEmailPage";
-
 import BusinessOnboardingPage from "../features/business/pages/BusinessOnboardingPage";
-
 import BusinessSetupSuccessPage from "../features/business/pages/BusinessSetupSuccessPage";
-
-import ComingSoonPage from "../features/dashboard/pages/ComingSoonPage";
-
 import DashboardPage from "../pages/dashboard/DashboardPage";
-
 import ServicesPage from "../features/services/pages/ServicesPage";
-
 import SettingsPage from "../features/settings/pages/SettingsPage";
-
 import QueuesPage from "../features/queues/pages/QueuesPage";
-
 import PublicQueuePage from "../features/public-queue/pages/PublicQueuePage";
-
 import CustomerTicketPage from "../features/customer-tickets/pages/CustomerTicketPage";
-
 import QueueExecutionPage from "../features/queue-execution/pages/QueueExecutionPage";
-
 import DashboardLayout from "../layouts/DashboardLayout";
-
 import GuestRoute from "./GuestRoute";
-
 import ProtectedRoute from "./ProtectedRoute";
-
 import BusinessRoute from "./BusinessRoute";
 import AnalyticsPage from "../pages/dashboard/AnalyticsPage";
+import CustomersPage from "../pages/dashboard/CustomersPage";
 
 export default function AppRoutes() {
   return (
@@ -130,16 +104,7 @@ export default function AppRoutes() {
 
             {/* Customers */}
 
-            <Route
-              path="customers"
-              element={
-                <ComingSoonPage
-                  title="Customers"
-                  description="Manage customer interactions and queue history."
-                  icon={UsersRound}
-                />
-              }
-            />
+            <Route path="customers" element={<CustomersPage />} />
 
             {/* Analytics */}
 

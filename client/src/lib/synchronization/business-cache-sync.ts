@@ -2,6 +2,13 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 import { ANALYTICS_QUERY_KEYS } from "../../features/analytics/constants/analytics.constants";
 
+import { CUSTOMER_QUERY_KEYS } from "../../features/customers/constants/customers.constants";
+
+import {
+  captureSession,
+  isCurrentSession,
+} from "../session/session-manager";
+
 import { isAnalyticsRateLimited } from "../../features/analytics/utils/analytics-rate-limit.utils";
 
 import {
@@ -50,7 +57,14 @@ export const synchronizeBusinessCache = async (
 ): Promise<BusinessSyncResult> => {
   const { businessId, event } = payload;
 
-  if (!businessId.trim()) {
+  const sessionIdentity =
+    payload.sessionIdentity ?? captureSession()?.identity;
+
+  if (
+    !businessId.trim() ||
+    !sessionIdentity ||
+    !isCurrentSession(sessionIdentity)
+  ) {
     return {
       synchronized: false,
       invalidatedQueries: 0,
@@ -64,6 +78,44 @@ export const synchronizeBusinessCache = async (
   const refetchActive =
     options.refetchActive ?? BUSINESS_SYNC_CONFIG.REFETCH_ACTIVE_BY_DEFAULT;
 
+  const shouldInvalidateCustomers =
+    event.startsWith("queue.") || event.startsWith("service.");
+
+  let customerQueryCount = 0;
+
+  if (shouldInvalidateCustomers) {
+    const customerQueryKey = CUSTOMER_QUERY_KEYS.business(businessId);
+
+    customerQueryCount = queryClient.getQueryCache().findAll({
+      queryKey: customerQueryKey,
+    }).length;
+
+    await queryClient.cancelQueries({
+      queryKey: customerQueryKey,
+    });
+
+    if (!isCurrentSession(sessionIdentity)) {
+      return {
+        synchronized: false,
+        invalidatedQueries: 0,
+        refreshDeferred: false,
+      };
+    }
+
+    await queryClient.invalidateQueries({
+      queryKey: customerQueryKey,
+      refetchType: "none",
+    });
+
+    if (!isCurrentSession(sessionIdentity)) {
+      return {
+        synchronized: false,
+        invalidatedQueries: 0,
+        refreshDeferred: false,
+      };
+    }
+  }
+
   const queryFilters = {
     queryKey: ANALYTICS_QUERY_KEYS.business(businessId),
 
@@ -73,10 +125,18 @@ export const synchronizeBusinessCache = async (
 
   const affectedQueries = queryClient.getQueryCache().findAll(queryFilters);
 
+  if (!isCurrentSession(sessionIdentity)) {
+    return {
+      synchronized: false,
+      invalidatedQueries: 0,
+      refreshDeferred: false,
+    };
+  }
+
   if (affectedQueries.length === 0) {
     return {
       synchronized: true,
-      invalidatedQueries: 0,
+      invalidatedQueries: customerQueryCount,
       refreshDeferred: false,
     };
   }
@@ -88,6 +148,14 @@ export const synchronizeBusinessCache = async (
     revert: true,
   });
 
+  if (!isCurrentSession(sessionIdentity)) {
+    return {
+      synchronized: false,
+      invalidatedQueries: 0,
+      refreshDeferred: false,
+    };
+  }
+
   // Mark every affected report stale,
   // including inactive cached reports.
 
@@ -97,6 +165,14 @@ export const synchronizeBusinessCache = async (
     refetchType: "none",
   });
 
+  if (!isCurrentSession(sessionIdentity)) {
+    return {
+      synchronized: false,
+      invalidatedQueries: 0,
+      refreshDeferred: false,
+    };
+  }
+
   const canRefetch =
     refetchActive && isBrowserOnline() && !isAnalyticsRateLimited(businessId);
 
@@ -104,7 +180,7 @@ export const synchronizeBusinessCache = async (
     return {
       synchronized: true,
 
-      invalidatedQueries: affectedQueries.length,
+      invalidatedQueries: affectedQueries.length + customerQueryCount,
 
       refreshDeferred: true,
     };
@@ -123,7 +199,7 @@ export const synchronizeBusinessCache = async (
     return {
       synchronized: true,
 
-      invalidatedQueries: affectedQueries.length,
+      invalidatedQueries: affectedQueries.length + customerQueryCount,
 
       refreshDeferred: false,
     };
@@ -146,7 +222,7 @@ export const synchronizeBusinessCache = async (
     return {
       synchronized: true,
 
-      invalidatedQueries: affectedQueries.length,
+      invalidatedQueries: affectedQueries.length + customerQueryCount,
 
       refreshDeferred: false,
     };
@@ -154,7 +230,7 @@ export const synchronizeBusinessCache = async (
     return {
       synchronized: true,
 
-      invalidatedQueries: affectedQueries.length,
+      invalidatedQueries: affectedQueries.length + customerQueryCount,
 
       refreshDeferred: true,
     };
