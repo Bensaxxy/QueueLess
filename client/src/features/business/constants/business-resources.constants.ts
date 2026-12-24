@@ -1,5 +1,5 @@
 export const BUSINESS_RESOURCES_CONFIG = {
-  ENDPOINT: "/business/resources",
+  ENDPOINT: "/resources",
 
   STALE_TIME_MS: 60_000,
 
