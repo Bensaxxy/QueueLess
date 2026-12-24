@@ -21,6 +21,7 @@ import AnalyticsSkeleton from "./AnalyticsSkeleton";
 import AnalyticsOverview from "./AnalyticsOverview";
 import AnalyticsTrendsSection from "./AnalyticsTrendsSection";
 import AnalyticsDistributionSection from "./AnalyticsDistributionSection";
+import AnalyticsPerformanceSection from "./AnalyticsPerformanceSection";
 
 interface AnalyticsWorkspaceBusiness {
   id: string;
@@ -76,7 +77,7 @@ export default function AnalyticsWorkspace({
     isComplete: isResourceComplete && !isResourceError,
   });
 
-  // Overview query
+  // Overview request
 
   const overview = useAnalyticsOverview(business.id, filters.analyticsQuery);
 
@@ -200,7 +201,7 @@ export default function AnalyticsWorkspace({
         />
       )}
 
-      {/* Overview content */}
+      {/* Overview and KPI metrics */}
 
       {data && (
         <>
@@ -248,7 +249,7 @@ export default function AnalyticsWorkspace({
         }}
       />
 
-      {/* Ticket distribution and peak hours */}
+      {/* Status distribution and peak hours */}
 
       <AnalyticsDistributionSection
         businessId={business.id}
@@ -259,8 +260,17 @@ export default function AnalyticsWorkspace({
         }}
       />
 
-      {/* Queue and service performance
-          will be added in Phase 4.8.7C. */}
+      {/* Queue and service performance */}
+
+      <AnalyticsPerformanceSection
+        key={business.id}
+        businessId={business.id}
+        query={filters.analyticsQuery}
+        remainingCooldownSeconds={refresh.remainingCooldownSeconds}
+        onRetry={() => {
+          void handleRefresh();
+        }}
+      />
     </main>
   );
 }
