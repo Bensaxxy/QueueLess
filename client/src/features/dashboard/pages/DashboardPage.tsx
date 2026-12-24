@@ -54,6 +54,8 @@ const DashboardPage = () => {
 
   const servicesQuery = useServices();
 
+  const queuesQuery = useQueues();
+
   const hasActiveServices = (servicesQuery.data?.summary.active ?? 0) > 0;
 
   const isServiceProgressKnown = servicesQuery.isSuccess;
@@ -61,8 +63,6 @@ const DashboardPage = () => {
   if (!business) {
     return null;
   }
-
-  const queuesQuery = useQueues();
 
   const hasQueues = (queuesQuery.data?.summary.total ?? 0) > 0;
 

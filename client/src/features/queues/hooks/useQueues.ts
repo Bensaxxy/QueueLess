@@ -33,8 +33,21 @@ export const useQueues = (
       params
     ),
 
-    queryFn: ({ signal }) =>
-      getQueues(params, signal),
+    queryFn: async ({ signal }) => {
+      const result = await getQueues(params, signal);
+
+      if (params.page > result.pagination.totalPages) {
+        return getQueues(
+          {
+            ...params,
+            page: Math.max(1, result.pagination.totalPages),
+          },
+          signal,
+        );
+      }
+
+      return result;
+    },
 
     enabled: Boolean(
       businessId && business?.isActive

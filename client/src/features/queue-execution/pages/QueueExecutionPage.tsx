@@ -2,12 +2,8 @@ import { useEffect, useState } from "react";
 
 import { useParams } from "react-router-dom";
 
-import { UsersRound, UserCheck, ListOrdered, Clock3 } from "lucide-react";
-
 import { useBusiness } from "../../business/hooks/useBusiness";
-
-import TicketStatusBadge from "../../customer-tickets/components/TicketStatusBadge";
-
+import CustomerRecords from "../components/CustomerRecords";
 import { useQueueExecutionOverview } from "../hooks/useQueueExecutionOverview";
 
 import QueueExecutionHeader from "../components/QueueExecutionHeader";
@@ -22,8 +18,11 @@ import QueueExecutionStatistics from "../components/QueueExecutionStatistics";
 
 import QueueExecutionCapacity from "../components/QueueExecutionCapacity";
 
+import CurrentCustomerCard from "../components/CurrentCustomerCard";
+
+import NextCustomerCard from "../components/NextCustomerCard";
+
 import {
-  formatDuration,
   isExecutionDataStale,
   isPermanentExecutionError,
   isValidResourceId,
@@ -57,11 +56,13 @@ export default function QueueExecutionPage() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
+
       setNow(Date.now());
     };
 
     const handleOffline = () => {
       setIsOnline(false);
+
       setNow(Date.now());
     };
 
@@ -192,16 +193,24 @@ export default function QueueExecutionPage() {
 
   const overview = overviewQuery.data;
 
-  const {
-    queue,
-    statistics,
-    currentCustomer,
-    nextCustomer,
-    waitingCustomers,
-    permissions,
-  } = overview;
+  const { queue, statistics, currentCustomer, nextCustomer, permissions } =
+    overview;
 
   const isStale = isExecutionDataStale(overviewQuery.dataUpdatedAt, now);
+
+  const hasUnreliableData =
+    !isOnline || isStale || overviewQuery.isError || overviewQuery.isPaused;
+
+  // --------------------------------------------------
+  // Global execution permission
+  // --------------------------------------------------
+
+  const canExecute =
+    !hasUnreliableData &&
+    queue.isActive &&
+    permissions.hasConsistentState &&
+    permissions.canProcessTickets &&
+    (queue.status === "OPEN" || queue.status === "PAUSED");
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
@@ -226,11 +235,11 @@ export default function QueueExecutionPage() {
         hasRefreshError={overviewQuery.isError}
       />
 
-      {/* Enhanced queue statistics */}
+      {/* Queue statistics */}
 
       <QueueExecutionStatistics statistics={statistics} />
 
-      {/* Enhanced queue capacity */}
+      {/* Queue capacity */}
 
       <QueueExecutionCapacity
         queue={queue}
@@ -238,171 +247,51 @@ export default function QueueExecutionPage() {
         hasConsistentState={permissions.hasConsistentState}
       />
 
-      {/* Current and next customer */}
+      {/* Customer execution workspace */}
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-        {/* Current customer */}
+      <section
+        aria-labelledby="customer-execution-heading"
+        className="min-w-0 space-y-4"
+      >
+        <div>
+          <h2
+            id="customer-execution-heading"
+            className="text-lg font-semibold text-gray-900"
+          >
+            Customer execution
+          </h2>
 
-        <section className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2">
-            <UserCheck className="size-5 text-emerald-600" />
-
-            <h2 className="font-semibold text-gray-900">Current customer</h2>
-          </div>
-
-          {currentCustomer ? (
-            <div className="mt-5 space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                Ticket number
-              </p>
-
-              <p className="text-3xl font-bold text-emerald-600">
-                {currentCustomer.ticketCode}
-              </p>
-
-              <h3 className="break-words text-lg font-semibold text-gray-900">
-                {currentCustomer.customerName}
-              </h3>
-
-              <p className="break-words text-sm text-gray-500">
-                {currentCustomer.serviceName}
-              </p>
-
-              <TicketStatusBadge status={currentCustomer.status} />
-            </div>
-          ) : (
-            <div className="flex flex-col items-center py-10 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
-                <UserCheck className="size-7" />
-              </div>
-
-              <h3 className="mt-4 font-medium text-gray-900">
-                No current customer
-              </h3>
-
-              <p className="mt-1 max-w-xs text-sm leading-6 text-gray-500">
-                Customers who have been called or are receiving service will
-                appear here.
-              </p>
-            </div>
-          )}
-        </section>
-
-        {/* Next customer */}
-
-        <section className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2">
-            <ListOrdered className="size-5 text-emerald-600" />
-
-            <h2 className="font-semibold text-gray-900">Next customer</h2>
-          </div>
-
-          {nextCustomer ? (
-            <div className="mt-5 space-y-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                Ticket number
-              </p>
-
-              <p className="text-3xl font-bold text-gray-900">
-                {nextCustomer.ticketCode}
-              </p>
-
-              <h3 className="break-words text-lg font-semibold text-gray-900">
-                {nextCustomer.customerName}
-              </h3>
-
-              <p className="break-words text-sm text-gray-500">
-                {nextCustomer.serviceName}
-              </p>
-
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <Clock3 className="size-4" />
-                {formatDuration(nextCustomer.estimatedServiceDuration)}{" "}
-                estimated service duration
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center py-10 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
-                <ListOrdered className="size-7" />
-              </div>
-
-              <h3 className="mt-4 font-medium text-gray-900">
-                No waiting customers
-              </h3>
-
-              <p className="mt-1 max-w-xs text-sm leading-6 text-gray-500">
-                The next customer in line will appear here when someone joins
-                the queue.
-              </p>
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* Waiting customers preview */}
-
-      <section className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-gray-900">Waiting customers</h2>
-
-            <p className="mt-1 text-sm text-gray-500">
-              {statistics.waiting}{" "}
-              {statistics.waiting === 1 ? "customer" : "customers"} waiting in
-              this queue
-            </p>
-          </div>
+          <p className="mt-1 text-sm leading-6 text-gray-500">
+            Manage the current customer and call the next customer in line.
+          </p>
         </div>
 
-        {waitingCustomers.length > 0 ? (
-          <div className="mt-5 divide-y divide-gray-100">
-            {waitingCustomers.map((ticket) => (
-              <div
-                key={ticket.id}
-                className="flex flex-wrap items-center gap-3 py-4"
-              >
-                <div className="flex min-h-10 min-w-16 items-center justify-center rounded-lg bg-emerald-50 px-3 text-sm font-semibold text-emerald-700">
-                  {ticket.ticketCode}
-                </div>
+        <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
+          <CurrentCustomerCard
+            customer={currentCustomer}
+            canExecute={canExecute}
+            isStale={hasUnreliableData}
+          />
 
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-medium text-gray-900">
-                    {ticket.customerName}
-                  </p>
-
-                  <p className="mt-1 break-words text-xs text-gray-500">
-                    {ticket.serviceName}
-                  </p>
-                </div>
-
-                <TicketStatusBadge status={ticket.status} />
-              </div>
-            ))}
-
-            {statistics.waiting > waitingCustomers.length && (
-              <p className="pt-4 text-center text-sm text-gray-500">
-                Showing {waitingCustomers.length} of {statistics.waiting}{" "}
-                waiting customers.
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center py-12 text-center">
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-              <UsersRound className="size-7" />
-            </div>
-
-            <h3 className="mt-4 font-medium text-gray-900">
-              Your waiting queue is empty
-            </h3>
-
-            <p className="mt-2 max-w-sm text-sm leading-6 text-gray-500">
-              Customers will appear here when they join your queue.
-            </p>
-          </div>
-        )}
+          <NextCustomerCard
+            customer={nextCustomer}
+            canExecute={canExecute}
+            canCallNext={permissions.canCallNext}
+            hasActiveCustomer={permissions.hasActiveCustomer}
+            isStale={hasUnreliableData}
+          />
+        </div>
       </section>
+
+      {/* Customer records */}
+      <CustomerRecords
+        key={`${businessId}:${queue.id}`}
+        businessId={businessId}
+        queueId={queue.id}
+        executionRevision={queue.executionRevision}
+        canExecute={canExecute}
+        isOnline={isOnline}
+      />
     </div>
   );
 }

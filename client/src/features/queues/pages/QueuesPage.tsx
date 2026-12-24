@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   Plus,
@@ -110,18 +110,6 @@ export default function QueuesPage() {
   const pagination = queuesQuery.data?.pagination;
 
   const hasFilters = Boolean(debouncedSearch) || status !== "all";
-
-  useEffect(() => {
-    if (!pagination) {
-      return;
-    }
-
-    const lastPage = Math.max(1, pagination.totalPages);
-
-    if (page > lastPage) {
-      setPage(lastPage);
-    }
-  }, [pagination, page]);
 
   const openCreateModal = () => {
     setEditingQueue(null);
