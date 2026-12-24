@@ -181,13 +181,25 @@ export default function CustomerRecordActions({
       }}
     >
       <button
+        type="button"
+        aria-label={`View ticket details for ${ticket.ticketCode}`}
+        title="View ticket details"
+        disabled={!onViewDetails}
+        onClick={() => onViewDetails?.(ticket)}
+        className="flex size-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <Eye className="size-4" />
+      </button>
+
+      <button
         ref={triggerRef}
         type="button"
         aria-label={`Actions for ticket ${ticket.ticketCode}`}
+        disabled={availableActions.length === 0}
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         onClick={() => setIsOpen((previous) => !previous)}
-        className="flex size-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-emerald-500"
+        className="flex size-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <MoreVertical className="size-5" />
       </button>
@@ -197,26 +209,6 @@ export default function CustomerRecordActions({
           id={menuId}
           className="absolute right-0 top-full z-30 mt-2 w-52 rounded-xl border border-gray-200 bg-white p-1.5 text-left shadow-lg"
         >
-          <button
-            type="button"
-            disabled={!onViewDetails}
-            onClick={() => {
-              setIsOpen(false);
-
-              triggerRef.current?.focus();
-
-              onViewDetails?.(ticket);
-            }}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Eye className="size-4 shrink-0" />
-            View details
-          </button>
-
-          {availableActions.length > 0 && (
-            <div className="my-1 border-t border-gray-100" />
-          )}
-
           {availableActions.map((item) => {
             const Icon = item.icon;
 

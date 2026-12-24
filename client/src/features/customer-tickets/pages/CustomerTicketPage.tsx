@@ -13,6 +13,7 @@ import {
   Smartphone,
   Ticket,
   WifiOff,
+  Eye,
 } from "lucide-react";
 
 import Button from "../../../components/ui/Button";
@@ -22,6 +23,8 @@ import Logo from "../../../components/common/Logo";
 import DigitalTicket from "../components/DigitalTicket";
 
 import CancelTicketModal from "../components/CancelTicketModal";
+
+import CustomerTicketModal from "../components/CustomerTicketModal";
 
 import { useCustomerTicket } from "../hooks/useCustomerTicket";
 
@@ -75,6 +78,8 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
   const [credential] = useState(() => getStoredCustomerTicket(ticketId));
 
   const [showCancel, setShowCancel] = useState(false);
+
+  const [showTicketDetails, setShowTicketDetails] = useState(false);
 
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
 
@@ -277,6 +282,15 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
 
             <DigitalTicket data={data} isStale={isStale} />
 
+            <Button
+              fullWidth
+              variant="outline"
+              onClick={() => setShowTicketDetails(true)}
+            >
+              <Eye className="size-4" />
+              View ticket details
+            </Button>
+
             {!isTerminal && (
               <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4">
                 <Smartphone className="mt-0.5 size-5 shrink-0 text-emerald-600" />
@@ -367,6 +381,12 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
                 onClose={() => setShowCancel(false)}
               />
             )}
+
+            <CustomerTicketModal
+              open={showTicketDetails}
+              data={data}
+              onClose={() => setShowTicketDetails(false)}
+            />
           </div>
         )}
 

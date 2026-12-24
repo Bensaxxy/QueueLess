@@ -26,7 +26,7 @@ import {
 } from "./queue-execution.utils";
 
 import type {
-  BusinessTicketResponse,
+  ExecutionTicketDetailResponse,
   ExecutionTicketListParams,
   ExecutionTicketListResponse,
   QueueExecutionOverview,
@@ -540,7 +540,7 @@ export const getQueueTicketById = async (
   queueId: string,
 
   ticketId: string,
-): Promise<BusinessTicketResponse> => {
+): Promise<ExecutionTicketDetailResponse> => {
   return withReadSnapshot(async (session) => {
     const { businessId, queue } = await getOwnedExecutionQueue(
       userId,
@@ -570,6 +570,10 @@ export const getQueueTicketById = async (
 
     const { context } = await getExecutionState(businessId, queue, session);
 
-    return serializeBusinessTicket(ticket, context);
+    return {
+      ticket: serializeBusinessTicket(ticket, context),
+
+      executionRevision: queue.executionRevision,
+    };
   });
 };
