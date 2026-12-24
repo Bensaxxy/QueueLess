@@ -1,6 +1,7 @@
 import {
   ListOrdered,
   Megaphone,
+  RefreshCw,
   Clock3,
   CalendarDays,
   Timer,
@@ -23,6 +24,7 @@ import {
 import { formatDuration } from "../utils/queue-execution.utils";
 
 import type { BusinessTicket } from "../types/queue-execution.types";
+import type { ExecutionAction } from "../types/execution-actions.types";
 
 interface NextCustomerCardProps {
   customer: BusinessTicket | null;
@@ -37,6 +39,8 @@ interface NextCustomerCardProps {
 
   isActionPending?: boolean;
 
+  pendingAction?: ExecutionAction | null;
+
   onCallNext?: (ticket: BusinessTicket) => void;
 }
 
@@ -47,6 +51,7 @@ export default function NextCustomerCard({
   hasActiveCustomer,
   isStale = false,
   isActionPending = false,
+  pendingAction = null,
   onCallNext,
 }: NextCustomerCardProps) {
   const isWaiting = customer?.status === "WAITING";
@@ -236,8 +241,17 @@ export default function NextCustomerCard({
               disabled={!canCallCustomer}
               onClick={() => onCallNext?.(customer)}
             >
-              <Megaphone className="size-4" />
-              Call next customer
+              {pendingAction === "CALL_NEXT" ? (
+                <>
+                  <RefreshCw className="size-4 animate-spin" />
+                  Calling customer...
+                </>
+              ) : (
+                <>
+                  <Megaphone className="size-4" />
+                  Call next customer
+                </>
+              )}
             </Button>
 
             {actionMessage && (

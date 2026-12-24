@@ -21,6 +21,13 @@ import QueueExecutionCapacity from "../components/QueueExecutionCapacity";
 import CurrentCustomerCard from "../components/CurrentCustomerCard";
 
 import NextCustomerCard from "../components/NextCustomerCard";
+import { useQueueExecutionActions } from "../hooks/useQueueExecutionActions";
+
+import ExecutionActionFeedback from "../components/ExecutionActionFeedback";
+
+import type { ExecutionAction } from "../types/execution-actions.types";
+
+import type { BusinessTicket } from "../types/queue-execution.types";
 
 import {
   isExecutionDataStale,
@@ -101,6 +108,49 @@ export default function QueueExecutionPage() {
     };
   }, []);
 
+  const overview = overviewQuery.data;
+
+  const isStale = overview
+    ? isExecutionDataStale(overviewQuery.dataUpdatedAt, now)
+    : true;
+
+  const hasUnreliableData =
+    !overview ||
+    !isOnline ||
+    isStale ||
+    overviewQuery.isError ||
+    overviewQuery.isPaused;
+
+  const canExecute = Boolean(
+    overview &&
+    !hasUnreliableData &&
+    overview.queue.isActive &&
+    overview.permissions.hasConsistentState &&
+    overview.permissions.canProcessTickets &&
+    (overview.queue.status === "OPEN" || overview.queue.status === "PAUSED"),
+  );
+
+  const executionActions = useQueueExecutionActions({
+    businessId,
+    queueId,
+    executionRevision: overview?.queue.executionRevision ?? -1,
+    canExecute,
+    isOnline,
+  });
+
+  const canPerformExecution =
+    canExecute && !executionActions.isExecutionBlocked;
+
+  const handleExecutionAction = (
+    action: ExecutionAction,
+    ticket: BusinessTicket,
+  ) => {
+    void executionActions.executeAction({
+      action,
+      ticket,
+    });
+  };
+
   // --------------------------------------------------
   // Invalid queue ID
   // --------------------------------------------------
@@ -176,7 +226,7 @@ export default function QueueExecutionPage() {
   // Initial request failure
   // --------------------------------------------------
 
-  if (!overviewQuery.data) {
+  if (!overview) {
     return (
       <QueueExecutionError
         error={overviewQuery.error}
@@ -191,26 +241,8 @@ export default function QueueExecutionPage() {
   // Queue execution data
   // --------------------------------------------------
 
-  const overview = overviewQuery.data;
-
   const { queue, statistics, currentCustomer, nextCustomer, permissions } =
     overview;
-
-  const isStale = isExecutionDataStale(overviewQuery.dataUpdatedAt, now);
-
-  const hasUnreliableData =
-    !isOnline || isStale || overviewQuery.isError || overviewQuery.isPaused;
-
-  // --------------------------------------------------
-  // Global execution permission
-  // --------------------------------------------------
-
-  const canExecute =
-    !hasUnreliableData &&
-    queue.isActive &&
-    permissions.hasConsistentState &&
-    permissions.canProcessTickets &&
-    (queue.status === "OPEN" || queue.status === "PAUSED");
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
@@ -233,6 +265,15 @@ export default function QueueExecutionPage() {
         isOnline={isOnline}
         isStale={isStale}
         hasRefreshError={overviewQuery.isError}
+      />
+
+      <ExecutionActionFeedback
+        feedback={executionActions.feedback}
+        hasUncertainRequest={executionActions.hasUncertainRequest}
+        isActionPending={executionActions.isActionPending}
+        isOnline={isOnline}
+        onDismiss={executionActions.dismissFeedback}
+        onRetry={() => void executionActions.retryUncertainAction()}
       />
 
       {/* Queue statistics */}
@@ -269,16 +310,32 @@ export default function QueueExecutionPage() {
         <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
           <CurrentCustomerCard
             customer={currentCustomer}
-            canExecute={canExecute}
+            canExecute={canPerformExecution}
             isStale={hasUnreliableData}
+            isActionPending={executionActions.isActionPending}
+            onStartService={(ticket) =>
+              handleExecutionAction("START_SERVICE", ticket)
+            }
+            onCompleteService={(ticket) =>
+              handleExecutionAction("COMPLETE_SERVICE", ticket)
+            }
+            onSkipCustomer={(ticket) =>
+              handleExecutionAction("SKIP_CUSTOMER", ticket)
+            }
+            onCancelCustomer={(ticket) =>
+              handleExecutionAction("CANCEL_TICKET", ticket)
+            }
           />
 
           <NextCustomerCard
             customer={nextCustomer}
-            canExecute={canExecute}
+            canExecute={canPerformExecution}
             canCallNext={permissions.canCallNext}
             hasActiveCustomer={permissions.hasActiveCustomer}
             isStale={hasUnreliableData}
+            isActionPending={executionActions.isActionPending}
+            pendingAction={executionActions.pendingAction}
+            onCallNext={(ticket) => handleExecutionAction("CALL_NEXT", ticket)}
           />
         </div>
       </section>
@@ -289,8 +346,10 @@ export default function QueueExecutionPage() {
         businessId={businessId}
         queueId={queue.id}
         executionRevision={queue.executionRevision}
-        canExecute={canExecute}
+        canExecute={canPerformExecution}
         isOnline={isOnline}
+        isActionPending={executionActions.isActionPending}
+        onAction={handleExecutionAction}
       />
     </div>
   );
