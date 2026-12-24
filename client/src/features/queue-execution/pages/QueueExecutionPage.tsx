@@ -50,6 +50,7 @@ import {
   isPermanentExecutionError,
   isValidResourceId,
 } from "../utils/queue-execution.utils";
+import { EXECUTION_LAYOUT } from "../constants/execution-layout.constants";
 
 interface QueueExecutionWorkspaceProps {
   businessId: string;
@@ -203,7 +204,9 @@ function QueueExecutionWorkspace({
     if (
       !overview ||
       !canPerformExecution ||
+      !navigator.onLine ||
       confirmationLockRef.current ||
+      isExecutionDataStale(overviewQuery.dataUpdatedAt, Date.now()) ||
       !belongsToQueue(ticket) ||
       !isExecutionActionAllowed(action, ticket)
     ) {
@@ -258,8 +261,10 @@ function QueueExecutionWorkspace({
       !request ||
       !overview ||
       !canExecute ||
+      !navigator.onLine ||
       executionActions.isExecutionBlocked ||
       confirmationLockRef.current ||
+      isExecutionDataStale(overviewQuery.dataUpdatedAt, Date.now()) ||
       !belongsToQueue(request.ticket) ||
       request.expectedRevision !== overview.queue.executionRevision ||
       !isExecutionActionAllowed(request.action, request.ticket)
@@ -274,7 +279,6 @@ function QueueExecutionWorkspace({
     try {
       await executionActions.executeAction({
         action: request.action,
-
         ticket: request.ticket,
       });
     } finally {
@@ -378,7 +382,7 @@ function QueueExecutionWorkspace({
     overview;
 
   return (
-    <div className="min-w-0 space-y-6 pb-8">
+    <div className={EXECUTION_LAYOUT.PAGE}>
       {/* Queue header */}
 
       <QueueExecutionHeader
@@ -405,6 +409,7 @@ function QueueExecutionWorkspace({
       <ExecutionActionFeedback
         feedback={executionActions.feedback}
         hasUncertainRequest={executionActions.hasUncertainRequest}
+        recoveryBlocked={executionActions.recoveryBlocked}
         isActionPending={executionActions.isActionPending}
         isOnline={isOnline}
         onDismiss={executionActions.dismissFeedback}
@@ -474,7 +479,7 @@ function QueueExecutionWorkspace({
           </p>
         </div>
 
-        <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
+        <div className={EXECUTION_LAYOUT.CUSTOMER_GRID}>
           <CurrentCustomerCard
             customer={currentCustomer}
             canExecute={canPerformExecution}

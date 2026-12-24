@@ -1,7 +1,5 @@
 import {
   Gauge,
-  UsersRound,
-  UserCheck,
   Infinity as InfinityIcon,
   AlertTriangle,
   CircleCheck,
@@ -12,8 +10,6 @@ import type {
   QueueTicketStatistics,
 } from "../types/queue-execution.types";
 
-import { getCapacityPercentage } from "../utils/queue-execution.utils";
-
 interface QueueExecutionCapacityProps {
   queue: ExecutionQueue;
   statistics: QueueTicketStatistics;
@@ -21,6 +17,9 @@ interface QueueExecutionCapacityProps {
 }
 
 const NEAR_CAPACITY_THRESHOLD = 80;
+
+const isValidCount = (value: number): boolean =>
+  Number.isSafeInteger(value) && value >= 0;
 
 interface CapacityMetricProps {
   label: string;
@@ -38,7 +37,7 @@ function CapacityMetric({
       <p className="text-xs leading-5 text-gray-500 sm:text-sm">{label}</p>
 
       <p
-        className={`mt-2 break-words text-xl font-bold tabular-nums sm:text-2xl ${color}`}
+        className={`mt-2 break-words text-lg font-bold tabular-nums sm:text-2xl ${color}`}
       >
         {typeof value === "number" ? value.toLocaleString() : value}
       </p>
@@ -53,13 +52,13 @@ interface CapacityLegendProps {
 
 function CapacityLegend({ label, color }: CapacityLegendProps) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <span
         className={`size-2.5 shrink-0 rounded-sm ${color}`}
         aria-hidden="true"
       />
 
-      <span className="text-xs text-gray-500">{label}</span>
+      <span className="break-words text-xs text-gray-500">{label}</span>
     </div>
   );
 }
@@ -77,62 +76,79 @@ export default function QueueExecutionCapacity({
 
   const isUnlimited = maxCapacity === null;
 
-  const capacityPercentage = getCapacityPercentage(
+  const hasValidCounts = [
     activeTicketCount,
-    maxCapacity,
-  );
+    statistics.active,
+    statistics.waiting,
+    statistics.called,
+    statistics.inService,
+  ].every(isValidCount);
+
+  const hasValidCapacity =
+    maxCapacity === null
+      ? availableCapacity === null && !isFull
+      : Number.isSafeInteger(maxCapacity) &&
+        maxCapacity > 0 &&
+        activeTicketCount <= maxCapacity &&
+        availableCapacity === maxCapacity - activeTicketCount &&
+        isFull === (activeTicketCount === maxCapacity);
+
+  const hasValidDistribution =
+    hasConsistentState &&
+    hasValidCounts &&
+    hasValidCapacity &&
+    waitingCount + servingCount === activeTicketCount &&
+    statistics.active === activeTicketCount &&
+    servingCount <= 1;
+
+  const capacityPercentage =
+    hasValidDistribution && maxCapacity !== null
+      ? (activeTicketCount / maxCapacity) * 100
+      : null;
+
+  const waitingPercentage =
+    hasValidDistribution && maxCapacity !== null
+      ? (waitingCount / maxCapacity) * 100
+      : 0;
+
+  const servingPercentage =
+    hasValidDistribution && maxCapacity !== null
+      ? (servingCount / maxCapacity) * 100
+      : 0;
 
   const isNearCapacity =
     capacityPercentage !== null &&
     capacityPercentage >= NEAR_CAPACITY_THRESHOLD &&
     !isFull;
 
-  const hasValidDistribution =
-    hasConsistentState &&
-    waitingCount + servingCount === activeTicketCount &&
-    statistics.active === activeTicketCount &&
-    activeTicketCount >= 0 &&
-    waitingCount >= 0 &&
-    servingCount >= 0 &&
-    (maxCapacity === null ||
-      (maxCapacity > 0 && activeTicketCount <= maxCapacity));
+  const acceptsNewCustomers =
+    hasValidDistribution &&
+    queue.isActive &&
+    queue.status === "OPEN" &&
+    !isFull;
 
-  const waitingPercentage =
-    hasValidDistribution && maxCapacity !== null && maxCapacity > 0
-      ? (waitingCount / maxCapacity) * 100
-      : 0;
-
-  const servingPercentage =
-    hasValidDistribution && maxCapacity !== null && maxCapacity > 0
-      ? (servingCount / maxCapacity) * 100
-      : 0;
-
-  let statusLabel = "Available";
+  let statusLabel = "Space available";
 
   let statusStyle = "bg-emerald-50 text-emerald-700";
 
   if (!hasValidDistribution) {
     statusLabel = "Unavailable";
-
     statusStyle = "bg-red-50 text-red-700";
   } else if (isUnlimited) {
     statusLabel = "Unlimited";
-
     statusStyle = "bg-blue-50 text-blue-700";
   } else if (isFull) {
     statusLabel = "Queue full";
-
     statusStyle = "bg-red-50 text-red-700";
   } else if (isNearCapacity) {
     statusLabel = "Almost full";
-
     statusStyle = "bg-amber-50 text-amber-700";
   }
 
   return (
     <section
       aria-labelledby="queue-capacity-heading"
-      className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
+      className="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6"
     >
       {/* Header */}
 
@@ -157,29 +173,30 @@ export default function QueueExecutionCapacity({
         </div>
 
         <span
-          className={`rounded-full px-3 py-1.5 text-xs font-medium ${statusStyle}`}
+          className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ${statusStyle}`}
         >
           {statusLabel}
         </span>
       </div>
 
-      {/* Inconsistent capacity state */}
-
       {!hasValidDistribution ? (
         <div
           role="alert"
-          className="mt-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700"
+          className="mt-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700"
         >
-          <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+          <AlertTriangle
+            className="mt-0.5 size-5 shrink-0"
+            aria-hidden="true"
+          />
 
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-semibold">
               Capacity information unavailable
             </p>
 
             <p className="mt-1 text-sm leading-6">
-              The active customer count could not be reconciled with the current
-              queue statistics. Refresh the queue before continuing.
+              The queue occupancy and capacity information could not be
+              reconciled. Refresh the queue before continuing.
             </p>
           </div>
         </div>
@@ -188,10 +205,10 @@ export default function QueueExecutionCapacity({
           {/* Unlimited capacity */}
 
           {isUnlimited ? (
-            <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/50 p-5">
-              <div className="flex items-center gap-4">
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
-                  <InfinityIcon className="size-6" />
+            <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50/50 p-4 sm:p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                  <InfinityIcon className="size-6" aria-hidden="true" />
                 </div>
 
                 <div className="min-w-0">
@@ -206,37 +223,23 @@ export default function QueueExecutionCapacity({
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-4">
-                <div className="flex items-center gap-3">
-                  <UsersRound className="size-5 shrink-0 text-blue-600" />
+                <CapacityMetric
+                  label="Waiting"
+                  value={waitingCount}
+                  color="text-blue-600"
+                />
 
-                  <div>
-                    <p className="text-xs text-gray-500">Waiting</p>
-
-                    <p className="mt-1 text-xl font-bold text-gray-900 tabular-nums">
-                      {waitingCount.toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <UserCheck className="size-5 shrink-0 text-emerald-600" />
-
-                  <div>
-                    <p className="text-xs text-gray-500">Serving</p>
-
-                    <p className="mt-1 text-xl font-bold text-gray-900 tabular-nums">
-                      {servingCount.toLocaleString()}
-                    </p>
-                  </div>
-                </div>
+                <CapacityMetric
+                  label="Serving"
+                  value={servingCount}
+                  color="text-emerald-600"
+                />
               </div>
             </div>
           ) : (
-            /* Limited capacity */
-
             <div className="mt-6 space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="flex items-baseline gap-2">
+                <div className="flex flex-wrap items-baseline gap-2">
                   <span className="text-3xl font-bold tracking-tight text-gray-900 tabular-nums">
                     {activeTicketCount.toLocaleString()}
                   </span>
@@ -255,11 +258,11 @@ export default function QueueExecutionCapacity({
                         : "text-emerald-600"
                   }`}
                 >
-                  {capacityPercentage ?? 0}% occupied
+                  {Number((capacityPercentage ?? 0).toFixed(1))}% occupied
                 </span>
               </div>
 
-              {/* Segmented capacity progress bar */}
+              {/* Capacity visualization */}
 
               <div
                 role="progressbar"
@@ -271,6 +274,7 @@ export default function QueueExecutionCapacity({
                 className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100"
               >
                 <div
+                  aria-hidden="true"
                   className="h-full shrink-0 bg-blue-500 transition-[width] duration-500 motion-reduce:transition-none"
                   style={{
                     width: `${waitingPercentage}%`,
@@ -278,14 +282,13 @@ export default function QueueExecutionCapacity({
                 />
 
                 <div
+                  aria-hidden="true"
                   className="h-full shrink-0 bg-emerald-500 transition-[width] duration-500 motion-reduce:transition-none"
                   style={{
                     width: `${servingPercentage}%`,
                   }}
                 />
               </div>
-
-              {/* Progress legend */}
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <CapacityLegend
@@ -308,7 +311,7 @@ export default function QueueExecutionCapacity({
 
           {/* Capacity metrics */}
 
-          <div className="mt-6 grid grid-cols-3 gap-3 border-t border-gray-100 pt-5 sm:gap-5">
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-gray-100 pt-5 @min-[500px]/execution:grid-cols-3">
             <CapacityMetric
               label="Active customers"
               value={activeTicketCount}
@@ -322,15 +325,22 @@ export default function QueueExecutionCapacity({
 
             <CapacityMetric
               label="Maximum capacity"
-              value={maxCapacity === null ? "Unlimited" : maxCapacity}
+              value={maxCapacity ?? "Unlimited"}
             />
           </div>
 
           {/* Capacity feedback */}
 
-          {!isUnlimited && isFull ? (
+          {!queue.isActive || queue.status !== "OPEN" ? (
+            <div className="mt-5 rounded-xl bg-gray-50 p-4 text-sm leading-6 text-gray-600">
+              This queue is not currently accepting new customers.
+            </div>
+          ) : isFull ? (
             <div className="mt-5 flex items-start gap-3 rounded-xl bg-red-50 p-4 text-red-700">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+              <AlertTriangle
+                className="mt-0.5 size-5 shrink-0"
+                aria-hidden="true"
+              />
 
               <div>
                 <p className="text-sm font-semibold">
@@ -345,7 +355,10 @@ export default function QueueExecutionCapacity({
             </div>
           ) : isNearCapacity ? (
             <div className="mt-5 flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-amber-700">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+              <AlertTriangle
+                className="mt-0.5 size-5 shrink-0"
+                aria-hidden="true"
+              />
 
               <div>
                 <p className="text-sm font-semibold">
@@ -353,17 +366,15 @@ export default function QueueExecutionCapacity({
                 </p>
 
                 <p className="mt-1 text-xs leading-5">
-                  Only {availableCapacity ?? 0}{" "}
-                  {(availableCapacity ?? 0) === 1
-                    ? "space remains"
-                    : "spaces remain"}{" "}
+                  Only {availableCapacity}{" "}
+                  {availableCapacity === 1 ? "space remains" : "spaces remain"}{" "}
                   in this queue.
                 </p>
               </div>
             </div>
-          ) : queue.isActive && queue.status === "OPEN" ? (
+          ) : acceptsNewCustomers ? (
             <div className="mt-5 flex items-center gap-2 text-sm text-emerald-700">
-              <CircleCheck className="size-4 shrink-0" />
+              <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
 
               <span>Capacity is available for new customers.</span>
             </div>

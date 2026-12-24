@@ -204,6 +204,7 @@ export default function CurrentCustomerCard({
               <>
                 <Button
                   fullWidth
+                  className="min-h-11"
                   disabled={
                     actionsDisabled ||
                     !customer.actions.canStart ||

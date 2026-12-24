@@ -22,7 +22,7 @@ import CustomerRecordsPagination from "./CustomerRecordsPagination";
 import CustomerRecordsSkeleton from "./CustomerRecordsSkeleton";
 
 import CustomerEmptyState from "./CustomerEmptyState";
-
+import { EXECUTION_LAYOUT } from "../constants/execution-layout.constants";
 import { useExecutionCustomerRecords } from "../hooks/useExecutionCustomerRecords";
 
 import {
@@ -96,7 +96,8 @@ export default function CustomerRecords({
 
   const isDataStale =
     !recordsQuery.dataUpdatedAt ||
-    now - recordsQuery.dataUpdatedAt >= CUSTOMER_RECORDS_CONFIG.STALE_THRESHOLD;
+    Math.max(now, Date.now()) - recordsQuery.dataUpdatedAt >=
+      CUSTOMER_RECORDS_CONFIG.STALE_THRESHOLD;
 
   const canExecuteRecordActions =
     canExecute &&
@@ -105,7 +106,7 @@ export default function CustomerRecords({
     !isDataStale &&
     !recordsQuery.isError &&
     !recordsQuery.isPaused &&
-    !recordsQuery.isFetching &&
+    !recordsQuery.isPlaceholderData &&
     !isActionPending &&
     hasMatchingRevision;
 
@@ -175,6 +176,24 @@ export default function CustomerRecords({
     });
   }, [executionRevision, isOnline, refetchRecords]);
 
+  useEffect(() => {
+    if (!data || recordsQuery.isError) {
+      return;
+    }
+
+    const totalPages = Math.max(1, data.pagination.totalPages);
+
+    setParams((previous) => {
+      if (previous.page <= totalPages) {
+        return previous;
+      }
+
+      return {
+        ...previous,
+        page: totalPages,
+      };
+    });
+  }, [data, recordsQuery.isError]);
   // --------------------------------------------------
   // Tab changes
   // --------------------------------------------------
@@ -292,14 +311,16 @@ export default function CustomerRecords({
       : UsersRound;
 
   const showInitialLoading = recordsQuery.isPending && isOnline && !data;
-
+  const isCorrectingPage = Boolean(
+    data && params.page > Math.max(1, data.pagination.totalPages),
+  );
   const showError =
     hasPermanentError || (!data && (recordsQuery.isError || !isOnline));
 
   return (
     <section
       aria-labelledby="customer-records-heading"
-      className="min-w-0 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6"
+      className={`${EXECUTION_LAYOUT.SECTION} space-y-5`}
     >
       {/* Section header */}
 
@@ -322,16 +343,19 @@ export default function CustomerRecords({
             </p>
           </div>
         </div>
-
         <Button
           variant="outline"
           size="sm"
+          className="min-h-11 shrink-0"
           disabled={!isOnline || recordsQuery.isFetching}
           onClick={() => void recordsQuery.refetch()}
         >
           <RefreshCw
+            aria-hidden="true"
             className={`size-4 ${
-              recordsQuery.isFetching ? "animate-spin" : ""
+              recordsQuery.isFetching
+                ? "animate-spin motion-reduce:animate-none"
+                : ""
             }`}
           />
           Refresh
@@ -354,7 +378,7 @@ export default function CustomerRecords({
 
       {/* Initial loading */}
 
-      {showInitialLoading ? (
+      {showInitialLoading || isCorrectingPage ? (
         <CustomerRecordsSkeleton />
       ) : showError ? (
         /* Request failure */
@@ -449,19 +473,23 @@ export default function CustomerRecords({
 
           {data.tickets.length > 0 ? (
             <>
-              {/* Desktop table */}
+              {/* Desktop customer records */}
 
-              <CustomerRecordsTable
-                tickets={data.tickets}
-                canExecute={canExecuteRecordActions}
-                isActionPending={isActionPending}
-                onAction={onAction}
-                onViewDetails={onViewDetails}
-              />
+              <div className={EXECUTION_LAYOUT.DESKTOP_RECORDS}>
+                <div className="min-w-0 overflow-x-auto rounded-xl">
+                  <CustomerRecordsTable
+                    tickets={data.tickets}
+                    canExecute={canExecuteRecordActions}
+                    isActionPending={isActionPending}
+                    onAction={onAction}
+                    onViewDetails={onViewDetails}
+                  />
+                </div>
+              </div>
 
-              {/* Mobile and tablet cards */}
+              {/* Mobile and tablet customer records */}
 
-              <div className="grid gap-3 md:grid-cols-2 xl:hidden">
+              <div className={EXECUTION_LAYOUT.MOBILE_RECORDS_GRID}>
                 {data.tickets.map((ticket) => (
                   <CustomerRecordCard
                     key={ticket.id}
