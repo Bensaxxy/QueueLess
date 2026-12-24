@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+
 import {
   ListOrdered,
   Pencil,
@@ -36,9 +38,15 @@ export default function QueueCard({
   onShare,
   onAction,
 }: QueueCardProps) {
+  const navigate = useNavigate();
+
   const hasActiveServices = queue.services.some((service) => service.isActive);
 
   const canClose = queue.activeTicketCount === 0;
+
+  const handleManageQueue = () => {
+    navigate(`/dashboard/queues/${queue.id}/manage`);
+  };
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -112,14 +120,21 @@ export default function QueueCard({
 
       <div className="mt-5 space-y-3 border-t border-gray-100 pt-4">
         {!queue.isActive ? (
-          <Button
-            variant="outline"
-            fullWidth
-            onClick={() => onAction(queue, "restore")}
-          >
-            <ArchiveRestore className="size-4" />
-            Restore queue
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              fullWidth
+              onClick={() => onAction(queue, "restore")}
+            >
+              <ArchiveRestore className="size-4" />
+              Restore queue
+            </Button>
+
+            <Button variant="secondary" fullWidth onClick={handleManageQueue}>
+              View customer history
+              <ArrowUpRight className="size-4" />
+            </Button>
+          </>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -184,13 +199,11 @@ export default function QueueCard({
               )}
             </div>
 
-            <Button
-              variant="secondary"
-              fullWidth
-              disabled
-              title="Available in Phase 4.7"
-            >
-              Manage customers
+            <Button variant="secondary" fullWidth onClick={handleManageQueue}>
+              {queue.status === "CLOSED"
+                ? "View customers"
+                : "Manage customers"}
+
               <ArrowUpRight className="size-4" />
             </Button>
           </>

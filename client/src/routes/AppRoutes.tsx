@@ -1,5 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 
+import { ChartNoAxesCombined, UsersRound } from "lucide-react";
+
 import AuthLayout from "../components/layouts/AuthLayout";
 
 import HomePage from "../pages/HomePage";
@@ -16,23 +18,37 @@ import ForgotPasswordPage from "../features/auth/pages/ForgotPasswordPage";
 
 import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
 
+import VerifyEmailPage from "../features/auth/pages/VerifyEmailPage";
+
+import CheckYourEmailPage from "../features/auth/pages/CheckYourEmailPage";
+
+import BusinessOnboardingPage from "../features/business/pages/BusinessOnboardingPage";
+
+import BusinessSetupSuccessPage from "../features/business/pages/BusinessSetupSuccessPage";
+
+import ComingSoonPage from "../features/dashboard/pages/ComingSoonPage";
+
+import DashboardPage from "../features/dashboard/pages/DashboardPage";
+
+import ServicesPage from "../features/services/pages/ServicesPage";
+
+import SettingsPage from "../features/settings/pages/SettingsPage";
+
+import QueuesPage from "../features/queues/pages/QueuesPage";
+
+import PublicQueuePage from "../features/public-queue/pages/PublicQueuePage";
+
+import CustomerTicketPage from "../features/customer-tickets/pages/CustomerTicketPage";
+
+import QueueExecutionPage from "../features/queue-execution/pages/QueueExecutionPage";
+
+import DashboardLayout from "../layouts/DashboardLayout";
+
 import GuestRoute from "./GuestRoute";
 
 import ProtectedRoute from "./ProtectedRoute";
-import VerifyEmailPage from "../features/auth/pages/VerifyEmailPage";
-import CheckYourEmailPage from "../features/auth/pages/CheckYourEmailPage";
-import BusinessOnboardingPage from "../features/business/pages/BusinessOnboardingPage";
-import BusinessSetupSuccessPage from "../features/business/pages/BusinessSetupSuccessPage";
+
 import BusinessRoute from "./BusinessRoute";
-import ComingSoonPage from "../features/dashboard/pages/ComingSoonPage";
-import DashboardPage from "../features/dashboard/pages/DashboardPage";
-import DashboardLayout from "../layouts/DashboardLayout";
-import { ChartNoAxesCombined, UsersRound } from "lucide-react";
-import ServicesPage from "../features/services/pages/ServicesPage";
-import SettingsPage from "../features/settings/pages/SettingsPage";
-import QueuesPage from "../features/queues/pages/QueuesPage";
-import PublicQueuePage from "../features/public-queue/pages/PublicQueuePage";
-import CustomerTicketPage from "../features/customer-tickets/pages/CustomerTicketPage";
 
 export default function AppRoutes() {
   return (
@@ -41,10 +57,14 @@ export default function AppRoutes() {
 
       <Route path="/" element={<HomePage />} />
 
+      {/* Public queue */}
+
       <Route
         path="/join/:businessSlug/:queueSlug"
         element={<PublicQueuePage />}
       />
+
+      {/* Customer digital ticket */}
 
       <Route path="/ticket/:ticketId" element={<CustomerTicketPage />} />
 
@@ -60,14 +80,17 @@ export default function AppRoutes() {
         </Route>
       </Route>
 
-      {/* Public password reset route */}
+      {/* Public password reset */}
 
       <Route element={<AuthLayout />}>
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
 
+      {/* Email verification */}
+
       <Route element={<AuthLayout />}>
         <Route path="/check-email" element={<CheckYourEmailPage />} />
+
         <Route path="/verify-email" element={<VerifyEmailPage />} />
       </Route>
 
@@ -85,11 +108,26 @@ export default function AppRoutes() {
 
         <Route element={<BusinessRoute />}>
           <Route path="/dashboard" element={<DashboardLayout />}>
+            {/* Dashboard */}
+
             <Route index element={<DashboardPage />} />
+
+            {/* Queue configuration */}
 
             <Route path="queues" element={<QueuesPage />} />
 
+            {/* Queue execution */}
+
+            <Route
+              path="queues/:queueId/manage"
+              element={<QueueExecutionPage />}
+            />
+
+            {/* Services */}
+
             <Route path="services" element={<ServicesPage />} />
+
+            {/* Customers */}
 
             <Route
               path="customers"
@@ -102,6 +140,8 @@ export default function AppRoutes() {
               }
             />
 
+            {/* Analytics */}
+
             <Route
               path="analytics"
               element={
@@ -112,6 +152,8 @@ export default function AppRoutes() {
                 />
               }
             />
+
+            {/* Settings */}
 
             <Route path="settings" element={<SettingsPage />} />
           </Route>
