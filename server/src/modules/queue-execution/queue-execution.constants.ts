@@ -16,6 +16,12 @@ export const QUEUE_EXECUTION_CONFIG = {
   READ_RATE_LIMIT: 300,
 
   READ_RATE_LIMIT_WINDOW_MS: 60_000,
+
+  WRITE_RATE_LIMIT: 60,
+
+  WRITE_RATE_LIMIT_WINDOW_MS: 60_000,
+
+  SERVING_TICKET_INDEX_NAME: "unique_serving_ticket_per_queue",
 } as const;
 
 export const QUEUE_EXECUTION_ERROR_CODES = {

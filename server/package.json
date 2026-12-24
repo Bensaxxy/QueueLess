@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test:auth": "tsx src/scripts/test-auth.ts",
     "test:email": "tsx src/scripts/test-email.ts",
-    "test:estimation": "tsx --test src/modules/tickets/estimation/tests/queue-estimation.test.ts"
+    "test:estimation": "tsx --test src/modules/tickets/estimation/tests/queue-estimation.test.ts",
+    "migrate:queue-execution": "tsx src/scripts/migrate-queue-execution.ts"
   },
   "keywords": [],
   "author": "",

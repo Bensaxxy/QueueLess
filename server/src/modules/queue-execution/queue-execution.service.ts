@@ -47,7 +47,7 @@ import type {
   QueueTicketStatistics,
 } from "./queue-execution.types";
 
-const TICKET_RESPONSE_FIELDS = [
+export const TICKET_RESPONSE_FIELDS = [
   "_id",
   "businessId",
   "queueId",
@@ -71,7 +71,7 @@ const TICKET_RESPONSE_FIELDS = [
   "updatedAt",
 ].join(" ");
 
-const FIFO_SORT = {
+export const FIFO_SORT = {
   queuedAt: 1,
   ticketNumber: 1,
   _id: 1,
@@ -246,7 +246,7 @@ const getTicketStatistics = async (
   };
 };
 
-const getExecutionState = async (
+export const getExecutionState = async (
   businessId: mongoose.Types.ObjectId,
 
   queue: {

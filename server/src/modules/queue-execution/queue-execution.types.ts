@@ -173,3 +173,19 @@ export interface ExecutionTicketListParams {
 
   sortOrder: ExecutionSortOrder;
 }
+
+export type QueueExecutionAction = "CALL_NEXT" | "START_SERVICE";
+
+export interface QueueExecutionActionResponse {
+  action: QueueExecutionAction;
+
+  ticket: BusinessTicketResponse;
+
+  statistics: QueueTicketStatistics;
+
+  executionRevision: number;
+
+  alreadyApplied: boolean;
+
+  executedAt: string;
+}

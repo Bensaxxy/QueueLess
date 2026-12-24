@@ -246,4 +246,25 @@ ticketSchema.index({
   serviceId: 1,
 });
 
+// Only one called or in-service customer per queue.
+ticketSchema.index(
+  {
+    queueId: 1,
+  },
+  {
+    name: "unique_serving_ticket_per_queue",
+
+    unique: true,
+
+    partialFilterExpression: {
+      status: {
+        $in: [
+          TicketStatus.CALLED,
+          TicketStatus.IN_SERVICE,
+        ],
+      },
+    },
+  },
+);
+
 export const Ticket = model<ITicket>("Ticket", ticketSchema);

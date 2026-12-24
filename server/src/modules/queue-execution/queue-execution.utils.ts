@@ -1,10 +1,6 @@
-
 import type { Types } from "mongoose";
 
-import {
-  QueueStatus,
-  TicketStatus,
-} from "../../types/enums";
+import { QueueStatus, TicketStatus } from "../../types/enums";
 
 import { ApiError } from "../../utils/api-error";
 
@@ -78,76 +74,51 @@ interface TicketResponseSource {
   updatedAt: Date;
 }
 
-export const escapeRegex = (
-  value: string
-): string => {
-  return value.replace(
-    /[.*+?^${}()|[\]\\]/g,
-    "\\$&"
-  );
+export const escapeRegex = (value: string): string => {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
-export const occupiesQueueCapacity = (
-  status: TicketStatus
-): boolean => {
-  return ACTIVE_TICKET_STATUSES.includes(
-    status
-  );
+export const occupiesQueueCapacity = (status: TicketStatus): boolean => {
+  return ACTIVE_TICKET_STATUSES.includes(status);
 };
 
 export const isValidTicketTransition = (
   currentStatus: TicketStatus,
-  nextStatus: TicketStatus
+  nextStatus: TicketStatus,
 ): boolean => {
   return (
-    ALLOWED_TICKET_TRANSITIONS[
-      currentStatus
-    ]?.includes(nextStatus) ?? false
+    ALLOWED_TICKET_TRANSITIONS[currentStatus]?.includes(nextStatus) ?? false
   );
 };
 
 export const assertValidTicketTransition = (
   currentStatus: TicketStatus,
-  nextStatus: TicketStatus
+  nextStatus: TicketStatus,
 ): void => {
-  if (
-    !isValidTicketTransition(
-      currentStatus,
-      nextStatus
-    )
-  ) {
+  if (!isValidTicketTransition(currentStatus, nextStatus)) {
     throw new ApiError(
       409,
       `Cannot change a ticket from ${currentStatus} to ${nextStatus}.`,
       [],
-      QUEUE_EXECUTION_ERROR_CODES
-        .INVALID_TICKET_TRANSITION
+      QUEUE_EXECUTION_ERROR_CODES.INVALID_TICKET_TRANSITION,
     );
   }
 };
 
 export const canProcessQueue = (
   status: QueueStatus,
-  isActive: boolean
+  isActive: boolean,
 ): boolean => {
-  return (
-    isActive &&
-    EXECUTABLE_QUEUE_STATUSES.includes(
-      status
-    )
-  );
+  return isActive && EXECUTABLE_QUEUE_STATUSES.includes(status);
 };
 
 export const getTicketActionPermissions = (
   ticketId: string,
   status: TicketStatus,
-  context: ExecutionActionContext
+  context: ExecutionActionContext,
 ): TicketActionPermissions => {
   const canProcess =
-    canProcessQueue(
-      context.queueStatus,
-      context.isQueueActive
-    ) &&
+    canProcessQueue(context.queueStatus, context.isQueueActive) &&
     context.hasConsistentState;
 
   return {
@@ -157,24 +128,15 @@ export const getTicketActionPermissions = (
       !context.hasActiveCustomer &&
       context.nextTicketId === ticketId,
 
-    canStart:
-      canProcess &&
-      status === TicketStatus.CALLED,
+    canStart: canProcess && status === TicketStatus.CALLED,
 
-    canComplete:
-      canProcess &&
-      status === TicketStatus.IN_SERVICE,
+    canComplete: canProcess && status === TicketStatus.IN_SERVICE,
 
-    canSkip:
-      canProcess &&
-      status === TicketStatus.CALLED,
+    canSkip: canProcess && status === TicketStatus.CALLED,
 
     canCancel:
       context.hasConsistentState &&
-      (
-        status === TicketStatus.WAITING ||
-        status === TicketStatus.CALLED
-      ),
+      (status === TicketStatus.WAITING || status === TicketStatus.CALLED),
 
     canRequeue:
       canProcess &&
@@ -183,99 +145,59 @@ export const getTicketActionPermissions = (
   };
 };
 
-const toNullableISOString = (
-  date?: Date | null
-): string | null => {
-  return date
-    ? date.toISOString()
-    : null;
+const toNullableISOString = (date?: Date | null): string | null => {
+  return date ? date.toISOString() : null;
 };
 
 export const serializeBusinessTicket = (
   ticket: TicketResponseSource,
-  context: ExecutionActionContext
+  context: ExecutionActionContext,
 ): BusinessTicketResponse => {
   const id = ticket._id.toString();
 
   return {
     id,
 
-    businessId:
-      ticket.businessId.toString(),
+    businessId: ticket.businessId.toString(),
 
-    queueId:
-      ticket.queueId.toString(),
+    queueId: ticket.queueId.toString(),
 
-    serviceId:
-      ticket.serviceId.toString(),
+    serviceId: ticket.serviceId.toString(),
 
-    ticketNumber:
-      ticket.ticketNumber,
+    ticketNumber: ticket.ticketNumber,
 
-    ticketCode:
-      ticket.ticketCode,
+    ticketCode: ticket.ticketCode,
 
-    customerName:
-      ticket.customerName,
+    customerName: ticket.customerName,
 
-    customerEmail:
-      ticket.customerEmail ?? null,
+    customerEmail: ticket.customerEmail ?? null,
 
-    customerPhone:
-      ticket.customerPhone ?? null,
+    customerPhone: ticket.customerPhone ?? null,
 
-    serviceName:
-      ticket.serviceName ??
-      "Service unavailable",
+    serviceName: ticket.serviceName ?? "Service unavailable",
 
-    estimatedServiceDuration:
-      ticket.estimatedServiceDuration,
+    estimatedServiceDuration: ticket.estimatedServiceDuration,
 
-    status:
-      ticket.status,
+    status: ticket.status,
 
-    joinedAt:
-      ticket.joinedAt.toISOString(),
+    joinedAt: ticket.joinedAt.toISOString(),
 
-    queuedAt:
-      ticket.queuedAt.toISOString(),
+    queuedAt: ticket.queuedAt.toISOString(),
 
-    calledAt:
-      toNullableISOString(
-        ticket.calledAt
-      ),
+    calledAt: toNullableISOString(ticket.calledAt),
 
-    startedAt:
-      toNullableISOString(
-        ticket.startedAt
-      ),
+    startedAt: toNullableISOString(ticket.startedAt),
 
-    completedAt:
-      toNullableISOString(
-        ticket.completedAt
-      ),
+    completedAt: toNullableISOString(ticket.completedAt),
 
-    skippedAt:
-      toNullableISOString(
-        ticket.skippedAt
-      ),
+    skippedAt: toNullableISOString(ticket.skippedAt),
 
-    cancelledAt:
-      toNullableISOString(
-        ticket.cancelledAt
-      ),
+    cancelledAt: toNullableISOString(ticket.cancelledAt),
 
-    createdAt:
-      ticket.createdAt.toISOString(),
+    createdAt: ticket.createdAt.toISOString(),
 
-    updatedAt:
-      ticket.updatedAt.toISOString(),
+    updatedAt: ticket.updatedAt.toISOString(),
 
-    actions:
-      getTicketActionPermissions(
-        id,
-        ticket.status,
-        context
-      ),
+    actions: getTicketActionPermissions(id, ticket.status, context),
   };
 };

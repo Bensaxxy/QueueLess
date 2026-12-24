@@ -25,6 +25,8 @@ export interface IQueue {
 
   activeTicketCount: number;
 
+  executionRevision: number;
+
   isActive: boolean;
 
   createdAt: Date;
@@ -143,6 +145,18 @@ const queueSchema = new Schema<IQueue>(
       },
     },
 
+    executionRevision: {
+      type: Number,
+      default: 0,
+      required: true,
+      min: 0,
+
+      validate: {
+        validator: Number.isSafeInteger,
+        message: "Invalid queue execution revision.",
+      },
+    },
+
     isActive: {
       type: Boolean,
       default: true,
@@ -163,6 +177,7 @@ const queueSchema = new Schema<IQueue>(
 
         delete response._id;
         delete response.nextTicketNumber;
+        delete response.executionRevision;
 
         return response;
       },
