@@ -1,130 +1,95 @@
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 
-import type {
-  AnalyticsQuery,
-  AnalyticsComparisonQuery,
-  AnalyticsSortField,
-  AnalyticsSortOrder,
-} from "../types/analytics.types";
-
-import type {
-  AnalyticsPerformanceView,
-  AnalyticsPerformanceControlsState,
-} from "../types/analytics-performance.types";
-
-import {
-  DEFAULT_ANALYTICS_PERFORMANCE_CONTROLS,
-  ANALYTICS_PERFORMANCE_LIMITS,
-} from "../constants/analytics-performance.constants";
-
-import { ANALYTICS_SORT_FIELD_OPTIONS } from "../constants/analytics.constants";
+import { ANALYTICS_PERFORMANCE_LIMITS } from "../constants/analytics-performance.constants";
 
 import { getPerformanceDefaultSortOrder } from "../utils/analytics-performance.utils";
 
-export const useAnalyticsPerformance = (query: AnalyticsQuery) => {
-  const [controls, setControls] = useState<AnalyticsPerformanceControlsState>(
-    () => ({
-      ...DEFAULT_ANALYTICS_PERFORMANCE_CONTROLS,
-    }),
-  );
+import type { AnalyticsComparisonQuery } from "../types/analytics.types";
 
-  const setSortBy = useCallback((sortBy: AnalyticsSortField) => {
-    const isSupported = ANALYTICS_SORT_FIELD_OPTIONS.some(
-      (option) => option.value === sortBy,
-    );
+import type { AnalyticsPerformanceView } from "../types/analytics-performance.types";
 
-    if (!isSupported) {
-      return;
-    }
+type PerformanceState = Pick<
+  AnalyticsComparisonQuery,
+  "sortBy" | "sortOrder" | "limit"
+>;
 
-    setControls((previous) => ({
-      ...previous,
+type SortField = PerformanceState["sortBy"];
+
+type SortOrder = PerformanceState["sortOrder"];
+
+interface UseAnalyticsPerformanceOptions {
+  state: PerformanceState;
+
+  comparisonQuery: AnalyticsComparisonQuery;
+
+  onChange: (state: PerformanceState) => void;
+
+  onReset: () => void;
+}
+
+export const useAnalyticsPerformance = ({
+  state,
+  comparisonQuery,
+  onChange,
+  onReset,
+}: UseAnalyticsPerformanceOptions) => {
+  const [view, setView] = useState<AnalyticsPerformanceView>("chart");
+
+  const setSortBy = (sortBy: SortField) => {
+    onChange({
+      ...state,
       sortBy,
       sortOrder: getPerformanceDefaultSortOrder(sortBy),
-    }));
-  }, []);
+    });
+  };
 
-  const setSortOrder = useCallback((sortOrder: AnalyticsSortOrder) => {
+  const setSortOrder = (sortOrder: SortOrder) => {
     if (sortOrder !== "asc" && sortOrder !== "desc") {
       return;
     }
 
-    setControls((previous) => ({
-      ...previous,
+    onChange({
+      ...state,
       sortOrder,
-    }));
-  }, []);
-
-  const setLimit = useCallback((limit: number) => {
-    const isSupported = ANALYTICS_PERFORMANCE_LIMITS.some(
-      (value) => value === limit,
-    );
-
-    if (!isSupported) {
-      return;
-    }
-
-    setControls((previous) => ({
-      ...previous,
-      limit,
-    }));
-  }, []);
-
-  const setView = useCallback((view: AnalyticsPerformanceView) => {
-    if (view !== "chart" && view !== "table") {
-      return;
-    }
-
-    setControls((previous) => ({
-      ...previous,
-      view,
-    }));
-  }, []);
-
-  const sortByColumn = useCallback((sortBy: AnalyticsSortField) => {
-    const isSupported = ANALYTICS_SORT_FIELD_OPTIONS.some(
-      (option) => option.value === sortBy,
-    );
-
-    if (!isSupported) {
-      return;
-    }
-
-    setControls((previous) => ({
-      ...previous,
-
-      sortBy,
-
-      sortOrder:
-        previous.sortBy === sortBy
-          ? previous.sortOrder === "asc"
-            ? "desc"
-            : "asc"
-          : getPerformanceDefaultSortOrder(sortBy),
-    }));
-  }, []);
-
-  const resetControls = useCallback(() => {
-    setControls({
-      ...DEFAULT_ANALYTICS_PERFORMANCE_CONTROLS,
     });
-  }, []);
+  };
 
-  const comparisonQuery = useMemo<AnalyticsComparisonQuery>(
-    () => ({
-      ...query,
+  const setLimit = (limit: number) => {
+    if (!ANALYTICS_PERFORMANCE_LIMITS.some((value) => value === limit)) {
+      return;
+    }
 
-      sortBy: controls.sortBy,
+    onChange({
+      ...state,
+      limit,
+    });
+  };
 
-      sortOrder: controls.sortOrder,
+  const sortByColumn = (sortBy: SortField) => {
+    const sortOrder =
+      state.sortBy === sortBy
+        ? state.sortOrder === "asc"
+          ? "desc"
+          : "asc"
+        : getPerformanceDefaultSortOrder(sortBy);
 
-      limit: controls.limit,
-    }),
-    [query, controls.sortBy, controls.sortOrder, controls.limit],
-  );
+    onChange({
+      ...state,
+      sortBy,
+      sortOrder,
+    });
+  };
+
+  const resetControls = () => {
+    setView("chart");
+    onReset();
+  };
 
   return {
-    controls,
+    controls: {
+      ...state,
+      view,
+    },
     comparisonQuery,
     setSortBy,
     setSortOrder,

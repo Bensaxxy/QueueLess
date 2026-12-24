@@ -18,6 +18,8 @@ import Button from "../components/ui/Button";
 
 import Spinner from "../components/ui/Spinner";
 
+import { APP_ROUTES } from "./route.constants";
+
 const BusinessRoute = () => {
   const businessQuery = useBusiness();
 
@@ -72,7 +74,7 @@ const BusinessRoute = () => {
   if (!business) {
     return (
       <Navigate
-        to="/business/setup"
+        to={APP_ROUTES.BUSINESS_SETUP}
         replace
       />
     );
@@ -97,7 +99,7 @@ const BusinessRoute = () => {
           </p>
 
           <Link
-            to="/"
+            to={APP_ROUTES.HOME}
             className="mt-6 inline-flex text-sm font-medium text-emerald-700 hover:underline"
           >
             Return to homepage

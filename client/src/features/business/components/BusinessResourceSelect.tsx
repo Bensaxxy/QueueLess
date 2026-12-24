@@ -87,7 +87,7 @@ export default function BusinessResourceSelect({
         htmlFor={inputId}
         className={
           showLabel
-            ? "block text-sm font-medium text-slate-700 dark:text-slate-300"
+            ? "block text-sm font-medium text-gray-700 "
             : "sr-only"
         }
       >
@@ -103,10 +103,10 @@ export default function BusinessResourceSelect({
         onChange={(event) => {
           onChange(event.target.value || null);
         }}
-        className={`min-h-11 w-full rounded-lg border bg-white px-3 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-900 dark:text-slate-200 ${
+        className={`min-h-11 w-full rounded-lg border bg-white px-3 text-sm text-gray-700 outline-none focus:ring-2 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60   ${
           validationError
             ? "border-red-400"
-            : "border-slate-200 dark:border-slate-700"
+            : "border-gray-200 "
         }`}
       >
         <option value="">{labels.all}</option>
@@ -143,8 +143,8 @@ export default function BusinessResourceSelect({
           id={descriptionId}
           className={`text-xs ${
             validationError
-              ? "text-red-600 dark:text-red-400"
-              : "text-slate-500 dark:text-slate-400"
+              ? "text-red-600 "
+              : "text-gray-500 "
           }`}
         >
           {helperText}

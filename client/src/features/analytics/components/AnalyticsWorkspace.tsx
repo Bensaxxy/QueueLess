@@ -1,14 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AlertCircle } from "lucide-react";
 
 import { useAnalyticsFilters } from "../hooks/useAnalyticsFilters";
+
+import { useResourceRouteFilters } from "../../../hooks/useResourceRouteFilters";
+
+import { useAccessibleQueryData } from "../../../hooks/useAccessibleQueryData";
 
 import { useAnalyticsOverview } from "../hooks/useAnalyticsOverview";
 
 import { useAnalyticsRefresh } from "../hooks/useAnalyticsRefresh";
 
 import { useAnalyticsRequestStatus } from "../hooks/useAnalyticsRequestStatus";
+
+import { useAnalyticsRateLimitRecovery } from "../hooks/useAnalyticsRateLimitRecovery";
 
 import { useBusinessResources } from "../../business/hooks/useBusinessResources";
 
@@ -36,24 +42,97 @@ import AnalyticsRequestStatus from "./AnalyticsRequestStatus";
 import AnalyticsSectionNavigation from "./AnalyticsSectionNavigation";
 import AnalyticsSection from "./AnalyticsSection";
 
-interface AnalyticsWorkspaceBusiness {
-  id: string;
-
-  timezone?: string | null;
-}
-
 interface AnalyticsWorkspaceProps {
-  business: AnalyticsWorkspaceBusiness;
+  business: {
+    id: string;
+
+    timezone?: string | null;
+  };
+
+  initialQueueId?: string | null;
+
+  initialServiceId?: string | null;
 }
 
 export default function AnalyticsWorkspace({
   business,
+  initialQueueId,
+  initialServiceId,
 }: AnalyticsWorkspaceProps) {
   const [refreshFeedback, setRefreshFeedback] = useState<string | null>(null);
 
+  const routeFilters = useResourceRouteFilters();
+
   const filters = useAnalyticsFilters({
     businessTimezone: business.timezone,
+    initialQueueId,
+    initialServiceId,
   });
+
+  const urlQueueId = routeFilters.filters.queueId;
+
+  const urlServiceId = routeFilters.filters.serviceId;
+
+  const appliedQueueId = filters.appliedFilters.queueId;
+
+  const appliedServiceId = filters.appliedFilters.serviceId;
+
+  const applyResourceScope = filters.applyResourceScope;
+
+  const updateRouteFilters = routeFilters.updateRouteFilters;
+
+  const previousScope = useRef({
+    urlQueueId,
+    urlServiceId,
+    appliedQueueId,
+    appliedServiceId,
+  });
+
+  useEffect(() => {
+    const previous = previousScope.current;
+
+    const urlChanged =
+      previous.urlQueueId !== urlQueueId ||
+      previous.urlServiceId !== urlServiceId;
+
+    const appliedChanged =
+      previous.appliedQueueId !== appliedQueueId ||
+      previous.appliedServiceId !== appliedServiceId;
+
+    previousScope.current = {
+      urlQueueId,
+      urlServiceId,
+      appliedQueueId,
+      appliedServiceId,
+    };
+
+    const scopesMatch =
+      urlQueueId === appliedQueueId &&
+      urlServiceId === appliedServiceId;
+
+    if (scopesMatch) {
+      return;
+    }
+
+    if (urlChanged) {
+      applyResourceScope(urlQueueId, urlServiceId);
+      return;
+    }
+
+    if (appliedChanged) {
+      updateRouteFilters({
+        queueId: appliedQueueId,
+        serviceId: appliedServiceId,
+      });
+    }
+  }, [
+    urlQueueId,
+    urlServiceId,
+    appliedQueueId,
+    appliedServiceId,
+    applyResourceScope,
+    updateRouteFilters,
+  ]);
 
   const businessResources = useBusinessResources(business.id);
 
@@ -73,7 +152,13 @@ export default function AnalyticsWorkspace({
 
   const overview = useAnalyticsOverview(business.id, filters.analyticsQuery);
 
+  const accessibleOverview = useAccessibleQueryData(overview);
+
+  const overviewData = accessibleOverview.data;
+
   const requestStatus = useAnalyticsRequestStatus(business.id);
+
+  useAnalyticsRateLimitRecovery(business.id);
 
   const refresh = useAnalyticsRefresh(business.id);
 
@@ -129,7 +214,7 @@ export default function AnalyticsWorkspace({
     });
   };
 
-  const data = overview.data;
+  const data = overviewData;
 
   const isReportStale =
     overview.isError ||
@@ -315,7 +400,7 @@ export default function AnalyticsWorkspace({
         <AnalyticsPerformanceSection
           key={business.id}
           businessId={business.id}
-          query={filters.analyticsQuery}
+          filters={filters}
           remainingCooldownSeconds={requestStatus.remainingCooldownSeconds}
         />
       </AnalyticsSection>

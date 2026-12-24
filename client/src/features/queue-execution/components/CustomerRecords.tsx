@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { useQueueManagementRouteTab } from "../../queues/hooks/useQueueManagementRouteTab";
+
 import {
   UsersRound,
   SearchX,
@@ -43,10 +45,14 @@ import type {
   CustomerRecordDetailsHandler,
 } from "../types/customer-records.types";
 
+import type { ExecutionQueue } from "../types/queue-execution.types";
+
 interface CustomerRecordsProps {
   businessId: string;
 
   queueId: string;
+
+  queue: Pick<ExecutionQueue, "isActive" | "status">;
 
   executionRevision: number;
 
@@ -64,6 +70,7 @@ interface CustomerRecordsProps {
 export default function CustomerRecords({
   businessId,
   queueId,
+  queue,
   executionRevision,
   canExecute,
   isOnline,
@@ -71,15 +78,29 @@ export default function CustomerRecords({
   onAction,
   onViewDetails,
 }: CustomerRecordsProps) {
-  const [activeTab, setActiveTab] = useState<CustomerRecordsTab>("waiting");
+  const {
+    activeTab,
+    setActiveTab,
+    isReadOnly,
+  } = useQueueManagementRouteTab({
+    isArchived: !queue.isActive,
+    status: queue.status,
+  });
 
   const [search, setSearch] = useState("");
 
   const [now, setNow] = useState(() => Date.now());
 
-  const [params, setParams] = useState<CustomerRecordsParams>(
-    DEFAULT_CUSTOMER_RECORDS_PARAMS,
-  );
+  const [params, setParams] = useState<CustomerRecordsParams>(() => ({
+    ...DEFAULT_CUSTOMER_RECORDS_PARAMS,
+    status: CUSTOMER_RECORDS_TAB_STATUS[activeTab],
+    sortBy:
+      activeTab === "history" || activeTab === "all"
+        ? "updatedAt"
+        : "queueOrder",
+    sortOrder:
+      activeTab === "history" || activeTab === "all" ? "desc" : "asc",
+  }));
 
   const normalizedSearch = search.trim();
 
@@ -100,6 +121,7 @@ export default function CustomerRecords({
       CUSTOMER_RECORDS_CONFIG.STALE_THRESHOLD;
 
   const canExecuteRecordActions =
+    !isReadOnly &&
     canExecute &&
     isOnline &&
     !isSearchPending &&

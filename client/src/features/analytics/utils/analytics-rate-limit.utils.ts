@@ -62,6 +62,20 @@ export const clearAnalyticsRateLimit = (businessId: string): void => {
   }
 };
 
+export const clearExpiredAnalyticsRateLimit = (
+  businessId: string,
+): boolean => {
+  const until = getAnalyticsRateLimitUntil(businessId);
+
+  if (!until || until > Date.now()) {
+    return false;
+  }
+
+  clearAnalyticsRateLimit(businessId);
+
+  return true;
+};
+
 export const clearAllAnalyticsRateLimits = (): void => {
   if (cooldowns.size === 0) {
     return;

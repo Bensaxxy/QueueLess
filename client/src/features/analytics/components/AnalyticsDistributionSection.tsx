@@ -2,6 +2,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import { useAccessibleQueryData } from "../../../hooks/useAccessibleQueryData";
+
 import type {
   AnalyticsQuery,
 } from "../types/analytics.types";
@@ -82,11 +84,13 @@ export default function AnalyticsDistributionSection({
     query,
   );
 
-  const statusData =
-    statusDistribution.data;
+  const statusAccessibleData = useAccessibleQueryData(statusDistribution);
 
-  const peakHoursData =
-    peakHours.data;
+  const peakHoursAccessibleData = useAccessibleQueryData(peakHours);
+
+  const statusData = statusAccessibleData.data;
+
+  const peakHoursData = peakHoursAccessibleData.data;
 
   const isStatusStale =
     statusDistribution.isError ||

@@ -25,6 +25,7 @@ import PasswordInput from "../../../components/ui/PasswordInput";
 import { getApiError } from "../../../lib/api-error";
 
 import { cn } from "../../../lib/utils";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 import {
   changePasswordSchema,
@@ -186,7 +187,7 @@ const ChangePasswordModal = ({ onClose }: ChangePasswordModalProps) => {
 
       toast.success("Password updated successfully. Please sign in again.");
 
-      navigate("/login", {
+      navigate(APP_ROUTES.LOGIN, {
         replace: true,
 
         state: {
@@ -227,7 +228,7 @@ const ChangePasswordModal = ({ onClose }: ChangePasswordModalProps) => {
       }
 
       if (apiError.statusCode === 401 || apiError.statusCode === 403) {
-        navigate("/login", {
+      navigate(APP_ROUTES.LOGIN, {
           replace: true,
         });
 

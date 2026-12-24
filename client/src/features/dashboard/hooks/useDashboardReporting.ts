@@ -6,9 +6,13 @@ import { useAnalyticsRefresh } from "../../analytics/hooks/useAnalyticsRefresh";
 
 import { useAnalyticsRequestStatus } from "../../analytics/hooks/useAnalyticsRequestStatus";
 
+import { useAnalyticsRateLimitRecovery } from "../../analytics/hooks/useAnalyticsRateLimitRecovery";
+
 import { resolveAnalyticsTimezone } from "../../analytics/utils/analytics-date.utils";
 
 import { getAnalyticsErrorDetails } from "../../analytics/utils/analytics-error.utils";
+
+import { shouldSuppressCachedData } from "../../../lib/errors/api-error.utils";
 
 import type { AnalyticsQuery } from "../../analytics/types/analytics.types";
 
@@ -39,14 +43,13 @@ export const useDashboardReporting = ({
 
   const requestStatus = useAnalyticsRequestStatus(businessId);
 
+  useAnalyticsRateLimitRecovery(businessId ?? "");
+
   const errorDetails = report.error
     ? getAnalyticsErrorDetails(report.error)
     : null;
 
-  const isAccessDenied =
-    errorDetails?.category === "authentication" ||
-    errorDetails?.category === "authorization" ||
-    errorDetails?.category === "not-found";
+  const isAccessDenied = shouldSuppressCachedData(report.error);
 
   // Never display cached business reports after
   // an explicit access-denied response.

@@ -24,30 +24,38 @@ import ProtectedRoute from "./ProtectedRoute";
 import BusinessRoute from "./BusinessRoute";
 import AnalyticsPage from "../pages/dashboard/AnalyticsPage";
 import CustomersPage from "../pages/dashboard/CustomersPage";
+import {
+  APP_ROUTES,
+  ROUTE_PATTERNS,
+  DASHBOARD_ROUTE_SEGMENTS,
+} from "./route.constants";
 
 export default function AppRoutes() {
   return (
     <Routes>
       {/* Public homepage */}
 
-      <Route path="/" element={<HomePage />} />
+      <Route path={APP_ROUTES.HOME} element={<HomePage />} />
 
       {/* Public queue */}
 
       <Route
-        path="/join/:businessSlug/:queueSlug"
+        path={ROUTE_PATTERNS.PUBLIC_QUEUE}
         element={<PublicQueuePage />}
       />
 
       {/* Customer digital ticket */}
 
-      <Route path="/ticket/:ticketId" element={<CustomerTicketPage />} />
+      <Route
+        path={ROUTE_PATTERNS.CUSTOMER_TICKET}
+        element={<CustomerTicketPage />}
+      />
 
       {/* Guest-only authentication routes */}
 
       <Route element={<GuestRoute />}>
         <Route element={<AuthLayout />}>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path={APP_ROUTES.LOGIN} element={<LoginPage />} />
 
           <Route path="/register" element={<RegisterPage />} />
 
@@ -74,45 +82,63 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/welcome" element={<WelcomePage />} />
 
-        <Route path="/business/setup" element={<BusinessOnboardingPage />} />
+        <Route
+          path={APP_ROUTES.BUSINESS_SETUP}
+          element={<BusinessOnboardingPage />}
+        />
 
         <Route
-          path="/business/setup-success"
+          path={APP_ROUTES.BUSINESS_SETUP_SUCCESS}
           element={<BusinessSetupSuccessPage />}
         />
 
         <Route element={<BusinessRoute />}>
-          <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route path={APP_ROUTES.DASHBOARD} element={<DashboardLayout />}>
             {/* Dashboard */}
 
             <Route index element={<DashboardPage />} />
 
             {/* Queue configuration */}
 
-            <Route path="queues" element={<QueuesPage />} />
+            <Route
+              path={DASHBOARD_ROUTE_SEGMENTS.QUEUES}
+              element={<QueuesPage />}
+            />
 
             {/* Queue execution */}
 
             <Route
-              path="queues/:queueId/manage"
+              path={DASHBOARD_ROUTE_SEGMENTS.QUEUE_MANAGEMENT}
               element={<QueueExecutionPage />}
             />
 
             {/* Services */}
 
-            <Route path="services" element={<ServicesPage />} />
+            <Route
+              path={DASHBOARD_ROUTE_SEGMENTS.SERVICES}
+              element={<ServicesPage />}
+            />
 
             {/* Customers */}
 
-            <Route path="customers" element={<CustomersPage />} />
+            <Route
+              path={DASHBOARD_ROUTE_SEGMENTS.CUSTOMERS}
+              element={<CustomersPage />}
+            />
 
             {/* Analytics */}
 
-            <Route path="analytics" element={<AnalyticsPage />} />
+            <Route
+              path={DASHBOARD_ROUTE_SEGMENTS.ANALYTICS}
+              element={<AnalyticsPage />}
+            />
 
             {/* Settings */}
 
-            <Route path="settings" element={<SettingsPage />} />
+            <Route
+              path={DASHBOARD_ROUTE_SEGMENTS.SETTINGS}
+              element={<SettingsPage />}
+            />
           </Route>
         </Route>
       </Route>

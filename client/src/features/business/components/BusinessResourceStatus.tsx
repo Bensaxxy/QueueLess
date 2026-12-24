@@ -23,7 +23,7 @@ export default function BusinessResourceStatus({
     return (
       <div
         role="alert"
-        className="flex items-start gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-400"
+        className="flex items-start gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-700  "
       >
         <ShieldAlert
           size={18}
@@ -43,7 +43,7 @@ export default function BusinessResourceStatus({
     return (
       <div
         role="status"
-        className="flex items-start gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
+        className="flex items-start gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-700  "
       >
         <WifiOff
           size={18}
@@ -64,7 +64,7 @@ export default function BusinessResourceStatus({
     return (
       <div
         role="status"
-        className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"
+        className="flex items-center gap-2 text-xs text-gray-500 "
       >
         <LoaderCircle
           size={15}
@@ -81,7 +81,7 @@ export default function BusinessResourceStatus({
     return (
       <div
         role="status"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-700  "
       >
         <div className="flex min-w-0 flex-1 items-start gap-2">
           <AlertCircle

@@ -1,4 +1,8 @@
-import type { AnalyticsQuery } from "../types/analytics.types";
+import { useAccessibleQueryData } from "../../../hooks/useAccessibleQueryData";
+
+import { ANALYTICS_CONFIG } from "../constants/analytics.constants";
+
+import type { useAnalyticsFilters } from "../hooks/useAnalyticsFilters";
 
 import { useAnalyticsPerformance } from "../hooks/useAnalyticsPerformance";
 
@@ -11,7 +15,7 @@ import AnalyticsPerformanceCard from "./performance/AnalyticsPerformanceCard";
 interface AnalyticsPerformanceSectionProps {
   businessId: string;
 
-  query: AnalyticsQuery;
+  filters: ReturnType<typeof useAnalyticsFilters>;
 
   remainingCooldownSeconds?: number;
 
@@ -20,34 +24,54 @@ interface AnalyticsPerformanceSectionProps {
 
 export default function AnalyticsPerformanceSection({
   businessId,
-  query,
+  filters,
   remainingCooldownSeconds = 0,
   onRetry,
 }: AnalyticsPerformanceSectionProps) {
-  // Independent comparison controls
+  const queueController = useAnalyticsPerformance({
+    state: filters.queuePerformance,
+    comparisonQuery: filters.queuePerformanceQuery,
+    onChange: filters.updateQueuePerformance,
+    onReset: () => {
+      filters.updateQueuePerformance({
+        sortBy: ANALYTICS_CONFIG.DEFAULT_SORT_BY,
+        sortOrder: ANALYTICS_CONFIG.DEFAULT_SORT_ORDER,
+        limit: ANALYTICS_CONFIG.DEFAULT_COMPARISON_LIMIT,
+      });
+    },
+  });
 
-  const queueController = useAnalyticsPerformance(query);
+  const serviceController = useAnalyticsPerformance({
+    state: filters.servicePerformance,
+    comparisonQuery: filters.servicePerformanceQuery,
+    onChange: filters.updateServicePerformance,
+    onReset: () => {
+      filters.updateServicePerformance({
+        sortBy: ANALYTICS_CONFIG.DEFAULT_SORT_BY,
+        sortOrder: ANALYTICS_CONFIG.DEFAULT_SORT_ORDER,
+        limit: ANALYTICS_CONFIG.DEFAULT_COMPARISON_LIMIT,
+      });
+    },
+  });
 
-  const serviceController = useAnalyticsPerformance(query);
-
-  // Queue performance request
-
-  const queuePerformance = useAnalyticsQueuePerformance(
+  const queuePerformanceQuery = useAnalyticsQueuePerformance(
     businessId,
     queueController.comparisonQuery,
   );
 
-  // Service performance request
-
-  const servicePerformance = useAnalyticsServicePerformance(
+  const servicePerformanceQuery = useAnalyticsServicePerformance(
     businessId,
     serviceController.comparisonQuery,
   );
 
+  const queueAccessibleData = useAccessibleQueryData(queuePerformanceQuery);
+
+  const serviceAccessibleData = useAccessibleQueryData(servicePerformanceQuery);
+
   const handleQueueRetry = () => {
     if (
-      queuePerformance.isFetching ||
-      queuePerformance.isPaused ||
+      queuePerformanceQuery.isFetching ||
+      queuePerformanceQuery.isPaused ||
       remainingCooldownSeconds > 0
     ) {
       return;
@@ -58,13 +82,13 @@ export default function AnalyticsPerformanceSection({
       return;
     }
 
-    void queuePerformance.refetch();
+    void queuePerformanceQuery.refetch();
   };
 
   const handleServiceRetry = () => {
     if (
-      servicePerformance.isFetching ||
-      servicePerformance.isPaused ||
+      servicePerformanceQuery.isFetching ||
+      servicePerformanceQuery.isPaused ||
       remainingCooldownSeconds > 0
     ) {
       return;
@@ -75,7 +99,7 @@ export default function AnalyticsPerformanceSection({
       return;
     }
 
-    void servicePerformance.refetch();
+    void servicePerformanceQuery.refetch();
   };
 
   return (
@@ -105,12 +129,12 @@ export default function AnalyticsPerformanceSection({
         <AnalyticsPerformanceCard
           resourceType="queue"
           controller={queueController}
-          data={queuePerformance.data}
-          error={queuePerformance.error}
-          isPending={queuePerformance.isPending}
-          isFetching={queuePerformance.isFetching}
-          isError={queuePerformance.isError}
-          isPaused={queuePerformance.isPaused}
+          data={queueAccessibleData.data}
+          error={queuePerformanceQuery.error}
+          isPending={queuePerformanceQuery.isPending}
+          isFetching={queuePerformanceQuery.isFetching}
+          isError={queuePerformanceQuery.isError}
+          isPaused={queuePerformanceQuery.isPaused}
           remainingCooldownSeconds={remainingCooldownSeconds}
           onRetry={handleQueueRetry}
         />
@@ -118,12 +142,12 @@ export default function AnalyticsPerformanceSection({
         <AnalyticsPerformanceCard
           resourceType="service"
           controller={serviceController}
-          data={servicePerformance.data}
-          error={servicePerformance.error}
-          isPending={servicePerformance.isPending}
-          isFetching={servicePerformance.isFetching}
-          isError={servicePerformance.isError}
-          isPaused={servicePerformance.isPaused}
+          data={serviceAccessibleData.data}
+          error={servicePerformanceQuery.error}
+          isPending={servicePerformanceQuery.isPending}
+          isFetching={servicePerformanceQuery.isFetching}
+          isError={servicePerformanceQuery.isError}
+          isPaused={servicePerformanceQuery.isPaused}
           remainingCooldownSeconds={remainingCooldownSeconds}
           onRetry={handleServiceRetry}
         />

@@ -51,10 +51,6 @@ const useServiceCache = () => {
 
   const { data: business } = useBusiness();
 
-  const userId = useAuthStore(
-    (state) => state.user?.id
-  );
-
   const businessId = business?.id;
 
   const captureMutationContext = (): ServiceMutationContext => ({
@@ -85,48 +81,54 @@ const useServiceCache = () => {
       return;
     }
 
-    queryClient.setQueryData(
-      SERVICE_QUERY_KEYS.detail(
-        originalBusinessId,
-        service.id
-      ),
-      service
-    );
-
-    await queryClient.invalidateQueries({
-      queryKey:
-        SERVICE_QUERY_KEYS.lists(originalBusinessId),
-    });
-
-    if (!isCurrentSession(sessionIdentity)) {
-      return;
-    }
-
     try {
-      await invalidateBusinessResources(
-        queryClient,
-        originalBusinessId,
-        {
-          refetchActive: true,
-          sessionIdentity,
-        },
+      queryClient.setQueryData(
+        SERVICE_QUERY_KEYS.detail(
+          originalBusinessId,
+          service.id
+        ),
+        service
       );
+
+      await queryClient.invalidateQueries({
+        queryKey:
+          SERVICE_QUERY_KEYS.lists(originalBusinessId),
+      });
+
+      if (!isCurrentSession(sessionIdentity)) {
+        return;
+      }
+
+      try {
+        await invalidateBusinessResources(
+          queryClient,
+          originalBusinessId,
+          {
+            refetchActive: true,
+            sessionIdentity,
+          },
+        );
+      } catch (error) {
+        if (import.meta.env.DEV) {
+          console.warn("[Service resource catalogue refresh]", error);
+        }
+      }
+
+      if (!isCurrentSession(sessionIdentity)) {
+        return;
+      }
+
+      scheduleBusinessCacheSync(queryClient, {
+        businessId: originalBusinessId,
+        resourceId: service.id,
+        event,
+        sessionIdentity,
+      });
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.warn("[Service resource catalogue refresh]", error);
+        console.warn("[Service mutation cache synchronization]", error);
       }
     }
-
-    if (!isCurrentSession(sessionIdentity)) {
-      return;
-    }
-
-    scheduleBusinessCacheSync(queryClient, {
-      businessId: originalBusinessId,
-      resourceId: service.id,
-      event,
-      sessionIdentity,
-    });
   };
 
   return {

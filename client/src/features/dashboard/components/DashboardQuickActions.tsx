@@ -1,103 +1,161 @@
 import {
   ListOrdered,
-  Layers,
+  BriefcaseBusiness,
+  UsersRound,
   ChartNoAxesCombined,
   Settings,
-  ChevronRight,
+  ArrowUpRight,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import {
+  Link,
+} from "react-router-dom";
 
 import {
-  DASHBOARD_CARD_CLASS,
-  DASHBOARD_ROUTES,
-} from "../constants/dashboard.constants";
+  APP_ROUTES,
+} from "../../../routes/route.constants";
 
 const QUICK_ACTIONS = [
   {
+    id: "queues",
+
     title: "Manage queues",
+
     description:
-      "Create and manage your customer queues.",
+      "Monitor and control your business queues.",
+
     icon: ListOrdered,
-    to: DASHBOARD_ROUTES.QUEUES,
+
+    to: APP_ROUTES.QUEUES,
+
+    iconClassName:
+      "bg-primary-50 text-primary-600  ",
   },
+
   {
+    id: "services",
+
     title: "Manage services",
+
     description:
-      "Configure your available business services.",
-    icon: Layers,
-    to: DASHBOARD_ROUTES.SERVICES,
+      "Configure the services your business offers.",
+
+    icon: BriefcaseBusiness,
+
+    to: APP_ROUTES.SERVICES,
+
+    iconClassName:
+      "bg-primary-50 text-primary-600  ",
   },
+
   {
+    id: "customers",
+
+    title: "View customers",
+
+    description:
+      "Explore customer visits across your queues.",
+
+    icon: UsersRound,
+
+    to: APP_ROUTES.CUSTOMERS,
+
+    iconClassName:
+      "bg-primary-50 text-primary-600  ",
+  },
+
+  {
+    id: "analytics",
+
     title: "View analytics",
+
     description:
-      "Explore business performance and trends.",
+      "Understand queue and service performance.",
+
     icon: ChartNoAxesCombined,
-    to: DASHBOARD_ROUTES.ANALYTICS,
+
+    to: APP_ROUTES.ANALYTICS,
+
+    iconClassName:
+      "bg-primary-50 text-primary-600  ",
   },
+
   {
+    id: "settings",
+
     title: "Business settings",
+
     description:
-      "Manage your business information and preferences.",
+      "Update your business configuration.",
+
     icon: Settings,
-    to: DASHBOARD_ROUTES.SETTINGS,
+
+    to: APP_ROUTES.SETTINGS,
+
+    iconClassName:
+      "bg-gray-100 text-gray-600  ",
   },
 ] as const;
 
 export default function DashboardQuickActions() {
   return (
     <section
-      aria-labelledby="dashboard-actions-heading"
-      className="min-w-0 space-y-4"
+      aria-labelledby="dashboard-quick-actions"
+      className="space-y-4"
     >
       <div>
         <h2
-          id="dashboard-actions-heading"
+          id="dashboard-quick-actions"
           className="text-lg font-semibold text-gray-900 "
         >
           Quick actions
         </h2>
 
         <p className="mt-1 text-sm text-gray-500 ">
-          Quickly access your business tools.
+          Access frequently used business
+          management features.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {QUICK_ACTIONS.map((action) => {
-          const Icon = action.icon;
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {QUICK_ACTIONS.map(
+          (action) => {
+            const Icon = action.icon;
 
-          return (
-            <Link
-              key={action.to}
-              to={action.to}
-              className={`${DASHBOARD_CARD_CLASS} group flex items-start gap-3 transition hover:border-primary-300 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-primary-500`}
-            >
-              <div className="shrink-0 rounded-lg bg-primary-50 p-3 text-primary-600  ">
-                <Icon
-                  size={22}
+            return (
+              <Link
+                key={action.id}
+                to={action.to}
+                className="group flex min-w-0 items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500   "
+              >
+                <div
+                  className={`shrink-0 rounded-lg p-3 ${action.iconClassName}`}
+                >
+                  <Icon
+                    size={21}
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold text-gray-900 ">
+                    {action.title}
+                  </h3>
+
+                  <p className="mt-1 text-xs leading-relaxed text-gray-500 ">
+                    {action.description}
+                  </p>
+                </div>
+
+                <ArrowUpRight
+                  size={17}
                   aria-hidden="true"
+                  className="shrink-0 text-gray-400 transition-colors group-hover:text-primary-600"
                 />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-gray-900 ">
-                  {action.title}
-                </h3>
-
-                <p className="mt-1 text-xs leading-relaxed text-gray-500 ">
-                  {action.description}
-                </p>
-              </div>
-
-              <ChevronRight
-                size={17}
-                aria-hidden="true"
-                className="mt-1 shrink-0 text-gray-400 transition group-hover:text-primary-600 motion-safe:group-hover:translate-x-0.5"
-              />
-            </Link>
-          );
-        })}
+              </Link>
+            );
+          },
+        )}
       </div>
     </section>
   );

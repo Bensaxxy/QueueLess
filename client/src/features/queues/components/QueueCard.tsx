@@ -1,5 +1,3 @@
-import { useNavigate } from "react-router-dom";
-
 import {
   ListOrdered,
   Pencil,
@@ -10,7 +8,6 @@ import {
   ArchiveRestore,
   Layers3,
   QrCode,
-  ArrowUpRight,
   AlertCircle,
 } from "lucide-react";
 
@@ -19,6 +16,8 @@ import Button from "../../../components/ui/Button";
 import QueueStatusBadge from "./QueueStatusBadge";
 
 import QueueCapacity from "./QueueCapacity";
+
+import QueueNavigationActions from "./QueueNavigationActions";
 
 import type { Queue, QueueAction } from "../types/queue.types";
 
@@ -38,15 +37,9 @@ export default function QueueCard({
   onShare,
   onAction,
 }: QueueCardProps) {
-  const navigate = useNavigate();
-
   const hasActiveServices = queue.services.some((service) => service.isActive);
 
   const canClose = queue.activeTicketCount === 0;
-
-  const handleManageQueue = () => {
-    navigate(`/dashboard/queues/${queue.id}/manage`);
-  };
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -130,10 +123,14 @@ export default function QueueCard({
               Restore queue
             </Button>
 
-            <Button variant="secondary" fullWidth onClick={handleManageQueue}>
-              View customer history
-              <ArrowUpRight className="size-4" />
-            </Button>
+            <QueueNavigationActions
+              queue={{
+                id: queue.id,
+                status: queue.status,
+                isArchived: !queue.isActive,
+              }}
+              className="w-full"
+            />
           </>
         ) : (
           <>
@@ -199,13 +196,14 @@ export default function QueueCard({
               )}
             </div>
 
-            <Button variant="secondary" fullWidth onClick={handleManageQueue}>
-              {queue.status === "CLOSED"
-                ? "View customers"
-                : "Manage customers"}
-
-              <ArrowUpRight className="size-4" />
-            </Button>
+            <QueueNavigationActions
+              queue={{
+                id: queue.id,
+                status: queue.status,
+                isArchived: !queue.isActive,
+              }}
+              className="w-full"
+            />
           </>
         )}
       </div>

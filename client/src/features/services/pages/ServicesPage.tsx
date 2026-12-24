@@ -2,7 +2,7 @@
 import { useState } from "react";
 
 import {
-  AlertCircle,
+  BriefcaseBusiness,
   CircleCheck,
   CirclePause,
   Layers3,
@@ -13,9 +13,7 @@ import {
 
 import Button from "../../../components/ui/Button";
 
-import {
-  getApiError,
-} from "../../../lib/api-error";
+import DataState from "../../../components/common/DataState";
 
 import {
   useDebounce,
@@ -30,8 +28,6 @@ import ServiceCard from "../components/ServiceCard";
 import ServiceFilters from "../components/ServiceFilters";
 
 import ServicePagination from "../components/ServicePagination";
-
-import ServiceSkeleton from "../components/ServiceSkeleton";
 
 import ServiceFormModal from "../components/ServiceFormModal";
 
@@ -91,8 +87,6 @@ const ServicesPage = () => {
   });
 
   const data = servicesQuery.data;
-
-  const services = data?.services ?? [];
 
   const summary = data?.summary;
 
@@ -253,134 +247,67 @@ const ServicesPage = () => {
         </button>
       </div>
 
-      {/* Loading state */}
-
-      {(servicesQuery.isPending ||
-        isSearching) && (
-        <ServiceSkeleton />
-      )}
-
-      {/* Error state */}
-
-      {!isSearching &&
-        servicesQuery.isError && (
-          <section className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500">
-              <AlertCircle size={30} />
+      <DataState
+        data={isSearching ? undefined : data}
+        error={servicesQuery.error}
+        isPending={servicesQuery.isPending || isSearching}
+        isFetching={servicesQuery.isFetching}
+        isError={!isSearching && servicesQuery.isError}
+        isPaused={servicesQuery.fetchStatus === "paused"}
+        isEmpty={data?.services.length === 0}
+        loadingTitle="Loading services..."
+        emptyTitle={hasFilters ? "No matching services" : "No services found"}
+        emptyDescription={
+          hasFilters
+            ? "We couldn't find any services matching your search or selected filters."
+            : "Create services that customers can select when joining your queues."
+        }
+        emptyIcon={hasFilters ? SearchX : BriefcaseBusiness}
+        emptyAction={
+          <Button
+            variant={hasFilters ? "outline" : "primary"}
+            onClick={hasFilters ? handleClearFilters : handleCreateService}
+          >
+            {hasFilters ? (
+              "Clear filters"
+            ) : (
+              <>
+                <Plus size={18} />
+                Add your first service
+              </>
+            )}
+          </Button>
+        }
+        onRetry={() => {
+          void servicesQuery.refetch();
+        }}
+      >
+        {(data) => (
+          <>
+            <div
+              aria-busy={servicesQuery.isFetching}
+              className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
+            >
+              {data.services.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  service={service}
+                  onEdit={handleEditService}
+                  onChangeStatus={setStatusService}
+                />
+              ))}
             </div>
 
-            <h2 className="mt-5 text-lg font-semibold text-gray-900">
-              Unable to load services
-            </h2>
-
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-gray-500">
-              {
-                getApiError(
-                  servicesQuery.error
-                ).message
-              }
-            </p>
-
-            <Button
-              variant="outline"
-              className="mt-6"
-              isLoading={
-                servicesQuery.isFetching
-              }
-              onClick={() => {
-                void servicesQuery.refetch();
-              }}
-            >
-              <RefreshCw size={16} />
-
-              Try again
-            </Button>
-          </section>
-        )}
-
-      {/* Successful response */}
-
-      {!isSearching &&
-        servicesQuery.isSuccess && (
-          <>
-            {services.length > 0 ? (
-              <div
-                aria-busy={
-                  servicesQuery.isFetching
-                }
-                className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
-              >
-                {services.map((service) => (
-                  <ServiceCard
-                    key={service.id}
-                    service={service}
-                    onEdit={handleEditService}
-                    onChangeStatus={
-                      setStatusService
-                    }
-                  />
-                ))}
-              </div>
-            ) : (
-              <section className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-600">
-                  {hasFilters ? (
-                    <SearchX size={36} />
-                  ) : (
-                    <Layers3 size={36} />
-                  )}
-                </div>
-
-                <h2 className="mt-6 text-xl font-semibold text-gray-900">
-                  {hasFilters
-                    ? "No matching services"
-                    : "No services yet"}
-                </h2>
-
-                <p className="mt-3 max-w-md text-sm leading-relaxed text-gray-500">
-                  {hasFilters
-                    ? "We couldn't find any services matching your search or selected filters."
-                    : "Create your first service to help customers choose what they need and receive accurate waiting time estimates."}
-                </p>
-
-                <Button
-                  className="mt-6"
-                  variant={
-                    hasFilters
-                      ? "outline"
-                      : "primary"
-                  }
-                  onClick={
-                    hasFilters
-                      ? handleClearFilters
-                      : handleCreateService
-                  }
-                >
-                  {hasFilters ? (
-                    "Clear filters"
-                  ) : (
-                    <>
-                      <Plus size={18} />
-
-                      Add your first service
-                    </>
-                  )}
-                </Button>
-              </section>
+            {data.services.length > 0 && (
+              <ServicePagination
+                pagination={data.pagination}
+                onPageChange={setPage}
+                isLoading={servicesQuery.isFetching}
+              />
             )}
-
-            {pagination &&
-              services.length > 0 && (
-                <ServicePagination
-                  pagination={pagination}
-                  onPageChange={setPage}
-                  isLoading={
-                    servicesQuery.isFetching
-                  }
-                />
-              )}
           </>
         )}
+      </DataState>
 
       {/* Service form modal */}
 

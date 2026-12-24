@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 import { useNavigate } from "react-router-dom";
 
@@ -108,7 +109,7 @@ export default function VerifyEmailPage() {
 
     const timeout = window.setTimeout(
       () => {
-        navigate("/login", {
+        navigate(APP_ROUTES.LOGIN, {
           replace: true,
 
           state: {
@@ -179,7 +180,7 @@ export default function VerifyEmailPage() {
   // ========================================
 
   const handleContinue = () => {
-    navigate("/login", {
+    navigate(APP_ROUTES.LOGIN, {
       replace: true,
 
       state: {

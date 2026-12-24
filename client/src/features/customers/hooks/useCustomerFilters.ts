@@ -1,11 +1,11 @@
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { useResourceRouteFilters } from "../../../hooks/useResourceRouteFilters";
 
 import {
   CUSTOMERS_CONFIG,
   DEFAULT_CUSTOMER_QUERY,
+  CUSTOMER_PAGE_SIZES,
 } from "../constants/customers.constants";
 
 import type {
@@ -16,36 +16,44 @@ import type {
 } from "../types/customers.types";
 
 export const useCustomerFilters = () => {
-  const [search, setSearch] =
-    useState("");
+  const routeFilters = useResourceRouteFilters();
 
-  const [query, setQuery] =
-    useState<CustomerListQuery>({
-      ...DEFAULT_CUSTOMER_QUERY,
-    });
+  const [search, setSearch] = useState("");
+
+  const [appliedSearch, setAppliedSearch] = useState<string>();
+
+  const [page, setPageState] = useState(1);
+
+  const [limit, setLimitState] = useState<number>(
+    CUSTOMERS_CONFIG.DEFAULT_LIMIT,
+  );
+
+  const [sortBy, setSortBy] = useState<CustomerSortField>(
+    DEFAULT_CUSTOMER_QUERY.sortBy,
+  );
+
+  const [sortOrder, setSortOrder] = useState<CustomerSortOrder>(
+    DEFAULT_CUSTOMER_QUERY.sortOrder,
+  );
+
+  const { queueId, serviceId, status } = routeFilters.filters;
+
+  const filterScope = JSON.stringify([queueId, serviceId, status]);
+
+  const [paginationScope, setPaginationScope] = useState(filterScope);
+
+  const effectivePage = paginationScope === filterScope ? page : 1;
 
   useEffect(() => {
     const timeout = window.setTimeout(
       () => {
-        const normalizedSearch =
-          search.trim() || undefined;
+        const normalizedSearch = search.trim() || undefined;
 
-        setQuery((previous) => {
-          if (
-            previous.search ===
-            normalizedSearch
-          ) {
-            return previous;
-          }
+        if (normalizedSearch !== appliedSearch) {
+          setAppliedSearch(normalizedSearch);
 
-          return {
-            ...previous,
-
-            search: normalizedSearch,
-
-            page: 1,
-          };
-        });
+          setPageState(1);
+        }
       },
 
       CUSTOMERS_CONFIG.SEARCH_DEBOUNCE_MS,
@@ -54,96 +62,129 @@ export const useCustomerFilters = () => {
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [search]);
+  }, [search, appliedSearch]);
 
-  const setStatus = (
-    status?: CustomerTicketStatus,
-  ) => {
-    setQuery((previous) => ({
-      ...previous,
+  const query = useMemo<CustomerListQuery>(
+    () => ({
+      page: effectivePage,
 
-      status,
+      limit,
 
-      page: 1,
-    }));
-  };
+      search: appliedSearch,
 
-  const setQueueId = (
-    queueId?: string,
-  ) => {
-    setQuery((previous) => ({
-      ...previous,
+      queueId: queueId ?? undefined,
 
-      queueId,
+      serviceId: serviceId ?? undefined,
 
-      page: 1,
-    }));
-  };
-
-  const setServiceId = (
-    serviceId?: string,
-  ) => {
-    setQuery((previous) => ({
-      ...previous,
-
-      serviceId,
-
-      page: 1,
-    }));
-  };
-
-  const setSort = (
-    sortBy: CustomerSortField,
-
-    sortOrder: CustomerSortOrder,
-  ) => {
-    setQuery((previous) => ({
-      ...previous,
+      status: status ?? undefined,
 
       sortBy,
 
       sortOrder,
+    }),
 
-      page: 1,
-    }));
-  };
-
-  const setPage = (
-    page: number,
-  ) => {
-    setQuery((previous) => ({
-      ...previous,
-
-      page: Math.max(1, page),
-    }));
-  };
-
-  const setLimit = (
-    limit: number,
-  ) => {
-    setQuery((previous) => ({
-      ...previous,
-
+    [
+      effectivePage,
       limit,
+      appliedSearch,
+      queueId,
+      serviceId,
+      status,
+      sortBy,
+      sortOrder,
+    ],
+  );
 
-      page: 1,
-    }));
+  const setStatus = (value?: CustomerTicketStatus) => {
+    setPageState(1);
+
+    routeFilters.updateRouteFilters({
+      ...routeFilters.filters,
+
+      status: value ?? null,
+    });
+  };
+
+  const setQueueId = (value?: string) => {
+    setPageState(1);
+
+    routeFilters.updateRouteFilters({
+      ...routeFilters.filters,
+
+      queueId: value ?? null,
+    });
+  };
+
+  const setServiceId = (value?: string) => {
+    setPageState(1);
+
+    routeFilters.updateRouteFilters({
+      ...routeFilters.filters,
+
+      serviceId: value ?? null,
+    });
+  };
+
+  const setSort = (
+    field: CustomerSortField,
+
+    order: CustomerSortOrder,
+  ) => {
+    setSortBy(field);
+
+    setSortOrder(order);
+
+    setPageState(1);
+  };
+
+  const setPage = (value: number) => {
+    if (!Number.isFinite(value)) {
+      return;
+    }
+
+    setPaginationScope(filterScope);
+
+    setPageState(
+      Math.min(
+        10_000,
+
+        Math.max(1, Math.trunc(value)),
+      ),
+    );
+  };
+
+  const setLimit = (value: number) => {
+    if (!CUSTOMER_PAGE_SIZES.some((size) => size === value)) {
+      return;
+    }
+
+    setLimitState(value);
+
+    setPageState(1);
   };
 
   const resetFilters = () => {
     setSearch("");
 
-    setQuery({
-      ...DEFAULT_CUSTOMER_QUERY,
-    });
+    setAppliedSearch(undefined);
+
+    setPageState(1);
+
+    setLimitState(CUSTOMERS_CONFIG.DEFAULT_LIMIT);
+
+    setSortBy(DEFAULT_CUSTOMER_QUERY.sortBy);
+
+    setSortOrder(DEFAULT_CUSTOMER_QUERY.sortOrder);
+
+    routeFilters.clearRouteFilters();
   };
 
   const hasActiveFilters = Boolean(
-    search.trim() ||
-    query.status ||
-    query.queueId ||
-    query.serviceId,
+    search.trim() || queueId || serviceId || status,
   );
+
+  const hasInvalidRouteFilters =
+    routeFilters.hasInvalidResourceFilters || routeFilters.hasInvalidStatus;
 
   return {
     query,
@@ -167,5 +208,7 @@ export const useCustomerFilters = () => {
     resetFilters,
 
     hasActiveFilters,
+
+    hasInvalidRouteFilters,
   };
 };

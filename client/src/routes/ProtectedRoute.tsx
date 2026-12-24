@@ -2,6 +2,8 @@ import { Navigate, Outlet } from "react-router-dom";
 
 import { useAuthStore } from "../features/auth/stores/auth.store";
 
+import { APP_ROUTES } from "./route.constants";
+
 import Spinner from "../components/ui/Spinner";
 
 export default function ProtectedRoute() {
@@ -35,7 +37,7 @@ export default function ProtectedRoute() {
   // ========================================
 
   if (status !== "authenticated" || !user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={APP_ROUTES.LOGIN} replace />;
   }
 
   // ========================================

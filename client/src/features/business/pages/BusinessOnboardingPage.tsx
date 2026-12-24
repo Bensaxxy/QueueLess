@@ -31,6 +31,7 @@ import { BUSINESS_ERROR_CODES } from "../constants/business.constants";
 
 import type { CreateBusinessPayload } from "../types/business.types";
 import Logo from "../../../components/common/Logo";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 const setupSteps = [
   {
@@ -70,7 +71,7 @@ const BusinessOnboardingPage = () => {
 
       toast.success("Your business has been created successfully.");
 
-      navigate("/business/setup-success", {
+      navigate(APP_ROUTES.BUSINESS_SETUP_SUCCESS, {
         replace: true,
       });
     } catch (error) {
@@ -80,7 +81,7 @@ const BusinessOnboardingPage = () => {
         const result = await businessQuery.refetch();
 
         if (result.data) {
-          navigate("/dashboard", {
+          navigate(APP_ROUTES.DASHBOARD, {
             replace: true,
           });
 
@@ -137,7 +138,7 @@ const BusinessOnboardingPage = () => {
     !createBusinessMutation.isPending &&
     !createBusinessMutation.isSuccess
   ) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={APP_ROUTES.DASHBOARD} replace />;
   }
 
   return (
@@ -148,7 +149,7 @@ const BusinessOnboardingPage = () => {
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
           <Logo />
 
-          <Button variant="ghost" onClick={() => navigate("/welcome")}>
+          <Button variant="ghost" onClick={() => navigate(APP_ROUTES.WELCOME)}>
             <ArrowLeft size={17} />
 
             <span>Back</span>

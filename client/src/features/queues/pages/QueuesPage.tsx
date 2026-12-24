@@ -8,7 +8,6 @@ import {
   CircleStop,
   ListOrdered,
   RefreshCw,
-  AlertCircle,
   Archive,
   SearchX,
 } from "lucide-react";
@@ -21,7 +20,7 @@ import StatCard from "../../dashboard/components/StatCard";
 
 import { useDebounce } from "../../../hooks/useDebounce";
 
-import { getApiError } from "../../../lib/api-error";
+import DataState from "../../../components/common/DataState";
 
 import { useQueues } from "../hooks/useQueues";
 
@@ -34,8 +33,6 @@ import QueueFormModal from "../components/QueueFormModal";
 import QueueActionModal from "../components/QueueActionModal";
 
 import QueuePagination from "../components/QueuePagination";
-
-import QueueSkeleton from "../components/QueueSkeleton";
 
 import {
   DEFAULT_QUEUE_PARAMS,
@@ -102,8 +99,6 @@ export default function QueuesPage() {
 
     sortOrder,
   });
-
-  const queues = queuesQuery.data?.queues ?? [];
 
   const summary = queuesQuery.data?.summary;
 
@@ -244,68 +239,39 @@ export default function QueuesPage() {
         </Button>
       </div>
 
-      {queuesQuery.isPending && <QueueSkeleton />}
-
-      {queuesQuery.isError && (
-        <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">
-          <div className="flex size-14 items-center justify-center rounded-full bg-red-50 text-red-600">
-            <AlertCircle className="size-7" />
-          </div>
-
-          <h3 className="mt-4 font-semibold text-gray-900">
-            Unable to load queues
-          </h3>
-
-          <p className="mt-2 max-w-sm text-sm text-gray-500">
-            {getApiError(queuesQuery.error).message}
-          </p>
-
-          <Button
-            className="mt-5"
-            variant="outline"
-            onClick={() => void queuesQuery.refetch()}
-          >
-            <RefreshCw className="size-4" />
-            Try again
-          </Button>
-        </div>
-      )}
-
-      {queuesQuery.isSuccess && queues.length === 0 && (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
-          <div className="flex size-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-            {hasFilters ? (
-              <SearchX className="size-8" />
-            ) : archive === "archived" ? (
-              <Archive className="size-8" />
-            ) : (
-              <ListOrdered className="size-8" />
-            )}
-          </div>
-
-          <h3 className="mt-5 text-lg font-semibold text-gray-900">
-            {hasFilters
-              ? "No matching queues"
-              : archive === "archived"
-                ? "No archived queues"
-                : "Create your first queue"}
-          </h3>
-
-          <p className="mt-2 max-w-md text-sm leading-6 text-gray-500">
-            {hasFilters
-              ? "Try a different search term or reset your filters."
-              : archive === "archived"
-                ? "Queues you archive will appear here and can be restored at any time."
-                : "Set up a digital queue, assign your services and get ready to accept customers without physical waiting lines."}
-          </p>
-
-          {hasFilters ? (
-            <Button className="mt-5" variant="outline" onClick={resetFilters}>
+      <DataState
+        data={queuesQuery.data}
+        error={queuesQuery.error}
+        isPending={queuesQuery.isPending}
+        isFetching={queuesQuery.isFetching}
+        isError={queuesQuery.isError}
+        isPaused={queuesQuery.fetchStatus === "paused"}
+        isEmpty={queuesQuery.data?.queues.length === 0}
+        loadingTitle="Loading queues..."
+        emptyTitle={
+          hasFilters
+            ? "No matching queues"
+            : archive === "archived"
+              ? "No archived queues"
+              : "Create your first queue"
+        }
+        emptyDescription={
+          hasFilters
+            ? "Try a different search term or reset your filters."
+            : archive === "archived"
+              ? "Queues you archive will appear here and can be restored at any time."
+              : "Set up a digital queue, assign your services and get ready to accept customer visits."
+        }
+        emptyIcon={
+          hasFilters ? SearchX : archive === "archived" ? Archive : ListOrdered
+        }
+        emptyAction={
+          hasFilters ? (
+            <Button variant="outline" onClick={resetFilters}>
               Clear filters
             </Button>
           ) : archive === "archived" ? (
             <Button
-              className="mt-5"
               variant="outline"
               onClick={() => {
                 setArchive("active");
@@ -315,35 +281,43 @@ export default function QueuesPage() {
               View active queues
             </Button>
           ) : (
-            <Button className="mt-5" onClick={openCreateModal}>
+            <Button onClick={openCreateModal}>
               <Plus className="size-4" />
               Create queue
             </Button>
-          )}
-        </div>
-      )}
+          )
+        }
+        onRetry={() => {
+          void queuesQuery.refetch();
+        }}
+      >
+        {(data) => (
+          <>
+            <div
+              aria-busy={queuesQuery.isFetching}
+              className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
+            >
+              {data.queues.map((queue) => (
+                <QueueCard
+                  key={queue.id}
+                  queue={queue}
+                  onEdit={openEditModal}
+                  onAction={handleQueueAction}
+                  onShare={setSharingQueue}
+                />
+              ))}
+            </div>
 
-      {queuesQuery.isSuccess && queues.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {queues.map((queue) => (
-            <QueueCard
-              key={queue.id}
-              queue={queue}
-              onEdit={openEditModal}
-              onAction={handleQueueAction}
-              onShare={setSharingQueue}
-            />
-          ))}
-        </div>
-      )}
-
-      {pagination && queues.length > 0 && (
-        <QueuePagination
-          pagination={pagination}
-          onPageChange={setPage}
-          isLoading={queuesQuery.isFetching}
-        />
-      )}
+            {data.queues.length > 0 && (
+              <QueuePagination
+                pagination={data.pagination}
+                onPageChange={setPage}
+                isLoading={queuesQuery.isFetching}
+              />
+            )}
+          </>
+        )}
+      </DataState>
 
       {isFormOpen && (
         <QueueFormModal

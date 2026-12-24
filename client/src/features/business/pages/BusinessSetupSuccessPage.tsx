@@ -25,6 +25,7 @@ import {
   BUSINESS_CATEGORY_LABELS,
 } from "../constants/business.constants";
 import Logo from "../../../components/common/Logo";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 const BusinessSetupSuccessPage = () => {
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ const BusinessSetupSuccessPage = () => {
   if (!business) {
     return (
       <Navigate
-        to="/business/setup"
+        to={APP_ROUTES.BUSINESS_SETUP}
         replace
       />
     );
@@ -72,7 +73,7 @@ const BusinessSetupSuccessPage = () => {
   if (!business.isActive) {
     return (
       <Navigate
-        to="/dashboard"
+        to={APP_ROUTES.DASHBOARD}
         replace
       />
     );
@@ -172,7 +173,7 @@ const BusinessSetupSuccessPage = () => {
               fullWidth
               size="lg"
               onClick={() =>
-                navigate("/dashboard", {
+                navigate(APP_ROUTES.DASHBOARD, {
                   replace: true,
                 })
               }

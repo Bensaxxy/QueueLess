@@ -29,10 +29,15 @@ export const isCustomerAccessDenied = (
   );
 };
 
+interface UseCustomersOptions {
+  enabled?: boolean;
+}
+
 export const useCustomers = (
   businessId: string | null | undefined,
 
   query: CustomerListQuery,
+  options: UseCustomersOptions = {},
 ) => {
   return useQuery({
     queryKey: CUSTOMER_QUERY_KEYS.list(
@@ -46,7 +51,7 @@ export const useCustomers = (
         signal,
       ),
 
-    enabled: Boolean(businessId),
+    enabled: Boolean(businessId) && options.enabled !== false,
 
     staleTime:
       CUSTOMERS_CONFIG.STALE_TIME_MS,

@@ -1,4 +1,5 @@
 import { ArrowRight, CircleCheck, ShieldCheck } from "lucide-react";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 import { useNavigate } from "react-router-dom";
 
@@ -115,7 +116,7 @@ export default function ResetPasswordSuccess() {
         fullWidth
         className="mt-8"
         onClick={() => {
-          navigate("/login", {
+          navigate(APP_ROUTES.LOGIN, {
             replace: true,
           });
         }}

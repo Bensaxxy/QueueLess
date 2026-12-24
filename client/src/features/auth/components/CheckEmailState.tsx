@@ -1,4 +1,5 @@
 import { ArrowLeft, MailCheck, RefreshCw, Info } from "lucide-react";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 import { Link } from "react-router-dom";
 
@@ -175,7 +176,7 @@ export default function CheckEmailState({
       {/* Back to login */}
 
       <Link
-        to="/login"
+        to={APP_ROUTES.LOGIN}
         className="
           mt-8 inline-flex items-center
           justify-center gap-2 text-sm

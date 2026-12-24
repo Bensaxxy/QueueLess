@@ -2,6 +2,8 @@ import { ArrowUpRight, UsersRound } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
+import { buildQueueManagementRoute } from "../../../routes/route.utils";
+
 import CustomerStatusBadge from "./CustomerStatusBadge";
 
 import type { CustomerRecord } from "../types/customers.types";
@@ -89,8 +91,10 @@ function QueueLink({ customer }: { customer: CustomerRecord }) {
 
   return (
     <Link
-      to={`/dashboard/queues/${customer.queue.id}/manage`}
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-600 hover:underline "
+      to={buildQueueManagementRoute(customer.queue.id, {
+        tab: "all",
+      })}
+      className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
     >
       View queue
       <ArrowUpRight size={15} aria-hidden="true" />

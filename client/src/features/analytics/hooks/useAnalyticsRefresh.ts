@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
+import {
+  captureSession,
+  isCurrentSession,
+} from "../../../lib/session/session-manager";
+
 import { ANALYTICS_QUERY_KEYS } from "../constants/analytics.constants";
 
 import { ANALYTICS_UI_CONFIG } from "../constants/analytics-ui.constants";
@@ -120,6 +125,12 @@ export const useAnalyticsRefresh = (businessId: string | null | undefined) => {
 
   const refreshAnalytics =
     useCallback(async (): Promise<AnalyticsRefreshResult> => {
+      const session = captureSession();
+
+      if (!session) {
+        return "unavailable";
+      }
+
       if (!id) {
         return "unavailable";
       }
@@ -160,6 +171,10 @@ export const useAnalyticsRefresh = (businessId: string | null | undefined) => {
         return "busy";
       }
 
+      if (!isCurrentSession(session.identity)) {
+        return "unavailable";
+      }
+
       updateRefreshState(id, {
         isRefreshing: true,
         lastAttemptAt: Date.now(),
@@ -178,17 +193,25 @@ export const useAnalyticsRefresh = (businessId: string | null | undefined) => {
           },
         );
 
+        if (!isCurrentSession(session.identity)) {
+          return "unavailable";
+        }
+
         updateRefreshState(id, {
           lastRefreshedAt: Date.now(),
         });
 
         return "refreshed";
       } catch {
-        return "failed";
+        return isCurrentSession(session.identity)
+          ? "failed"
+          : "unavailable";
       } finally {
-        updateRefreshState(id, {
-          isRefreshing: false,
-        });
+        if (isCurrentSession(session.identity)) {
+          updateRefreshState(id, {
+            isRefreshing: false,
+          });
+        }
       }
     }, [id, queryClient]);
 

@@ -15,6 +15,8 @@ import {
   formatServiceDuration,
 } from "../constants/service.constants";
 
+import ServiceNavigationActions from "./ServiceNavigationActions";
+
 import type {
   Service,
 } from "../types/service.types";
@@ -133,6 +135,11 @@ const ServiceCard = ({
             : "Activate"}
         </button>
       </div>
+
+      <ServiceNavigationActions
+        serviceId={service.id}
+        className="mt-3"
+      />
     </article>
   );
 };

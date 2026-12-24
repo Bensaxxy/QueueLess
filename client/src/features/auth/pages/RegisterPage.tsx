@@ -3,6 +3,7 @@ import {
   Link,
   useNavigate,
 } from "react-router-dom";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 import {
   useForm,
@@ -278,7 +279,7 @@ export default function RegisterPage() {
         Already have an account?{" "}
 
         <Link
-          to="/login"
+          to={APP_ROUTES.LOGIN}
           className="
             font-semibold
             text-primary-700

@@ -3,6 +3,8 @@ import type {
   AnalyticsQuery,
 } from "../../analytics/types/analytics.types";
 
+import { APP_ROUTES } from "../../../routes/route.constants";
+
 export const DASHBOARD_CONFIG = {
   DEFAULT_REPORTING_RANGE: "last_7_days",
   REFRESH_FEEDBACK_DURATION_MS: 5_000,
@@ -21,11 +23,17 @@ export const DASHBOARD_PRIMARY_METRICS = [
 ] as const satisfies readonly AnalyticsMetricKey[];
 
 export const DASHBOARD_ROUTES = {
-  QUEUES: "/dashboard/queues",
-  SERVICES: "/dashboard/services",
-  CUSTOMERS: "/dashboard/customers",
-  ANALYTICS: "/dashboard/analytics",
-  SETTINGS: "/dashboard/settings",
+  HOME: APP_ROUTES.DASHBOARD,
+
+  QUEUES: APP_ROUTES.QUEUES,
+
+  SERVICES: APP_ROUTES.SERVICES,
+
+  CUSTOMERS: APP_ROUTES.CUSTOMERS,
+
+  ANALYTICS: APP_ROUTES.ANALYTICS,
+
+  SETTINGS: APP_ROUTES.SETTINGS,
 } as const;
 
 export const DASHBOARD_CARD_CLASS =

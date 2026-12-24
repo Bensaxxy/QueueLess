@@ -2,6 +2,8 @@ import { AlertCircle } from "lucide-react";
 
 import type { AnalyticsTrendsQuery } from "../types/analytics.types";
 
+import { useAccessibleQueryData } from "../../../hooks/useAccessibleQueryData";
+
 import {
   useAnalyticsTrends,
 } from "../hooks/useAnalyticsTrends";
@@ -33,7 +35,10 @@ export default function AnalyticsTrendsSection({
     query,
   );
 
-  const data = trendsQuery.data;
+  const {
+    data,
+    isAccessUnavailable,
+  } = useAccessibleQueryData(trendsQuery);
 
   const isStale =
     trendsQuery.isError ||
@@ -60,6 +65,17 @@ export default function AnalyticsTrendsSection({
 
     void trendsQuery.refetch();
   };
+
+  if (isAccessUnavailable) {
+    return (
+      <AnalyticsErrorState
+        error={trendsQuery.error}
+        isRetrying={trendsQuery.isFetching}
+        remainingCooldownSeconds={remainingCooldownSeconds}
+        onRetry={handleRetry}
+      />
+    );
+  }
 
   return (
     <section

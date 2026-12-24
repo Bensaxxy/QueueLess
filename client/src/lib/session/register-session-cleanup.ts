@@ -6,14 +6,25 @@ import {
   clearAllAnalyticsRateLimits,
 } from "../../features/analytics/utils/analytics-rate-limit.utils";
 
+import {
+  clearAllAnalyticsRefreshStates,
+} from "../../features/analytics/hooks/useAnalyticsRefresh";
+
 export const registerApplicationSessionCleanup =
   (): (() => void) => {
-    const unregisterAnalytics =
+    const unregisterRateLimits =
       registerSessionCleanup(() => {
         clearAllAnalyticsRateLimits();
       });
 
+    const unregisterRefreshStates =
+      registerSessionCleanup(() => {
+        clearAllAnalyticsRefreshStates();
+      });
+
     return () => {
-      unregisterAnalytics();
+      unregisterRateLimits();
+
+      unregisterRefreshStates();
     };
   };

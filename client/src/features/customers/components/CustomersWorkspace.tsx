@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { RefreshCw, AlertCircle, WifiOff } from "lucide-react";
+import { RefreshCw, AlertCircle, UsersRound } from "lucide-react";
 
 import axios from "axios";
 
@@ -13,6 +13,8 @@ import { isBusinessResourceMissing } from "../../business/utils/business-resourc
 import { useCustomers, isCustomerAccessDenied } from "../hooks/useCustomers";
 
 import { useCustomerFilters } from "../hooks/useCustomerFilters";
+
+import DataState from "../../../components/common/DataState";
 
 import CustomerSummary from "./CustomerSummary";
 
@@ -28,38 +30,6 @@ interface CustomersWorkspaceProps {
   timezone?: string;
 }
 
-function CustomersSkeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading customer records"
-      className="space-y-4"
-    >
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {Array.from({
-          length: 4,
-        }).map((_, index) => (
-          <div
-            key={index}
-            className="h-32 rounded-xl bg-gray-200 motion-safe:animate-pulse "
-          />
-        ))}
-      </div>
-
-      <div className="space-y-3 rounded-xl border border-gray-200 p-4 ">
-        {Array.from({
-          length: 6,
-        }).map((_, index) => (
-          <div
-            key={index}
-            className="h-14 rounded-lg bg-gray-100 motion-safe:animate-pulse "
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function CustomersWorkspace({
   businessId,
 
@@ -69,7 +39,15 @@ export default function CustomersWorkspace({
 
   const resources = useBusinessResources(businessId);
 
-  const customersQuery = useCustomers(businessId, filters.query);
+  const customersQuery = useCustomers(
+    businessId,
+
+    filters.query,
+
+    {
+      enabled: !filters.hasInvalidRouteFilters,
+    },
+  );
 
   const accessDenied = isCustomerAccessDenied(customersQuery.error);
 
@@ -124,6 +102,39 @@ export default function CustomersWorkspace({
     });
   };
 
+  if (filters.hasInvalidRouteFilters) {
+    return (
+      <div
+        role="alert"
+        className="flex min-h-[350px] flex-col items-center justify-center gap-4 px-4 text-center"
+      >
+        <AlertCircle
+          size={32}
+          aria-hidden="true"
+          className="text-amber-500"
+        />
+
+        <h1 className="text-lg font-semibold text-gray-900">
+          Invalid customer filters
+        </h1>
+
+        <p className="max-w-sm text-sm text-gray-500">
+          This link contains an invalid queue,
+          service or ticket status filter.
+          Reset the filters to continue.
+        </p>
+
+        <button
+          type="button"
+          onClick={filters.resetFilters}
+          className="rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white"
+        >
+          Reset filters
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1600px] space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -155,31 +166,6 @@ export default function CustomersWorkspace({
         </button>
       </header>
 
-      {isOffline && !accessDenied && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-lg bg-amber-50 p-4 text-sm text-amber-700  "
-        >
-          <WifiOff size={18} />
-
-          {data
-            ? "Connection unavailable. Showing previously loaded records."
-            : "Waiting for an internet connection."}
-        </div>
-      )}
-
-      {rateLimited && (
-        <div
-          role="status"
-          className="rounded-lg bg-amber-50 p-4 text-sm text-amber-700  "
-        >
-          Customer updates have been temporarily limited. Navigate away and
-          return later to resume updates.
-        </div>
-      )}
-
-      {data && <CustomerSummary summary={data.summary} />}
-
       {!accessDenied && (
         <div className="space-y-3">
           <BusinessResourceStatus resources={resources} />
@@ -193,58 +179,46 @@ export default function CustomersWorkspace({
         </div>
       )}
 
-      {!data && customersQuery.isPending && !isOffline && <CustomersSkeleton />}
-
-      {!data && customersQuery.isError && (
-        <div
-          role="alert"
-          className="flex flex-col items-center gap-3 rounded-xl border border-gray-200 p-10 text-center "
-        >
-          <AlertCircle size={28} className="text-red-500" />
-
-          <h2 className="font-semibold text-gray-900 ">
-            {accessDenied ? "Access unavailable" : "Unable to load customers"}
-          </h2>
-
-          <p className="text-sm text-gray-500 ">
-            {accessDenied
-              ? "You do not have access to these customer records."
-              : "Customer records could not be retrieved."}
-          </p>
-
-          {canRefresh && (
-            <button
-              type="button"
-              onClick={refresh}
-              className="rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white"
-            >
-              Try again
-            </button>
-          )}
+      {rateLimited && data && (
+        <div role="status" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-700">
+          Customer updates have been temporarily limited. Previously loaded records are displayed.
         </div>
       )}
 
-      {data && (
-        <>
-          {customersQuery.isError && !rateLimited && (
-            <div
-              role="status"
-              className="rounded-lg bg-amber-50 p-4 text-sm text-amber-700  "
-            >
-              The latest update failed. Previously loaded customer records are
-              being displayed.
-            </div>
-          )}
-
+      <DataState
+        data={data}
+        error={customersQuery.error}
+        isPending={customersQuery.isPending}
+        isFetching={customersQuery.isFetching}
+        isError={customersQuery.isError && (!rateLimited || !data)}
+        isPaused={customersQuery.fetchStatus === "paused"}
+        isEmpty={data?.customers.length === 0}
+        loadingTitle="Loading customer records..."
+        emptyTitle={
+          filters.hasActiveFilters
+            ? "No matching customer records"
+            : "No customer records yet"
+        }
+        emptyDescription={
+          filters.hasActiveFilters
+            ? "Adjust your filters to find customer records."
+            : "Customer visits will appear here when customers join your queues."
+        }
+        emptyIcon={UsersRound}
+        onRetry={() => {
+          void customersQuery.refetch();
+        }}
+      >
+        {(data) => (
+          <>
+            <CustomerSummary summary={data.summary} />
           <section
             aria-label="Customer records"
             aria-busy={customersQuery.isFetching}
             className="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white  "
           >
             <div className="border-b border-gray-200 p-4 ">
-              <h2 className="font-semibold text-gray-900 ">
-                Customer records
-              </h2>
+              <h2 className="font-semibold text-gray-900 ">Customer records</h2>
 
               <p className="mt-1 text-xs text-gray-500 ">
                 {data.pagination.totalItems.toLocaleString()} matching visits
@@ -265,8 +239,9 @@ export default function CustomersWorkspace({
               onLimitChange={filters.setLimit}
             />
           </section>
-        </>
-      )}
+          </>
+        )}
+      </DataState>
     </div>
   );
 }

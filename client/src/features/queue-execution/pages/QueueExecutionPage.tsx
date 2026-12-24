@@ -520,6 +520,7 @@ function QueueExecutionWorkspace({
         key={`${businessId}:${queue.id}`}
         businessId={businessId}
         queueId={queue.id}
+        queue={queue}
         executionRevision={queue.executionRevision}
         canExecute={canPerformExecution}
         isOnline={isOnline}

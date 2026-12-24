@@ -3,6 +3,11 @@ import { queryOptions, type QueryKey } from "@tanstack/react-query";
 import { ANALYTICS_CONFIG } from "../constants/analytics.constants";
 
 import {
+  captureSession,
+  isCurrentSession,
+} from "../../../lib/session/session-manager";
+
+import {
   getAnalyticsErrorDetails,
   shouldRetryAnalyticsQuery,
   getAnalyticsRetryDelay,
@@ -133,12 +138,19 @@ export const createAnalyticsQueryOptions = <TData, TQueryKey extends QueryKey>({
         throw new AnalyticsRateLimitCooldownError();
       }
 
+      const session = captureSession();
+
       try {
         return await queryFn(signal);
       } catch (error) {
         const details = getAnalyticsErrorDetails(error);
 
-        if (businessId && details.category === "rate-limit") {
+        if (
+          businessId &&
+          session &&
+          isCurrentSession(session.identity) &&
+          details.category === "rate-limit"
+        ) {
           registerAnalyticsRateLimit(
             businessId,
             details.retryAfterMs ?? ANALYTICS_CONFIG.RATE_LIMIT_RETRY_DELAY_MS,

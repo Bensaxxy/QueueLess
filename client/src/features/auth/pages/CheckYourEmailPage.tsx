@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 import { Mail, ArrowLeft, CircleAlert, Info } from "lucide-react";
 
@@ -231,7 +232,7 @@ export default function CheckYourEmailPage() {
         fullWidth
         className="mt-4"
         onClick={() =>
-          navigate("/login", {
+          navigate(APP_ROUTES.LOGIN, {
             replace: true,
 
             state: {

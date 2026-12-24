@@ -27,6 +27,7 @@ import { useLogout } from "../features/auth/hooks/useLogout";
 
 import { getApiError } from "../lib/api-error";
 import { useBusiness } from "../features/business/hooks/useBusiness";
+import { APP_ROUTES } from "../routes/route.constants";
 const onboardingSteps = [
   {
     icon: Building2,
@@ -150,7 +151,7 @@ export default function WelcomePage() {
         allDevices ? "Signed out of all devices" : "Signed out successfully",
       );
 
-      navigate("/login", {
+      navigate(APP_ROUTES.LOGIN, {
         replace: true,
       });
     } catch (error) {
@@ -170,7 +171,7 @@ export default function WelcomePage() {
   const roleLabel = user.role === "ADMIN" ? "Administrator" : "Business owner";
 
   if (businessQuery.isSuccess && businessQuery.data) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={APP_ROUTES.DASHBOARD} replace />;
   }
 
   return (
@@ -379,7 +380,7 @@ export default function WelcomePage() {
             fullWidth
             size="lg"
             disabled={businessQuery.isPending || businessQuery.isError}
-            onClick={() => navigate("/business/setup")}
+            onClick={() => navigate(APP_ROUTES.BUSINESS_SETUP)}
           >
             Set up your business
           </Button>

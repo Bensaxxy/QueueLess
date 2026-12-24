@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 import { Link } from "react-router-dom";
 
@@ -287,7 +288,7 @@ export default function ForgotPasswordPage() {
 
       <div className="mt-7 text-center">
         <Link
-          to="/login"
+          to={APP_ROUTES.LOGIN}
           className="
             inline-flex items-center
             justify-center gap-2

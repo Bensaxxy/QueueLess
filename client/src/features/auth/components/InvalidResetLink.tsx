@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Link2Off } from "lucide-react";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 import { Link, useNavigate } from "react-router-dom";
 
@@ -89,7 +90,7 @@ export default function InvalidResetLink() {
       </Button>
 
       <Link
-        to="/login"
+        to={APP_ROUTES.LOGIN}
         className="
           mt-7 inline-flex items-center
           justify-center gap-2

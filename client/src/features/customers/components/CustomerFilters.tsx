@@ -21,10 +21,10 @@ interface CustomerFiltersProps {
 }
 
 const INPUT_CLASS =
-  "min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200";
+  "min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:ring-2 focus:ring-primary-500   ";
 
 const LABEL_CLASS =
-  "block text-sm font-medium text-slate-700 dark:text-slate-300";
+  "block text-sm font-medium text-gray-700 ";
 
 export default function CustomerFilters({
   filters,
@@ -49,7 +49,7 @@ export default function CustomerFilters({
             <Search
               size={18}
               aria-hidden="true"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute left-3 top-1/2 -trangray-y-1/2 text-gray-400"
             />
 
             <input
@@ -183,7 +183,7 @@ export default function CustomerFilters({
           <button
             type="button"
             onClick={filters.resetFilters}
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary-600 hover:underline "
           >
             <RotateCcw size={16} aria-hidden="true" />
             Reset filters

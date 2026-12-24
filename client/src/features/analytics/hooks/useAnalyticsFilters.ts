@@ -4,16 +4,25 @@ import type {
   AnalyticsDateRange,
   AnalyticsFilterState,
   AnalyticsInterval,
+  AnalyticsPerformanceState,
 } from "../types/analytics.types";
+
+import type { AnalyticsFilterErrors } from "../utils/analytics-filter.utils";
+
+import {
+  DEFAULT_ANALYTICS_PERFORMANCE_STATE,
+} from "../constants/analytics.constants";
 
 import {
   createInitialAnalyticsFilters,
   normalizeAnalyticsFilters,
+  normalizeAnalyticsPerformanceState,
   validateAnalyticsFilters,
   areAnalyticsFiltersEqual,
   countActiveAnalyticsFilters,
   createAnalyticsQuery,
   createAnalyticsTrendsQuery,
+  createAnalyticsComparisonQuery,
 } from "../utils/analytics-filter.utils";
 
 import {
@@ -24,18 +33,40 @@ import {
 
 interface UseAnalyticsFiltersOptions {
   businessTimezone?: string | null;
+
+  initialQueueId?: string | null;
+
+  initialServiceId?: string | null;
 }
 
-export const useAnalyticsFilters = ({
-  businessTimezone,
-}: UseAnalyticsFiltersOptions = {}) => {
-  const [appliedFilters, setAppliedFilters] = useState<AnalyticsFilterState>(
-    () => createInitialAnalyticsFilters(businessTimezone),
-  );
+export const useAnalyticsFilters = (
+  options: UseAnalyticsFiltersOptions = {},
+) => {
+  const createInitialState = () => ({
+    ...createInitialAnalyticsFilters(options.businessTimezone),
 
-  const [draftFilters, setDraftFilters] = useState<AnalyticsFilterState>(
-    () => createInitialAnalyticsFilters(businessTimezone),
-  );
+    queueId: options.initialQueueId ?? null,
+
+    serviceId: options.initialServiceId ?? null,
+  });
+
+  const [draftFilters, setDraftFilters] =
+    useState<AnalyticsFilterState>(createInitialState);
+
+  const [appliedFilters, setAppliedFilters] =
+    useState<AnalyticsFilterState>(createInitialState);
+
+  const [queuePerformance, setQueuePerformance] =
+    useState<AnalyticsPerformanceState>(
+      () => ({ ...DEFAULT_ANALYTICS_PERFORMANCE_STATE }),
+    );
+
+  const [servicePerformance, setServicePerformance] =
+    useState<AnalyticsPerformanceState>(
+      () => ({ ...DEFAULT_ANALYTICS_PERFORMANCE_STATE }),
+    );
+
+  const [errors, setErrors] = useState<AnalyticsFilterErrors>({});
 
   const draftValidation = useMemo(
     () => validateAnalyticsFilters(normalizeAnalyticsFilters(draftFilters)),
@@ -58,8 +89,6 @@ export const useAnalyticsFilters = ({
     ],
   );
 
-  const errors = useMemo(() => ({}), []);
-
   const hasPendingChanges = !areAnalyticsFiltersEqual(
     normalizeAnalyticsFilters(draftFilters),
     normalizeAnalyticsFilters(appliedFilters),
@@ -73,6 +102,30 @@ export const useAnalyticsFilters = ({
   const trendsQuery = useMemo(
     () => createAnalyticsTrendsQuery(appliedFilters),
     [appliedFilters],
+  );
+
+  const queuePerformanceQuery = useMemo(
+    () => createAnalyticsComparisonQuery(appliedFilters, queuePerformance),
+    [appliedFilters, queuePerformance],
+  );
+
+  const servicePerformanceQuery = useMemo(
+    () => createAnalyticsComparisonQuery(appliedFilters, servicePerformance),
+    [appliedFilters, servicePerformance],
+  );
+
+  const updateQueuePerformance = useCallback(
+    (state: AnalyticsPerformanceState) => {
+      setQueuePerformance(normalizeAnalyticsPerformanceState(state));
+    },
+    [],
+  );
+
+  const updateServicePerformance = useCallback(
+    (state: AnalyticsPerformanceState) => {
+      setServicePerformance(normalizeAnalyticsPerformanceState(state));
+    },
+    [],
   );
 
   const updateDraft = useCallback(
@@ -112,17 +165,42 @@ export const useAnalyticsFilters = ({
     setDraftFilters(appliedFilters);
   }, [appliedFilters]);
 
+  const applyResourceScope = useCallback(
+    (queueId: string | null, serviceId: string | null) => {
+      setDraftFilters((previous) => ({
+        ...previous,
+        queueId,
+        serviceId,
+      }));
+
+      setAppliedFilters((previous) => ({
+        ...previous,
+        queueId,
+        serviceId,
+      }));
+
+      setErrors({});
+    },
+    [],
+  );
+
   const resetFilters = useCallback(() => {
-    const initial = createInitialAnalyticsFilters(businessTimezone);
+    const initial = createInitialAnalyticsFilters(options.businessTimezone);
 
     setDraftFilters(initial);
     setAppliedFilters(initial);
-  }, [businessTimezone]);
+  }, [options.businessTimezone]);
 
   return {
     appliedFilters,
     analyticsQuery,
     trendsQuery,
+    queuePerformance,
+    queuePerformanceQuery,
+    updateQueuePerformance,
+    servicePerformance,
+    servicePerformanceQuery,
+    updateServicePerformance,
     draftFilters,
     errors,
     draftValidation,
@@ -142,5 +220,6 @@ export const useAnalyticsFilters = ({
     applyFilters,
     discardChanges,
     resetFilters,
+    applyResourceScope,
   };
 };

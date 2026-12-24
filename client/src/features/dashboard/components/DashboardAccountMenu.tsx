@@ -13,6 +13,7 @@ import { useAuthStore } from "../../auth/stores/auth.store";
 import { signOut } from "../../auth/services/auth-session.service";
 
 import { getApiError } from "../../../lib/api-error";
+import { APP_ROUTES } from "../../../routes/route.constants";
 import AccountAvatar from "../../account/components/AccountAvatar";
 
 const DashboardAccountMenu = () => {
@@ -36,7 +37,7 @@ const DashboardAccountMenu = () => {
 
       toast.success("You have been signed out successfully.");
 
-      navigate("/", {
+      navigate(APP_ROUTES.LOGIN, {
         replace: true,
       });
     },
@@ -139,7 +140,7 @@ const DashboardAccountMenu = () => {
 
           <div className="space-y-1 p-2">
             <Link
-              to="/dashboard/settings"
+              to={APP_ROUTES.SETTINGS}
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-600 transition hover:bg-gray-50 hover:text-gray-900"
             >
