@@ -6,11 +6,13 @@ import { env } from "./config/env";
 import { connectDatabase, disconnectDatabase } from "./config/database";
 
 import { initializeModels } from "./config/models";
-import { initializeSocket } from "./sockets/socket";
+import {
+  initializeRealtimeServer,
+  shutdownRealtimeServer,
+  REALTIME_CONFIG,
+} from "./modules/realtime";
 
 const httpServer = createServer(app);
-
-const io = initializeSocket(httpServer);
 
 let isShuttingDown = false;
 
@@ -29,14 +31,25 @@ const shutdown = async (signal: string, exitCode = 0): Promise<void> => {
     console.error("Graceful shutdown timed out");
 
     process.exit(1);
-  }, 10000);
+  }, REALTIME_CONFIG.SHUTDOWN_TIMEOUT_MS);
 
   forceShutdown.unref();
 
   try {
-    await new Promise<void>((resolve) => {
-      io.close(() => resolve());
-    });
+    await shutdownRealtimeServer();
+
+    if (httpServer.listening) {
+      await new Promise<void>((resolve, reject) => {
+        httpServer.close((error) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+
+          resolve();
+        });
+      });
+    }
 
     console.log("HTTP and Socket.IO servers closed");
 
@@ -64,6 +77,8 @@ const startServer = async (): Promise<void> => {
 
     await initializeModels();
 
+    const realtimeServer = initializeRealtimeServer(httpServer);
+
     httpServer.listen(env.PORT, () => {
       console.log("");
       console.log("========================================");
@@ -74,7 +89,9 @@ const startServer = async (): Promise<void> => {
       console.log(`API: http://localhost:${env.PORT}`);
       console.log(`Health: http://localhost:${env.PORT}/api/v1/health`);
       console.log("Database: MongoDB connected");
-      console.log("Socket.IO: Initialized");
+      console.log(
+        `Socket.IO: ${realtimeServer ? "Initialized" : "Disabled"}`,
+      );
       console.log("========================================");
       console.log("");
     });

@@ -30,6 +30,7 @@ import customerTicketRoutes from "../modules/tickets/customer/customer-ticket.ro
 import queueExecutionRoutes from "../modules/queue-execution/queue-execution.routes";
 import analyticsRoutes from "../modules/analytics/analytics.routes";
 import { createBusinessResourcesRouter } from "../modules/business/resources/business-resources.routes";
+import realtimeRoutes from "../modules/realtime/realtime.routes";
 
 const authorizeBusinessOwner = authorize(UserRole.BUSINESS_OWNER);
 
@@ -80,4 +81,10 @@ router.use(
     resolveBusinessId,
   }),
 );
+router.use(
+  "/realtime",
+
+  realtimeRoutes,
+);
+
 export default router;
