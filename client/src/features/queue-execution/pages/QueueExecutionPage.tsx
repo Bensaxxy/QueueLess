@@ -2,20 +2,9 @@ import { useEffect, useState } from "react";
 
 import { useParams } from "react-router-dom";
 
-import {
-  UsersRound,
-  UserCheck,
-  CircleCheck,
-  UserMinus,
-  ListOrdered,
-  Clock3,
-} from "lucide-react";
+import { UsersRound, UserCheck, ListOrdered, Clock3 } from "lucide-react";
 
 import { useBusiness } from "../../business/hooks/useBusiness";
-
-import StatCard from "../../dashboard/components/StatCard";
-
-import QueueCapacity from "../../queues/components/QueueCapacity";
 
 import TicketStatusBadge from "../../customer-tickets/components/TicketStatusBadge";
 
@@ -28,6 +17,10 @@ import QueueExecutionSkeleton from "../components/QueueExecutionSkeleton";
 import QueueExecutionError from "../components/QueueExecutionError";
 
 import QueueExecutionNotice from "../components/QueueExecutionNotice";
+
+import QueueExecutionStatistics from "../components/QueueExecutionStatistics";
+
+import QueueExecutionCapacity from "../components/QueueExecutionCapacity";
 
 import {
   formatDuration,
@@ -53,9 +46,7 @@ export default function QueueExecutionPage() {
 
   const overviewQuery = useQueueExecutionOverview(
     businessId,
-
     queueId,
-
     isValidQueueId && businessQuery.isSuccess,
   );
 
@@ -66,10 +57,12 @@ export default function QueueExecutionPage() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
+      setNow(Date.now());
     };
 
     const handleOffline = () => {
       setIsOnline(false);
+      setNow(Date.now());
     };
 
     window.addEventListener("online", handleOnline);
@@ -120,6 +113,15 @@ export default function QueueExecutionPage() {
   // --------------------------------------------------
 
   if (businessQuery.isPending) {
+    if (!isOnline) {
+      return (
+        <QueueExecutionError
+          isOnline={false}
+          onRetry={() => void businessQuery.refetch()}
+        />
+      );
+    }
+
     return <QueueExecutionSkeleton />;
   }
 
@@ -190,14 +192,16 @@ export default function QueueExecutionPage() {
 
   const overview = overviewQuery.data;
 
-  const { queue, statistics, currentCustomer, nextCustomer, waitingCustomers } =
-    overview;
+  const {
+    queue,
+    statistics,
+    currentCustomer,
+    nextCustomer,
+    waitingCustomers,
+    permissions,
+  } = overview;
 
-  const isStale = isExecutionDataStale(
-    overviewQuery.dataUpdatedAt,
-
-    now,
-  );
+  const isStale = isExecutionDataStale(overviewQuery.dataUpdatedAt, now);
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
@@ -222,61 +226,17 @@ export default function QueueExecutionPage() {
         hasRefreshError={overviewQuery.isError}
       />
 
-      {/* Queue statistics */}
+      {/* Enhanced queue statistics */}
 
-      <section
-        aria-label="Queue statistics"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <StatCard
-          title="Waiting customers"
-          value={statistics.waiting}
-          description="Waiting to be called"
-          icon={UsersRound}
-          color="blue"
-        />
+      <QueueExecutionStatistics statistics={statistics} />
 
-        <StatCard
-          title="Serving"
-          value={statistics.called + statistics.inService}
-          description="Called or receiving service"
-          icon={UserCheck}
-          color="green"
-        />
+      {/* Enhanced queue capacity */}
 
-        <StatCard
-          title="Completed"
-          value={statistics.completed}
-          description="Total completed tickets"
-          icon={CircleCheck}
-          color="purple"
-        />
-
-        <StatCard
-          title="Skipped"
-          value={statistics.skipped}
-          description="Customers currently skipped"
-          icon={UserMinus}
-          color="amber"
-        />
-      </section>
-
-      {/* Queue capacity */}
-
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="mb-5">
-          <h2 className="font-semibold text-gray-900">Queue capacity</h2>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Monitor available spaces in this queue.
-          </p>
-        </div>
-
-        <QueueCapacity
-          activeTicketCount={queue.activeTicketCount}
-          maxCapacity={queue.maxCapacity}
-        />
-      </section>
+      <QueueExecutionCapacity
+        queue={queue}
+        statistics={statistics}
+        hasConsistentState={permissions.hasConsistentState}
+      />
 
       {/* Current and next customer */}
 
