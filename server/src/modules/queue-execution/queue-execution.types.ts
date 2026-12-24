@@ -1,4 +1,10 @@
+import type { Types } from "mongoose";
+
 import type { QueueStatus, TicketStatus } from "../../types/enums";
+
+// --------------------------------------------------
+// Ticket filters and sorting
+// --------------------------------------------------
 
 export type ExecutionTicketFilter = "all" | "active" | "history" | TicketStatus;
 
@@ -9,6 +15,10 @@ export type ExecutionTicketSort =
   | "ticketNumber";
 
 export type ExecutionSortOrder = "asc" | "desc";
+
+// --------------------------------------------------
+// Ticket action permissions
+// --------------------------------------------------
 
 export interface TicketActionPermissions {
   canCall: boolean;
@@ -23,6 +33,48 @@ export interface TicketActionPermissions {
 
   canRequeue: boolean;
 }
+
+// --------------------------------------------------
+// Internal ticket analytics projection
+// --------------------------------------------------
+
+export interface ExecutionTicketAnalyticsRecord {
+  _id: Types.ObjectId;
+
+  businessId: Types.ObjectId;
+
+  queueId: Types.ObjectId;
+
+  serviceId: Types.ObjectId;
+
+  serviceName: string;
+
+  estimatedServiceDuration: number;
+
+  status: TicketStatus;
+
+  joinedAt: Date;
+
+  queuedAt: Date;
+
+  calledAt?: Date | null;
+
+  startedAt?: Date | null;
+
+  completedAt?: Date | null;
+
+  skippedAt?: Date | null;
+
+  cancelledAt?: Date | null;
+
+  createdAt: Date;
+
+  updatedAt: Date;
+}
+
+// --------------------------------------------------
+// Business ticket response
+// --------------------------------------------------
 
 export interface BusinessTicketResponse {
   id: string;
@@ -70,6 +122,10 @@ export interface BusinessTicketResponse {
   actions: TicketActionPermissions;
 }
 
+// --------------------------------------------------
+// Queue ticket statistics
+// --------------------------------------------------
+
 export interface QueueTicketStatistics {
   total: number;
 
@@ -87,6 +143,10 @@ export interface QueueTicketStatistics {
 
   active: number;
 }
+
+// --------------------------------------------------
+// Execution queue response
+// --------------------------------------------------
 
 export interface ExecutionQueueResponse {
   id: string;
@@ -114,6 +174,10 @@ export interface ExecutionQueueResponse {
   executionRevision: number;
 }
 
+// --------------------------------------------------
+// Queue execution permissions
+// --------------------------------------------------
+
 export interface QueueExecutionPermissions {
   canCallNext: boolean;
 
@@ -125,6 +189,10 @@ export interface QueueExecutionPermissions {
 
   hasConsistentState: boolean;
 }
+
+// --------------------------------------------------
+// Queue execution overview
+// --------------------------------------------------
 
 export interface QueueExecutionOverview {
   queue: ExecutionQueueResponse;
@@ -142,6 +210,10 @@ export interface QueueExecutionOverview {
   generatedAt: string;
 }
 
+// --------------------------------------------------
+// Ticket pagination
+// --------------------------------------------------
+
 export interface ExecutionTicketPagination {
   page: number;
 
@@ -156,6 +228,10 @@ export interface ExecutionTicketPagination {
   hasPreviousPage: boolean;
 }
 
+// --------------------------------------------------
+// Ticket list response
+// --------------------------------------------------
+
 export interface ExecutionTicketListResponse {
   tickets: BusinessTicketResponse[];
 
@@ -164,11 +240,19 @@ export interface ExecutionTicketListResponse {
   executionRevision: number;
 }
 
+// --------------------------------------------------
+// Ticket detail response
+// --------------------------------------------------
+
 export interface ExecutionTicketDetailResponse {
   ticket: BusinessTicketResponse;
 
   executionRevision: number;
 }
+
+// --------------------------------------------------
+// Ticket list parameters
+// --------------------------------------------------
 
 export interface ExecutionTicketListParams {
   page: number;
@@ -184,6 +268,10 @@ export interface ExecutionTicketListParams {
   sortOrder: ExecutionSortOrder;
 }
 
+// --------------------------------------------------
+// Queue execution actions
+// --------------------------------------------------
+
 export type QueueExecutionAction =
   | "CALL_NEXT"
   | "START_SERVICE"
@@ -192,11 +280,19 @@ export type QueueExecutionAction =
   | "CANCEL_TICKET"
   | "REQUEUE_CUSTOMER";
 
+// --------------------------------------------------
+// Execution action input
+// --------------------------------------------------
+
 export interface QueueExecutionActionInput {
   requestId: string;
 
   expectedRevision: number;
 }
+
+// --------------------------------------------------
+// Execution action response
+// --------------------------------------------------
 
 export interface QueueExecutionActionResponse {
   action: QueueExecutionAction;
@@ -211,6 +307,10 @@ export interface QueueExecutionActionResponse {
 
   executedAt: string;
 }
+
+// --------------------------------------------------
+// Idempotent execution action response
+// --------------------------------------------------
 
 export interface IdempotentExecutionActionResponse extends QueueExecutionActionResponse {
   requestId: string;

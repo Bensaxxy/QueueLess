@@ -174,6 +174,54 @@ export const ANALYTICS_TICKET_STATUSES: readonly TicketStatus[] = [
 ];
 
 // --------------------------------------------------
+// Historical analytics event fields
+// --------------------------------------------------
+
+export const ANALYTICS_EVENT_FIELDS = {
+  ARRIVAL: "joinedAt",
+
+  SERVICE_START: "startedAt",
+
+  COMPLETION: "completedAt",
+
+  CANCELLATION: "cancelledAt",
+} as const;
+
+// --------------------------------------------------
+// Analytics duration definitions
+// --------------------------------------------------
+
+export const ANALYTICS_DURATION_DEFINITIONS = {
+  WAITING: {
+    eventField: "startedAt",
+
+    startField: "queuedAt",
+
+    endField: "startedAt",
+  },
+
+  SERVICE: {
+    eventField: "completedAt",
+
+    startField: "startedAt",
+
+    endField: "completedAt",
+
+    requiredStatus: TicketStatus.COMPLETED,
+  },
+
+  TURNAROUND: {
+    eventField: "completedAt",
+
+    startField: "joinedAt",
+
+    endField: "completedAt",
+
+    requiredStatus: TicketStatus.COMPLETED,
+  },
+} as const;
+
+// --------------------------------------------------
 // Analytics error codes
 // --------------------------------------------------
 
