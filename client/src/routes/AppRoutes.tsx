@@ -1,6 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 
-import { ChartNoAxesCombined, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
 
 import AuthLayout from "../components/layouts/AuthLayout";
 
@@ -49,6 +49,7 @@ import GuestRoute from "./GuestRoute";
 import ProtectedRoute from "./ProtectedRoute";
 
 import BusinessRoute from "./BusinessRoute";
+import AnalyticsPage from "../pages/dashboard/AnalyticsPage";
 
 export default function AppRoutes() {
   return (
@@ -142,16 +143,7 @@ export default function AppRoutes() {
 
             {/* Analytics */}
 
-            <Route
-              path="analytics"
-              element={
-                <ComingSoonPage
-                  title="Analytics"
-                  description="Understand your business performance and customer waiting times."
-                  icon={ChartNoAxesCombined}
-                />
-              }
-            />
+            <Route path="analytics" element={<AnalyticsPage />} />
 
             {/* Settings */}
 
