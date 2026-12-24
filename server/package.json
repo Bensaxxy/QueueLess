@@ -16,7 +16,8 @@
     "test:execution": "tsx --test src/modules/queue-execution/tests/ticket-lifecycle.test.ts src/modules/queue-execution/tests/ticket-permissions.test.ts src/modules/queue-execution/tests/queue-capacity.test.ts",
     "test:unit": "npm run test:estimation && npm run test:execution",
     "migrate:execution-idempotency": "tsx src/scripts/migrate-execution-idempotency.ts",
-    "test:execution-idempotency": "tsx --test src/modules/queue-execution/tests/queue-execution-idempotency.test.ts"
+    "test:execution-idempotency": "tsx --test src/modules/queue-execution/tests/queue-execution-idempotency.test.ts",
+    "migrate:analytics-indexes": "tsx src/scripts/migrate-analytics-indexes.ts"
   },
   "keywords": [],
   "author": "",

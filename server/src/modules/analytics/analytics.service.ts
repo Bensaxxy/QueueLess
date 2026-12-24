@@ -27,9 +27,9 @@ import {
 } from "./analytics.utils";
 
 import {
-  buildAnalyticsHistoricalPipeline,
-  buildAnalyticsLiveActivityPipeline,
-  buildAnalyticsStatusDistributionPipeline,
+  buildHistoricalMetricsPipeline,
+  buildLiveActivityPipeline,
+  buildStatusDistributionPipeline,
 } from "./analytics.pipelines";
 
 import {
@@ -44,7 +44,7 @@ import { normalizeAnalyticsTrends } from "./analytics-trends.metrics";
 
 import { buildAnalyticsPerformancePipeline } from "./analytics-performance.pipelines";
 
-import { normalizeAnalyticsPerformance } from "./analytics-performance.metrics";
+import { normalizeAnalyticsPerformance } from "./Analytics-performance.metrics";
 
 import { buildAnalyticsPeakHoursPipeline } from "./analytics-peak-hours.pipelines";
 
@@ -148,11 +148,7 @@ const getHistoricalMetrics = async (
 
   window: AnalyticsDateWindow,
 ): Promise<AnalyticsHistoricalMetrics> => {
-  const pipeline = buildAnalyticsHistoricalPipeline({
-    scope: access.scope,
-
-    window,
-  });
+  const pipeline = buildHistoricalMetricsPipeline(access.scope, window);
 
   const result =
     await executeSingleTicketAggregation<AnalyticsHistoricalAggregation>(
@@ -169,7 +165,7 @@ const getHistoricalMetrics = async (
 const getLiveActivity = async (
   access: AnalyticsAccessContext,
 ): Promise<AnalyticsLiveActivity> => {
-  const pipeline = buildAnalyticsLiveActivityPipeline(access.scope);
+  const pipeline = buildLiveActivityPipeline(access.scope);
 
   const results =
     await executeTicketAggregation<AnalyticsStatusAggregation>(pipeline);
@@ -331,7 +327,11 @@ export const getAnalyticsTrends = async (
     const points = normalizeAnalyticsTrends(
       result,
 
-      buckets,
+      dateRange.current,
+
+      dateRange.timezone,
+
+      interval,
     );
 
     return {
@@ -359,11 +359,11 @@ export const getAnalyticsStatusDistribution = async (
       query,
     );
 
-    const pipeline = buildAnalyticsStatusDistributionPipeline({
-      scope: context.access.scope,
+    const pipeline = buildStatusDistributionPipeline(
+      context.access.scope,
 
-      window: context.dateRange.current,
-    });
+      context.dateRange.current,
+    );
 
     const results =
       await executeTicketAggregation<AnalyticsStatusAggregation>(pipeline);
