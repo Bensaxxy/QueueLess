@@ -174,7 +174,12 @@ export interface ExecutionTicketListParams {
   sortOrder: ExecutionSortOrder;
 }
 
-export type QueueExecutionAction = "CALL_NEXT" | "START_SERVICE";
+export type QueueExecutionAction =
+  | "CALL_NEXT"
+  | "START_SERVICE"
+  | "COMPLETE_SERVICE"
+  | "SKIP_CUSTOMER"
+  | "CANCEL_TICKET";
 
 export interface QueueExecutionActionResponse {
   action: QueueExecutionAction;

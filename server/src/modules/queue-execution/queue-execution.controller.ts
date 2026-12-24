@@ -19,15 +19,18 @@ import {
 import {
   callNextCustomer,
   startCustomerService,
+  completeCustomerService,
+  skipCustomer,
+  cancelBusinessTicket,
 } from "./queue-execution-action.service";
+
+// --------------------------------------------------
+// Authentication helper
+// --------------------------------------------------
 
 const getAuthenticatedUserId = (req: Request): string => {
   if (!req.user?.userId) {
-    throw new ApiError(
-      401,
-
-      "Authentication required.",
-    );
+    throw new ApiError(401, "Authentication required.");
   }
 
   return req.user.userId;
@@ -52,15 +55,15 @@ export const getQueueExecutionOverviewController = async (
     queueId,
   );
 
-  res.status(200).json(
-    new ApiResponse(
-      200,
-
-      "Queue execution overview retrieved successfully.",
-
-      result,
-    ),
-  );
+  res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        "Queue execution overview retrieved successfully.",
+        result,
+      ),
+    );
 };
 
 // --------------------------------------------------
@@ -86,15 +89,11 @@ export const getQueueTicketsController = async (
     params,
   );
 
-  res.status(200).json(
-    new ApiResponse(
-      200,
-
-      "Queue tickets retrieved successfully.",
-
-      result,
-    ),
-  );
+  res
+    .status(200)
+    .json(
+      new ApiResponse(200, "Queue tickets retrieved successfully.", result),
+    );
 };
 
 // --------------------------------------------------
@@ -118,15 +117,9 @@ export const getQueueTicketByIdController = async (
     ticketId,
   );
 
-  res.status(200).json(
-    new ApiResponse(
-      200,
-
-      "Ticket retrieved successfully.",
-
-      result,
-    ),
-  );
+  res
+    .status(200)
+    .json(new ApiResponse(200, "Ticket retrieved successfully.", result));
 };
 
 // --------------------------------------------------
@@ -148,19 +141,19 @@ export const callNextCustomerController = async (
     queueId,
   );
 
-  res.status(200).json(
-    new ApiResponse(
-      200,
-
-      `${result.ticket.ticketCode} has been called successfully.`,
-
-      result,
-    ),
-  );
+  res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        `${result.ticket.ticketCode} has been called successfully.`,
+        result,
+      ),
+    );
 };
 
 // --------------------------------------------------
-// Start service
+// Start customer service
 // --------------------------------------------------
 
 export const startCustomerServiceController = async (
@@ -187,6 +180,108 @@ export const startCustomerServiceController = async (
       result.alreadyApplied
         ? "Service has already started."
         : "Customer service started successfully.",
+
+      result,
+    ),
+  );
+};
+
+// --------------------------------------------------
+// Complete customer service
+// --------------------------------------------------
+
+export const completeCustomerServiceController = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
+
+  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+
+  const result = await completeCustomerService(
+    userId,
+
+    queueId,
+
+    ticketId,
+  );
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+
+      result.alreadyApplied
+        ? "This customer's service has already been completed."
+        : "Customer service completed successfully.",
+
+      result,
+    ),
+  );
+};
+
+// --------------------------------------------------
+// Skip customer
+// --------------------------------------------------
+
+export const skipCustomerController = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
+
+  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+
+  const result = await skipCustomer(
+    userId,
+
+    queueId,
+
+    ticketId,
+  );
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+
+      result.alreadyApplied
+        ? "This customer has already been skipped."
+        : `${result.ticket.ticketCode} has been skipped successfully.`,
+
+      result,
+    ),
+  );
+};
+
+// --------------------------------------------------
+// Cancel customer ticket
+// --------------------------------------------------
+
+export const cancelBusinessTicketController = async (
+  req: Request,
+
+  res: Response,
+): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
+
+  const { queueId, ticketId } = executionTicketParamsSchema.parse(req.params);
+
+  const result = await cancelBusinessTicket(
+    userId,
+
+    queueId,
+
+    ticketId,
+  );
+
+  res.status(200).json(
+    new ApiResponse(
+      200,
+
+      result.alreadyApplied
+        ? "This ticket has already been cancelled."
+        : `${result.ticket.ticketCode} has been cancelled successfully.`,
 
       result,
     ),

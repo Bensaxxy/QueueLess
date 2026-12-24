@@ -19,6 +19,7 @@ import {
 import {
   assertValidTicketTransition,
   canProcessQueue,
+  occupiesQueueCapacity,
   serializeBusinessTicket,
 } from "./queue-execution.utils";
 
@@ -28,6 +29,10 @@ import type {
   QueueExecutionAction,
   QueueExecutionActionResponse,
 } from "./queue-execution.types";
+
+// --------------------------------------------------
+// Types
+// --------------------------------------------------
 
 interface ExecutableQueue {
   _id: Types.ObjectId;
@@ -43,6 +48,28 @@ interface ExecutableQueue {
   executionRevision: number;
 }
 
+type CapacityReleaseAction =
+  | "COMPLETE_SERVICE"
+  | "SKIP_CUSTOMER"
+  | "CANCEL_TICKET";
+
+type CapacityReleaseStatus =
+  | TicketStatus.COMPLETED
+  | TicketStatus.SKIPPED
+  | TicketStatus.CANCELLED;
+
+type CapacityReleaseTimestamp = "completedAt" | "skippedAt" | "cancelledAt";
+
+interface CapacityReleaseConfig {
+  action: CapacityReleaseAction;
+
+  targetStatus: CapacityReleaseStatus;
+
+  timestampField: CapacityReleaseTimestamp;
+
+  requiresCurrentCustomer: boolean;
+}
+
 // --------------------------------------------------
 // Validate queue availability
 // --------------------------------------------------
@@ -51,11 +78,8 @@ const assertQueueExecutable = (queue: ExecutableQueue): void => {
   if (!queue.isActive) {
     throw new ApiError(
       409,
-
       "This queue has been archived.",
-
       [],
-
       QUEUE_EXECUTION_ERROR_CODES.QUEUE_ARCHIVED,
     );
   }
@@ -63,18 +87,15 @@ const assertQueueExecutable = (queue: ExecutableQueue): void => {
   if (!canProcessQueue(queue.status, queue.isActive)) {
     throw new ApiError(
       409,
-
       "This queue is closed and cannot process customers.",
-
       [],
-
       QUEUE_EXECUTION_ERROR_CODES.QUEUE_CLOSED,
     );
   }
 };
 
 // --------------------------------------------------
-// Acquire queue execution write lock
+// Acquire queue execution lock
 // --------------------------------------------------
 
 export const acquireQueueExecutionLock = async (
@@ -115,11 +136,8 @@ export const acquireQueueExecutionLock = async (
   if (!updatedQueue) {
     throw new ApiError(
       409,
-
       "The queue has changed. Refresh and try again.",
-
       [],
-
       QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
     );
   }
@@ -135,14 +153,47 @@ const assertConsistentQueue = (hasConsistentState: boolean): void => {
   if (!hasConsistentState) {
     throw new ApiError(
       409,
-
       "The queue contains inconsistent ticket information. Execution has been temporarily blocked.",
-
       [],
-
       QUEUE_EXECUTION_ERROR_CODES.INCONSISTENT_QUEUE_STATE,
     );
   }
+};
+
+// --------------------------------------------------
+// Find an owned ticket
+// --------------------------------------------------
+
+const findExecutionTicket = async (
+  businessId: Types.ObjectId,
+
+  queueId: Types.ObjectId,
+
+  ticketId: string | Types.ObjectId,
+
+  session: ClientSession,
+) => {
+  const ticket = await Ticket.findOne({
+    _id: ticketId,
+
+    businessId,
+
+    queueId,
+  })
+    .select(TICKET_RESPONSE_FIELDS)
+    .session(session)
+    .lean();
+
+  if (!ticket) {
+    throw new ApiError(
+      404,
+      "Ticket not found.",
+      [],
+      QUEUE_EXECUTION_ERROR_CODES.TICKET_NOT_FOUND,
+    );
+  }
+
+  return ticket;
 };
 
 // --------------------------------------------------
@@ -162,28 +213,15 @@ const buildExecutionActionResponse = async (
 
   session: ClientSession,
 ): Promise<QueueExecutionActionResponse> => {
-  const ticket = await Ticket.findOne({
-    _id: ticketId,
-
+  const ticket = await findExecutionTicket(
     businessId,
 
-    queueId: queue._id,
-  })
-    .select(TICKET_RESPONSE_FIELDS)
-    .session(session)
-    .lean();
+    queue._id,
 
-  if (!ticket) {
-    throw new ApiError(
-      404,
+    ticketId,
 
-      "Ticket not found.",
-
-      [],
-
-      QUEUE_EXECUTION_ERROR_CODES.TICKET_NOT_FOUND,
-    );
-  }
+    session,
+  );
 
   const { statistics, context } = await getExecutionState(
     businessId,
@@ -255,11 +293,8 @@ export const callNextCustomer = async (
     if (currentCustomer || context.hasActiveCustomer) {
       throw new ApiError(
         409,
-
         "A customer has already been called or is currently being served.",
-
         [],
-
         QUEUE_EXECUTION_ERROR_CODES.ACTIVE_CUSTOMER_EXISTS,
       );
     }
@@ -267,11 +302,8 @@ export const callNextCustomer = async (
     if (!nextCustomer) {
       throw new ApiError(
         409,
-
         "There are no waiting customers in this queue.",
-
         [],
-
         QUEUE_EXECUTION_ERROR_CODES.NO_WAITING_CUSTOMERS,
       );
     }
@@ -281,8 +313,6 @@ export const callNextCustomer = async (
 
       TicketStatus.CALLED,
     );
-
-    const now = new Date();
 
     const updatedTicket = await Ticket.findOneAndUpdate(
       {
@@ -299,7 +329,7 @@ export const callNextCustomer = async (
         $set: {
           status: TicketStatus.CALLED,
 
-          calledAt: now,
+          calledAt: new Date(),
         },
       },
 
@@ -317,11 +347,8 @@ export const callNextCustomer = async (
     if (!updatedTicket) {
       throw new ApiError(
         409,
-
         "The next customer's ticket has changed. Refresh and try again.",
-
         [],
-
         QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
       );
     }
@@ -364,30 +391,16 @@ export const startCustomerService = async (
 
     assertQueueExecutable(queue);
 
-    const ticket = await Ticket.findOne({
-      _id: ticketId,
-
+    const ticket = await findExecutionTicket(
       businessId,
 
-      queueId: queue._id,
-    })
-      .select(TICKET_RESPONSE_FIELDS)
-      .session(session)
-      .lean();
+      queue._id,
 
-    if (!ticket) {
-      throw new ApiError(
-        404,
+      ticketId,
 
-        "Ticket not found.",
+      session,
+    );
 
-        [],
-
-        QUEUE_EXECUTION_ERROR_CODES.TICKET_NOT_FOUND,
-      );
-    }
-
-    // Idempotent service start.
     if (ticket.status === TicketStatus.IN_SERVICE) {
       return buildExecutionActionResponse(
         "START_SERVICE",
@@ -428,22 +441,14 @@ export const startCustomerService = async (
 
     assertConsistentQueue(context.hasConsistentState);
 
-    if (
-      !currentCustomer ||
-      currentCustomer._id.toString() !== ticket._id.toString()
-    ) {
+    if (!currentCustomer || !currentCustomer._id.equals(ticket._id)) {
       throw new ApiError(
         409,
-
         "This ticket is not the current called customer.",
-
         [],
-
         QUEUE_EXECUTION_ERROR_CODES.INVALID_TICKET_TRANSITION,
       );
     }
-
-    const now = new Date();
 
     const updatedTicket = await Ticket.findOneAndUpdate(
       {
@@ -460,7 +465,7 @@ export const startCustomerService = async (
         $set: {
           status: TicketStatus.IN_SERVICE,
 
-          startedAt: now,
+          startedAt: new Date(),
         },
       },
 
@@ -478,11 +483,8 @@ export const startCustomerService = async (
     if (!updatedTicket) {
       throw new ApiError(
         409,
-
         "The customer's ticket has changed. Refresh and try again.",
-
         [],
-
         QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
       );
     }
@@ -501,4 +503,306 @@ export const startCustomerService = async (
       session,
     );
   });
+};
+
+// --------------------------------------------------
+// Release queue capacity
+// --------------------------------------------------
+
+const releaseQueueCapacity = async (
+  businessId: Types.ObjectId,
+
+  queue: ExecutableQueue,
+
+  session: ClientSession,
+) => {
+  const updatedQueue = await Queue.findOneAndUpdate(
+    {
+      _id: queue._id,
+
+      businessId,
+
+      executionRevision: queue.executionRevision,
+
+      activeTicketCount: {
+        $gt: 0,
+      },
+    },
+
+    {
+      $inc: {
+        activeTicketCount: -1,
+      },
+    },
+
+    {
+      new: true,
+
+      session,
+
+      runValidators: true,
+    },
+  ).lean();
+
+  if (!updatedQueue) {
+    throw new ApiError(
+      409,
+      "Queue capacity could not be updated safely.",
+      [],
+      QUEUE_EXECUTION_ERROR_CODES.INCONSISTENT_QUEUE_STATE,
+    );
+  }
+
+  return updatedQueue;
+};
+
+// --------------------------------------------------
+// Shared capacity-release execution engine
+// --------------------------------------------------
+
+const executeCapacityReleaseAction = async (
+  userId: string,
+
+  queueId: string,
+
+  ticketId: string,
+
+  config: CapacityReleaseConfig,
+): Promise<QueueExecutionActionResponse> => {
+  return withExecutionTransaction(async (session) => {
+    const { businessId, queue } = await getOwnedExecutionQueue(
+      userId,
+
+      queueId,
+
+      session,
+    );
+
+    const ticket = await findExecutionTicket(
+      businessId,
+
+      queue._id,
+
+      ticketId,
+
+      session,
+    );
+
+    // Repeated successful requests must not
+    // release queue capacity more than once.
+
+    if (ticket.status === config.targetStatus) {
+      return buildExecutionActionResponse(
+        config.action,
+
+        businessId,
+
+        queue,
+
+        ticket._id,
+
+        true,
+
+        session,
+      );
+    }
+
+    assertQueueExecutable(queue);
+
+    assertValidTicketTransition(
+      ticket.status,
+
+      config.targetStatus,
+    );
+
+    if (!occupiesQueueCapacity(ticket.status)) {
+      throw new ApiError(
+        409,
+        "This ticket does not occupy queue capacity.",
+        [],
+        QUEUE_EXECUTION_ERROR_CODES.INVALID_TICKET_TRANSITION,
+      );
+    }
+
+    const lockedQueue = await acquireQueueExecutionLock(
+      businessId,
+
+      queue,
+
+      session,
+    );
+
+    const { currentCustomer, context } = await getExecutionState(
+      businessId,
+
+      lockedQueue,
+
+      session,
+    );
+
+    assertConsistentQueue(context.hasConsistentState);
+
+    if (
+      config.requiresCurrentCustomer &&
+      (!currentCustomer || !currentCustomer._id.equals(ticket._id))
+    ) {
+      throw new ApiError(
+        409,
+        "This ticket is not the current customer.",
+        [],
+        QUEUE_EXECUTION_ERROR_CODES.INVALID_TICKET_TRANSITION,
+      );
+    }
+
+    const updatedTicket = await Ticket.findOneAndUpdate(
+      {
+        _id: ticket._id,
+
+        businessId,
+
+        queueId: lockedQueue._id,
+
+        status: ticket.status,
+      },
+
+      {
+        $set: {
+          status: config.targetStatus,
+
+          [config.timestampField]: new Date(),
+        },
+      },
+
+      {
+        new: true,
+
+        session,
+
+        runValidators: true,
+      },
+    )
+      .select(TICKET_RESPONSE_FIELDS)
+      .lean();
+
+    if (!updatedTicket) {
+      throw new ApiError(
+        409,
+        "The customer's ticket has changed. Refresh and try again.",
+        [],
+        QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
+      );
+    }
+
+    const updatedQueue = await releaseQueueCapacity(
+      businessId,
+
+      lockedQueue,
+
+      session,
+    );
+
+    return buildExecutionActionResponse(
+      config.action,
+
+      businessId,
+
+      updatedQueue,
+
+      updatedTicket._id,
+
+      false,
+
+      session,
+    );
+  });
+};
+
+// --------------------------------------------------
+// Complete customer service
+// --------------------------------------------------
+
+export const completeCustomerService = async (
+  userId: string,
+
+  queueId: string,
+
+  ticketId: string,
+): Promise<QueueExecutionActionResponse> => {
+  return executeCapacityReleaseAction(
+    userId,
+
+    queueId,
+
+    ticketId,
+
+    {
+      action: "COMPLETE_SERVICE",
+
+      targetStatus: TicketStatus.COMPLETED,
+
+      timestampField: "completedAt",
+
+      requiresCurrentCustomer: true,
+    },
+  );
+};
+
+// --------------------------------------------------
+// Skip customer
+// --------------------------------------------------
+
+export const skipCustomer = async (
+  userId: string,
+
+  queueId: string,
+
+  ticketId: string,
+): Promise<QueueExecutionActionResponse> => {
+  return executeCapacityReleaseAction(
+    userId,
+
+    queueId,
+
+    ticketId,
+
+    {
+      action: "SKIP_CUSTOMER",
+
+      targetStatus: TicketStatus.SKIPPED,
+
+      timestampField: "skippedAt",
+
+      requiresCurrentCustomer: true,
+    },
+  );
+};
+
+// --------------------------------------------------
+// Cancel customer ticket
+// --------------------------------------------------
+
+export const cancelBusinessTicket = async (
+  userId: string,
+
+  queueId: string,
+
+  ticketId: string,
+): Promise<QueueExecutionActionResponse> => {
+  return executeCapacityReleaseAction(
+    userId,
+
+    queueId,
+
+    ticketId,
+
+    {
+      action: "CANCEL_TICKET",
+
+      targetStatus: TicketStatus.CANCELLED,
+
+      timestampField: "cancelledAt",
+
+      requiresCurrentCustomer: false,
+    },
+  );
 };

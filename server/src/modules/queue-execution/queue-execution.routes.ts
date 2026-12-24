@@ -18,6 +18,9 @@ import {
   getQueueTicketByIdController,
   callNextCustomerController,
   startCustomerServiceController,
+  completeCustomerServiceController,
+  skipCustomerController,
+  cancelBusinessTicketController,
 } from "./queue-execution.controller";
 
 const router = Router();
@@ -115,7 +118,7 @@ router.get(
 );
 
 // --------------------------------------------------
-// Execution endpoints
+// Call next customer
 // --------------------------------------------------
 
 router.post(
@@ -126,12 +129,52 @@ router.post(
   asyncHandler(callNextCustomerController),
 );
 
+// --------------------------------------------------
+// Start service
+// --------------------------------------------------
+
 router.post(
   "/:queueId/tickets/:ticketId/start",
 
   executionWriteLimiter,
 
   asyncHandler(startCustomerServiceController),
+);
+
+// --------------------------------------------------
+// Complete service
+// --------------------------------------------------
+
+router.post(
+  "/:queueId/tickets/:ticketId/complete",
+
+  executionWriteLimiter,
+
+  asyncHandler(completeCustomerServiceController),
+);
+
+// --------------------------------------------------
+// Skip customer
+// --------------------------------------------------
+
+router.post(
+  "/:queueId/tickets/:ticketId/skip",
+
+  executionWriteLimiter,
+
+  asyncHandler(skipCustomerController),
+);
+
+// --------------------------------------------------
+// Cancel ticket
+// --------------------------------------------------
+
+router.post(
+  "/:queueId/tickets/:ticketId/cancel",
+
+  executionWriteLimiter,
+
+  asyncHandler(cancelBusinessTicketController),
 );
 
 export default router;
