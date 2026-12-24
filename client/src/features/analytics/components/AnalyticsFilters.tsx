@@ -26,18 +26,12 @@ interface AnalyticsFiltersProps {
   resources: ReturnType<typeof useAnalyticsResourceOptions>;
 
   businessTimezone?: string | null;
-
-  isResourceError?: boolean;
-
-  onRetryResources?: () => void;
 }
 
 export default function AnalyticsFilters({
   filters,
   resources,
   businessTimezone,
-  isResourceError = false,
-  onRetryResources,
 }: AnalyticsFiltersProps) {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -198,28 +192,6 @@ export default function AnalyticsFilters({
               </p>
             </div>
           </div>
-
-          {isResourceError && (
-            <div
-              role="status"
-              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-700  "
-            >
-              <span>
-                Some filter options could not be loaded. You can still view
-                overall analytics.
-              </span>
-
-              {onRetryResources && (
-                <button
-                  type="button"
-                  onClick={onRetryResources}
-                  className="font-semibold underline"
-                >
-                  Retry
-                </button>
-              )}
-            </div>
-          )}
 
           <div className="mt-5 flex flex-col gap-4 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between ">
             <div aria-live="polite" className="min-w-0">

@@ -1,21 +1,6 @@
-import {
-  useState,
-} from "react";
+import { AlertCircle } from "lucide-react";
 
-import {
-  AlertCircle,
-  ChevronDown,
-} from "lucide-react";
-
-import type {
-  AnalyticsQuery,
-  AnalyticsInterval,
-  AnalyticsTrendsQuery,
-} from "../types/analytics.types";
-
-import {
-  ANALYTICS_CHART_INTERVAL_OPTIONS,
-} from "../constants/analytics-chart.constants";
+import type { AnalyticsTrendsQuery } from "../types/analytics.types";
 
 import {
   useAnalyticsTrends,
@@ -30,7 +15,7 @@ import AnalyticsDurationTrendChart from "./charts/AnalyticsDurationTrendChart";
 interface AnalyticsTrendsSectionProps {
   businessId: string;
 
-  query: AnalyticsQuery;
+  query: AnalyticsTrendsQuery;
 
   remainingCooldownSeconds?: number;
 
@@ -43,43 +28,22 @@ export default function AnalyticsTrendsSection({
   remainingCooldownSeconds = 0,
   onRetry,
 }: AnalyticsTrendsSectionProps) {
-  const [interval, setInterval] =
-    useState<AnalyticsInterval>("auto");
-
-  const trendsQuery: AnalyticsTrendsQuery = {
-    ...query,
-    interval,
-  };
-
-  const trends = useAnalyticsTrends(
+  const trendsQuery = useAnalyticsTrends(
     businessId,
-    trendsQuery,
+    query,
   );
 
-  const data = trends.data;
+  const data = trendsQuery.data;
 
   const isStale =
-    trends.isError ||
-    trends.isPaused;
+    trendsQuery.isError ||
+    trendsQuery.isPaused;
 
   const isInitialLoading =
-    !data && trends.isPending;
+    !data && trendsQuery.isPending;
 
   const isInitialError =
-    !data && trends.isError;
-
-  const handleIntervalChange = (
-    value: string,
-  ) => {
-    const option =
-      ANALYTICS_CHART_INTERVAL_OPTIONS.find(
-        (item) => item.value === value,
-      );
-
-    if (option) {
-      setInterval(option.value);
-    }
-  };
+    !data && trendsQuery.isError;
 
   const handleRetry = () => {
     if (onRetry) {
@@ -88,13 +52,13 @@ export default function AnalyticsTrendsSection({
     }
 
     if (
-      trends.isFetching ||
+      trendsQuery.isFetching ||
       remainingCooldownSeconds > 0
     ) {
       return;
     }
 
-    void trends.refetch();
+    void trendsQuery.refetch();
   };
 
   return (
@@ -119,52 +83,12 @@ export default function AnalyticsTrendsSection({
           </p>
         </div>
 
-        {/* Shared reporting interval */}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <label
-            htmlFor="analytics-trends-interval"
-            className="text-xs font-medium text-gray-500 "
-          >
-            Group by
-          </label>
-
-          <div className="relative">
-            <select
-              id="analytics-trends-interval"
-              value={interval}
-              onChange={(event) =>
-                handleIntervalChange(
-                  event.target.value,
-                )
-              }
-              className="min-h-10 appearance-none rounded-lg border border-gray-200 bg-white py-2 pl-3 pr-9 text-sm font-medium text-gray-700 outline-none focus-visible:ring-2 focus-visible:ring-primary-500   "
-            >
-              {ANALYTICS_CHART_INTERVAL_OPTIONS.map(
-                (option) => (
-                  <option
-                    key={option.value}
-                    value={option.value}
-                  >
-                    {option.label}
-                  </option>
-                ),
-              )}
-            </select>
-
-            <ChevronDown
-              size={15}
-              aria-hidden="true"
-              className="pointer-events-none absolute right-3 top-1/2 -trangray-y-1/2 text-gray-400"
-            />
-          </div>
-        </div>
       </div>
 
       {/* Initial loading */}
 
       {isInitialLoading && (
-        trends.isPaused ? (
+        trendsQuery.isPaused ? (
           <div
             role="status"
             className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500   "
@@ -189,8 +113,8 @@ export default function AnalyticsTrendsSection({
 
       {isInitialError && (
         <AnalyticsErrorState
-          error={trends.error}
-          isRetrying={trends.isFetching}
+          error={trendsQuery.error}
+          isRetrying={trendsQuery.isFetching}
           remainingCooldownSeconds={
             remainingCooldownSeconds
           }
@@ -225,14 +149,14 @@ export default function AnalyticsTrendsSection({
             <AnalyticsActivityTrendChart
               points={data.points}
               interval={data.interval}
-              isFetching={trends.isFetching}
+              isFetching={trendsQuery.isFetching}
               isStale={isStale}
             />
 
             <AnalyticsDurationTrendChart
               points={data.points}
               interval={data.interval}
-              isFetching={trends.isFetching}
+              isFetching={trendsQuery.isFetching}
               isStale={isStale}
             />
           </div>

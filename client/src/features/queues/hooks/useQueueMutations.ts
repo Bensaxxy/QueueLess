@@ -6,10 +6,14 @@ import { useAuthStore } from "../../auth/stores/auth.store";
 
 import { scheduleBusinessCacheSync } from "../../../lib/synchronization/business-cache-sync";
 
+import { invalidateBusinessResources } from "../../business/utils/business-resources-cache.utils";
+
 import {
   captureSession,
   isCurrentSession,
 } from "../../../lib/session/session-manager";
+
+import type { SessionIdentity } from "../../../lib/session/session.types";
 
 import {
   createQueue,
@@ -27,6 +31,12 @@ import type {
   UpdateQueuePayload,
 } from "../types/queue.types";
 
+interface QueueMutationContext {
+  businessId?: string;
+
+  sessionIdentity?: SessionIdentity;
+}
+
 const useQueueCache = () => {
   const queryClient = useQueryClient();
 
@@ -36,6 +46,13 @@ const useQueueCache = () => {
 
   const userId = useAuthStore((state) => state.user?.id);
 
+  const captureMutationContext = (): QueueMutationContext => {
+    return {
+      businessId,
+      sessionIdentity: captureSession()?.identity,
+    };
+  };
+
   const synchronizeQueue = async (
     queue: Queue,
     event:
@@ -44,60 +61,78 @@ const useQueueCache = () => {
       | "queue.status_changed"
       | "queue.archived"
       | "queue.restored",
+    context?: QueueMutationContext,
   ): Promise<void> => {
     const authState = useAuthStore.getState();
-    const session = captureSession();
+    const targetBusinessId = context?.businessId;
+    const sessionIdentity = context?.sessionIdentity;
 
     if (
-      !businessId ||
+      !targetBusinessId ||
       !userId ||
-      !session ||
-      session.identity.userId !== userId ||
+      !sessionIdentity ||
+      sessionIdentity.userId !== userId ||
+      !isCurrentSession(sessionIdentity) ||
       authState.status !== "authenticated" ||
-      authState.user?.id !== userId ||
-      queue.businessId !== businessId
+      authState.user?.id !== sessionIdentity.userId ||
+      queue.businessId !== targetBusinessId
     ) {
       return;
     }
 
     queryClient.setQueryData(
-      QUEUE_QUERY_KEYS.detail(businessId, queue.id),
+      QUEUE_QUERY_KEYS.detail(targetBusinessId, queue.id),
       queue,
     );
 
     await queryClient.invalidateQueries({
-      queryKey: QUEUE_QUERY_KEYS.lists(businessId),
+      queryKey: QUEUE_QUERY_KEYS.lists(targetBusinessId),
     });
 
-    if (!isCurrentSession(session.identity)) {
+    if (!isCurrentSession(sessionIdentity)) {
+      return;
+    }
+
+    await invalidateBusinessResources(queryClient, targetBusinessId, {
+      refetchActive: true,
+      sessionIdentity,
+    });
+
+    if (!isCurrentSession(sessionIdentity)) {
       return;
     }
 
     scheduleBusinessCacheSync(queryClient, {
-      businessId: queue.businessId,
+      businessId: targetBusinessId,
       resourceId: queue.id,
       event,
-      sessionIdentity: session.identity,
+      sessionIdentity,
     });
   };
 
-  return synchronizeQueue;
+  return {
+    captureMutationContext,
+    synchronizeQueue,
+  };
 };
 
 export const useCreateQueue = () => {
-  const synchronizeQueue = useQueueCache();
+  const { captureMutationContext, synchronizeQueue } = useQueueCache();
 
   return useMutation({
     mutationFn: (payload: CreateQueuePayload) => createQueue(payload),
 
-    onSuccess: (queue) => synchronizeQueue(queue, "queue.created"),
+    onMutate: captureMutationContext,
+
+    onSuccess: (queue, _payload, context) =>
+      synchronizeQueue(queue, "queue.created", context),
 
     retry: false,
   });
 };
 
 export const useUpdateQueue = () => {
-  const synchronizeQueue = useQueueCache();
+  const { captureMutationContext, synchronizeQueue } = useQueueCache();
 
   return useMutation({
     mutationFn: ({
@@ -108,14 +143,17 @@ export const useUpdateQueue = () => {
       payload: UpdateQueuePayload;
     }) => updateQueue(queueId, payload),
 
-    onSuccess: (queue) => synchronizeQueue(queue, "queue.updated"),
+    onMutate: captureMutationContext,
+
+    onSuccess: (queue, _payload, context) =>
+      synchronizeQueue(queue, "queue.updated", context),
 
     retry: false,
   });
 };
 
 export const useUpdateQueueStatus = () => {
-  const synchronizeQueue = useQueueCache();
+  const { captureMutationContext, synchronizeQueue } = useQueueCache();
 
   return useMutation({
     mutationFn: ({
@@ -126,14 +164,17 @@ export const useUpdateQueueStatus = () => {
       status: QueueStatus;
     }) => updateQueueStatus(queueId, status),
 
-    onSuccess: (queue) => synchronizeQueue(queue, "queue.status_changed"),
+    onMutate: captureMutationContext,
+
+    onSuccess: (queue, _payload, context) =>
+      synchronizeQueue(queue, "queue.status_changed", context),
 
     retry: false,
   });
 };
 
 export const useUpdateQueueArchive = () => {
-  const synchronizeQueue = useQueueCache();
+  const { captureMutationContext, synchronizeQueue } = useQueueCache();
 
   return useMutation({
     mutationFn: ({
@@ -144,10 +185,13 @@ export const useUpdateQueueArchive = () => {
       isArchived: boolean;
     }) => updateQueueArchive(queueId, isArchived),
 
-    onSuccess: (queue) =>
+    onMutate: captureMutationContext,
+
+    onSuccess: (queue, _payload, context) =>
       synchronizeQueue(
         queue,
         queue.isActive ? "queue.restored" : "queue.archived",
+        context,
       ),
 
     retry: false,

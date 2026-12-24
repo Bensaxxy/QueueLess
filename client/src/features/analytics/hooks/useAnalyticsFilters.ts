@@ -13,6 +13,7 @@ import {
   areAnalyticsFiltersEqual,
   countActiveAnalyticsFilters,
   createAnalyticsQuery,
+  createAnalyticsTrendsQuery,
 } from "../utils/analytics-filter.utils";
 
 import {
@@ -69,6 +70,11 @@ export const useAnalyticsFilters = ({
     [appliedFilters],
   );
 
+  const trendsQuery = useMemo(
+    () => createAnalyticsTrendsQuery(appliedFilters),
+    [appliedFilters],
+  );
+
   const updateDraft = useCallback(
     <K extends keyof AnalyticsFilterState>(
       key: K,
@@ -116,6 +122,7 @@ export const useAnalyticsFilters = ({
   return {
     appliedFilters,
     analyticsQuery,
+    trendsQuery,
     draftFilters,
     errors,
     draftValidation,

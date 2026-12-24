@@ -4,11 +4,15 @@ import { RefreshCw, AlertCircle, WifiOff } from "lucide-react";
 
 import axios from "axios";
 
+import { useBusinessResources } from "../../business/hooks/useBusinessResources";
+
+import BusinessResourceStatus from "../../business/components/BusinessResourceStatus";
+
+import { isBusinessResourceMissing } from "../../business/utils/business-resources.utils";
+
 import { useCustomers, isCustomerAccessDenied } from "../hooks/useCustomers";
 
 import { useCustomerFilters } from "../hooks/useCustomerFilters";
-
-import type { CustomerResourceOption } from "../types/customers.types";
 
 import CustomerSummary from "./CustomerSummary";
 
@@ -22,10 +26,6 @@ interface CustomersWorkspaceProps {
   businessId: string;
 
   timezone?: string;
-
-  queues?: readonly CustomerResourceOption[];
-
-  services?: readonly CustomerResourceOption[];
 }
 
 function CustomersSkeleton() {
@@ -64,12 +64,10 @@ export default function CustomersWorkspace({
   businessId,
 
   timezone,
-
-  queues,
-
-  services,
 }: CustomersWorkspaceProps) {
   const filters = useCustomerFilters();
+
+  const resources = useBusinessResources(businessId);
 
   const customersQuery = useCustomers(businessId, filters.query);
 
@@ -86,6 +84,18 @@ export default function CustomersWorkspace({
   const totalPages = data?.pagination.totalPages;
 
   const currentPage = filters.query.page;
+
+  const isQueueMissing = isBusinessResourceMissing(
+    resources.queueOptions,
+    filters.query.queueId,
+    resources.isComplete,
+  );
+
+  const isServiceMissing = isBusinessResourceMissing(
+    resources.serviceOptions,
+    filters.query.serviceId,
+    resources.isComplete,
+  );
 
   const setPage = filters.setPage;
 
@@ -171,11 +181,16 @@ export default function CustomersWorkspace({
       {data && <CustomerSummary summary={data.summary} />}
 
       {!accessDenied && (
-        <CustomerFilters
-          filters={filters}
-          queues={queues}
-          services={services}
-        />
+        <div className="space-y-3">
+          <BusinessResourceStatus resources={resources} />
+
+          <CustomerFilters
+            filters={filters}
+            resources={resources}
+            isQueueMissing={isQueueMissing}
+            isServiceMissing={isServiceMissing}
+          />
+        </div>
       )}
 
       {!data && customersQuery.isPending && !isOffline && <CustomersSkeleton />}

@@ -12,10 +12,14 @@ import {
   scheduleBusinessCacheSync,
 } from "../../../lib/synchronization/business-cache-sync";
 
+import { invalidateBusinessResources } from "../../business/utils/business-resources-cache.utils";
+
 import {
   captureSession,
   isCurrentSession,
 } from "../../../lib/session/session-manager";
+
+import type { SessionIdentity } from "../../../lib/session/session.types";
 
 import {
   useBusiness,
@@ -36,6 +40,12 @@ import type {
   UpdateServicePayload,
 } from "../types/service.types";
 
+interface ServiceMutationContext {
+  businessId?: string;
+
+  sessionIdentity?: SessionIdentity;
+}
+
 const useServiceCache = () => {
   const queryClient = useQueryClient();
 
@@ -47,6 +57,11 @@ const useServiceCache = () => {
 
   const businessId = business?.id;
 
+  const captureMutationContext = (): ServiceMutationContext => ({
+    businessId,
+    sessionIdentity: captureSession()?.identity,
+  });
+
   const synchronizeService = async (
     service: Service,
     event:
@@ -54,23 +69,25 @@ const useServiceCache = () => {
       | "service.updated"
       | "service.deactivated"
       | "service.activated",
+    context?: ServiceMutationContext,
   ) => {
-    const session = captureSession();
+    const originalBusinessId = context?.businessId;
+    const sessionIdentity = context?.sessionIdentity;
+    const currentUserId = useAuthStore.getState().user?.id;
 
     if (
-      !businessId ||
-      !userId ||
-      !session ||
-      session.identity.userId !== userId ||
-      service.businessId !== businessId ||
-      useAuthStore.getState().user?.id !== userId
+      !originalBusinessId ||
+      !sessionIdentity ||
+      sessionIdentity.userId !== currentUserId ||
+      !isCurrentSession(sessionIdentity) ||
+      service.businessId !== originalBusinessId
     ) {
       return;
     }
 
     queryClient.setQueryData(
       SERVICE_QUERY_KEYS.detail(
-        businessId,
+        originalBusinessId,
         service.id
       ),
       service
@@ -78,28 +95,48 @@ const useServiceCache = () => {
 
     await queryClient.invalidateQueries({
       queryKey:
-        SERVICE_QUERY_KEYS.lists(businessId),
+        SERVICE_QUERY_KEYS.lists(originalBusinessId),
     });
 
-    if (!isCurrentSession(session.identity)) {
+    if (!isCurrentSession(sessionIdentity)) {
+      return;
+    }
+
+    try {
+      await invalidateBusinessResources(
+        queryClient,
+        originalBusinessId,
+        {
+          refetchActive: true,
+          sessionIdentity,
+        },
+      );
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.warn("[Service resource catalogue refresh]", error);
+      }
+    }
+
+    if (!isCurrentSession(sessionIdentity)) {
       return;
     }
 
     scheduleBusinessCacheSync(queryClient, {
-      businessId: service.businessId,
+      businessId: originalBusinessId,
       resourceId: service.id,
       event,
-      sessionIdentity: session.identity,
+      sessionIdentity,
     });
   };
 
   return {
+    captureMutationContext,
     synchronizeService,
   };
 };
 
 export const useCreateService = () => {
-  const { synchronizeService } =
+  const { captureMutationContext, synchronizeService } =
     useServiceCache();
 
   return useMutation({
@@ -107,13 +144,15 @@ export const useCreateService = () => {
 
     retry: false,
 
-    onSuccess: (service) =>
-      synchronizeService(service, "service.created"),
+    onMutate: captureMutationContext,
+
+    onSuccess: (service, _payload, context) =>
+      synchronizeService(service, "service.created", context),
   });
 };
 
 export const useUpdateService = () => {
-  const { synchronizeService } =
+  const { captureMutationContext, synchronizeService } =
     useServiceCache();
 
   return useMutation({
@@ -128,13 +167,15 @@ export const useUpdateService = () => {
 
     retry: false,
 
-    onSuccess: (service) =>
-      synchronizeService(service, "service.updated"),
+    onMutate: captureMutationContext,
+
+    onSuccess: (service, _variables, context) =>
+      synchronizeService(service, "service.updated", context),
   });
 };
 
 export const useUpdateServiceStatus = () => {
-  const { synchronizeService } =
+  const { captureMutationContext, synchronizeService } =
     useServiceCache();
 
   return useMutation({
@@ -151,10 +192,13 @@ export const useUpdateServiceStatus = () => {
 
     retry: false,
 
-    onSuccess: (service) =>
+    onMutate: captureMutationContext,
+
+    onSuccess: (service, _variables, context) =>
       synchronizeService(
         service,
         service.isActive ? "service.activated" : "service.deactivated",
+        context,
       ),
   });
 };

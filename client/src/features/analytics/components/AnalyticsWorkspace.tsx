@@ -10,10 +10,11 @@ import { useAnalyticsRefresh } from "../hooks/useAnalyticsRefresh";
 
 import { useAnalyticsRequestStatus } from "../hooks/useAnalyticsRequestStatus";
 
-import {
-  useAnalyticsResourceOptions,
-  type AnalyticsResourceSource,
-} from "../hooks/useAnalyticsResourceOptions";
+import { useBusinessResources } from "../../business/hooks/useBusinessResources";
+
+import BusinessResourceStatus from "../../business/components/BusinessResourceStatus";
+
+import { useAnalyticsResourceOptions } from "../hooks/useAnalyticsResourceOptions";
 
 import {
   ANALYTICS_UI_CLASSES,
@@ -43,28 +44,10 @@ interface AnalyticsWorkspaceBusiness {
 
 interface AnalyticsWorkspaceProps {
   business: AnalyticsWorkspaceBusiness;
-
-  queues?: readonly AnalyticsResourceSource[];
-
-  services?: readonly AnalyticsResourceSource[];
-
-  isResourceLoading?: boolean;
-
-  isResourceError?: boolean;
-
-  isResourceComplete?: boolean;
-
-  onRetryResources?: () => void;
 }
 
 export default function AnalyticsWorkspace({
   business,
-  queues,
-  services,
-  isResourceLoading = false,
-  isResourceError = false,
-  isResourceComplete = false,
-  onRetryResources,
 }: AnalyticsWorkspaceProps) {
   const [refreshFeedback, setRefreshFeedback] = useState<string | null>(null);
 
@@ -72,17 +55,20 @@ export default function AnalyticsWorkspace({
     businessTimezone: business.timezone,
   });
 
+  const businessResources = useBusinessResources(business.id);
+
   const resources = useAnalyticsResourceOptions({
-    queues,
-    services,
+    queues: businessResources.queues,
+
+    services: businessResources.services,
 
     selectedQueueId: filters.draftFilters.queueId,
 
     selectedServiceId: filters.draftFilters.serviceId,
 
-    isLoading: isResourceLoading,
+    isLoading: businessResources.isLoading,
 
-    isComplete: isResourceComplete && !isResourceError,
+    isComplete: businessResources.isComplete,
   });
 
   const overview = useAnalyticsOverview(business.id, filters.analyticsQuery);
@@ -207,12 +193,12 @@ export default function AnalyticsWorkspace({
 
       {/* Reporting filters */}
 
+      <BusinessResourceStatus resources={businessResources} />
+
       <AnalyticsFilters
         filters={filters}
         resources={resources}
         businessTimezone={business.timezone}
-        isResourceError={isResourceError}
-        onRetryResources={onRetryResources}
       />
 
       {/* Quick section navigation */}
@@ -302,7 +288,7 @@ export default function AnalyticsWorkspace({
       >
         <AnalyticsTrendsSection
           businessId={business.id}
-          query={filters.analyticsQuery}
+          query={filters.trendsQuery}
           remainingCooldownSeconds={requestStatus.remainingCooldownSeconds}
         />
       </AnalyticsSection>
