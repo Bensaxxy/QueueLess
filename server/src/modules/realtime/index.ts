@@ -32,3 +32,4 @@ export type {
   RealtimePingResponse,
   RealtimeServerShutdownPayload,
 } from "./realtime.types";
+export * from "./auth";

@@ -38,6 +38,8 @@ export const REALTIME_EVENTS = {
   SERVER_PING: "server:ping",
 
   SERVER_SHUTDOWN: "server:shutdown",
+
+  AUTH_REVOKED: "auth:revoked",
 } as const;
 
 export const REALTIME_ERROR_CODES = {

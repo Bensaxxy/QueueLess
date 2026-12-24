@@ -1,30 +1,82 @@
-import { REALTIME_CONFIG, REALTIME_EVENTS } from "./realtime.constants";
+import {
+  REALTIME_CONFIG,
+  REALTIME_EVENTS,
+} from "./realtime.constants";
 
-import { realtimeLogger } from "./realtime.logger";
+import {
+  realtimeLogger,
+} from "./realtime.logger";
 
-import type { RealtimeServer, RealtimeSocket } from "./realtime.types";
+import {
+  registerRealtimeAuthLifecycle,
+  revokeRealtimeSocket,
+} from "./auth/realtime-auth.lifecycle";
 
-const registerPingHandler = (socket: RealtimeSocket): void => {
+import {
+  requireRealtimeIdentity,
+} from "./auth/realtime-auth.guards";
+
+import {
+  normalizeRealtimeAuthError,
+} from "./auth/realtime-auth.errors";
+
+import {
+  REALTIME_AUTH_ERROR_CODES,
+} from "./auth/realtime-auth.constants";
+
+import type {
+  RealtimeServer,
+  RealtimeSocket,
+} from "./realtime.types";
+
+const registerPingHandler = (
+  socket: RealtimeSocket,
+): void => {
   socket.on(
     REALTIME_EVENTS.SERVER_PING,
 
     (acknowledgement) => {
-      if (typeof acknowledgement !== "function") {
+      if (
+        typeof acknowledgement !==
+        "function"
+      ) {
         return;
       }
 
-      acknowledgement({
-        success: true,
+      try {
+        requireRealtimeIdentity(
+          socket,
+        );
 
-        serverTime: new Date().toISOString(),
+        acknowledgement({
+          success: true,
 
-        protocolVersion: REALTIME_CONFIG.PROTOCOL_VERSION,
-      });
+          serverTime:
+            new Date().toISOString(),
+
+          protocolVersion:
+            REALTIME_CONFIG
+              .PROTOCOL_VERSION,
+        });
+      } catch (error) {
+        const normalized =
+          normalizeRealtimeAuthError(
+            error,
+          );
+
+        revokeRealtimeSocket(
+          socket,
+
+          normalized.code,
+        );
+      }
     },
   );
 };
 
-const registerDisconnectHandlers = (socket: RealtimeSocket): void => {
+const registerDisconnectHandlers = (
+  socket: RealtimeSocket,
+): void => {
   socket.on(
     REALTIME_EVENTS.DISCONNECTING,
 
@@ -37,7 +89,8 @@ const registerDisconnectHandlers = (socket: RealtimeSocket): void => {
 
           reason,
 
-          roomCount: socket.rooms.size,
+          roomCount:
+            socket.rooms.size,
         },
       );
     },
@@ -47,11 +100,25 @@ const registerDisconnectHandlers = (socket: RealtimeSocket): void => {
     REALTIME_EVENTS.DISCONNECT,
 
     (reason) => {
-      const connectedAt = Date.parse(socket.data.connectedAt);
+      const connectedAt =
+        Date.parse(
+          socket.data.connectedAt,
+        );
 
-      const connectionDurationMs = Number.isFinite(connectedAt)
-        ? Math.max(0, Date.now() - connectedAt)
-        : null;
+      const connectionDurationMs =
+        Number.isFinite(connectedAt)
+          ? Math.max(
+              0,
+
+              Date.now() - connectedAt,
+            )
+          : null;
+
+      socket.data.authenticated = false;
+
+      socket.data.authorizationValid = false;
+
+      delete socket.data.identity;
 
       realtimeLogger.debug(
         "Socket disconnected.",
@@ -68,58 +135,94 @@ const registerDisconnectHandlers = (socket: RealtimeSocket): void => {
   );
 };
 
-const handleConnection = (socket: RealtimeSocket): void => {
-  socket.data.connectedAt = new Date().toISOString();
+const handleConnection = (
+  socket: RealtimeSocket,
+): void => {
+  const identity =
+    socket.data.identity;
 
-  socket.data.authenticated = false;
+  if (
+    !socket.data.authenticated ||
+    !socket.data.authorizationValid ||
+    !identity
+  ) {
+    revokeRealtimeSocket(
+      socket,
+
+      REALTIME_AUTH_ERROR_CODES
+        .AUTHENTICATION_REQUIRED,
+    );
+
+    return;
+  }
+
+  socket.data.connectedAt =
+    new Date().toISOString();
+
+  registerDisconnectHandlers(socket);
+
+  registerRealtimeAuthLifecycle(
+    socket,
+  );
+
+  if (!socket.connected) {
+    return;
+  }
+
+  registerPingHandler(socket);
 
   realtimeLogger.debug(
-    "Socket connected.",
+    "Authenticated socket connected.",
 
     {
       socketId: socket.id,
 
-      transport: socket.conn.transport.name,
+      authType: identity.type,
+
+      transport:
+        socket.conn.transport.name,
     },
   );
-
-  registerPingHandler(socket);
-
-  registerDisconnectHandlers(socket);
 
   socket.emit(
     REALTIME_EVENTS.SERVER_READY,
 
     {
-      protocolVersion: REALTIME_CONFIG.PROTOCOL_VERSION,
+      protocolVersion:
+        REALTIME_CONFIG
+          .PROTOCOL_VERSION,
 
-      connectedAt: socket.data.connectedAt,
+      connectedAt:
+        socket.data.connectedAt,
+
+      authenticated: true,
+
+      authType: identity.type,
     },
   );
 };
 
-export const registerRealtimeConnectionHandlers = (
-  io: RealtimeServer,
-): void => {
-  io.on(
-    REALTIME_EVENTS.CONNECTION,
+export const registerRealtimeConnectionHandlers =
+  (
+    io: RealtimeServer,
+  ): void => {
+    io.on(
+      REALTIME_EVENTS.CONNECTION,
 
-    handleConnection,
-  );
+      handleConnection,
+    );
 
-  io.engine.on(
-    REALTIME_EVENTS.CONNECTION_ERROR,
+    io.engine.on(
+      REALTIME_EVENTS.CONNECTION_ERROR,
 
-    (error) => {
-      realtimeLogger.warn(
-        "Socket connection failed.",
+      (error) => {
+        realtimeLogger.debug(
+          "Socket connection failed.",
 
-        {
-          code: error.code,
-
-          message: error.message,
-        },
-      );
-    },
-  );
-};
+          {
+            code: error.code,
+          },
+        );
+      },
+    );
+  };

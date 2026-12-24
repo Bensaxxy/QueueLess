@@ -1,9 +1,18 @@
 import type { Server, Socket } from "socket.io";
 
+import type {
+  RealtimeSocketIdentity,
+  RealtimeAuthRevokedPayload,
+} from "./auth/realtime-auth.types";
+
 export interface RealtimeServerReadyPayload {
   protocolVersion: number;
 
   connectedAt: string;
+
+  authenticated: boolean;
+
+  authType: "business" | "customer";
 }
 
 export interface RealtimePingResponse {
@@ -24,6 +33,8 @@ export interface ServerToClientEvents {
   "server:ready": (payload: RealtimeServerReadyPayload) => void;
 
   "server:shutdown": (payload: RealtimeServerShutdownPayload) => void;
+
+  "auth:revoked": (payload: RealtimeAuthRevokedPayload) => void;
 }
 
 export interface ClientToServerEvents {
@@ -40,6 +51,10 @@ export interface RealtimeSocketData {
   connectedAt: string;
 
   authenticated: boolean;
+
+  identity?: RealtimeSocketIdentity;
+
+  authorizationValid: boolean;
 }
 
 export type RealtimeServer = Server<

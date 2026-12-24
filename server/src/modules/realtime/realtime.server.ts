@@ -16,6 +16,10 @@ import { realtimeLogger } from "./realtime.logger";
 
 import { registerRealtimeConnectionHandlers } from "./realtime.connection";
 
+import { realtimeAuthMiddleware } from "./auth/realtime-auth.middleware";
+
+import { isRealtimeAuthConfigured } from "./auth/realtime-auth.dependencies";
+
 import type {
   RealtimeServer,
   RealtimeHealthStatus,
@@ -62,6 +66,14 @@ export const initializeRealtimeServer = (
     realtimeLogger.info("Socket.IO is disabled.");
 
     return null;
+  }
+
+  if (!isRealtimeAuthConfigured()) {
+    throw new RealtimeError(
+      "Real-time authentication must be configured before initializing Socket.IO.",
+
+      REALTIME_ERROR_CODES.INVALID_CONFIGURATION,
+    );
   }
 
   const allowedOrigins = new Set(config.allowedOrigins);
@@ -144,6 +156,8 @@ export const initializeRealtimeServer = (
       );
     },
   });
+
+  io.use(realtimeAuthMiddleware);
 
   registerRealtimeConnectionHandlers(io);
 
