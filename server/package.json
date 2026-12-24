@@ -12,7 +12,9 @@
     "test:auth": "tsx src/scripts/test-auth.ts",
     "test:email": "tsx src/scripts/test-email.ts",
     "test:estimation": "tsx --test src/modules/tickets/estimation/tests/queue-estimation.test.ts",
-    "migrate:queue-execution": "tsx src/scripts/migrate-queue-execution.ts"
+    "migrate:queue-execution": "tsx src/scripts/migrate-queue-execution.ts",
+    "test:execution": "tsx --test src/modules/queue-execution/tests/ticket-lifecycle.test.ts src/modules/queue-execution/tests/ticket-permissions.test.ts src/modules/queue-execution/tests/queue-capacity.test.ts",
+    "test:unit": "npm run test:estimation && npm run test:execution"
   },
   "keywords": [],
   "author": "",

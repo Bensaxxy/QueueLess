@@ -114,7 +114,9 @@ export const canProcessQueue = (
 
 export const getTicketActionPermissions = (
   ticketId: string,
+
   status: TicketStatus,
+
   context: ExecutionActionContext,
 ): TicketActionPermissions => {
   const canProcess =
@@ -135,7 +137,7 @@ export const getTicketActionPermissions = (
     canSkip: canProcess && status === TicketStatus.CALLED,
 
     canCancel:
-      context.hasConsistentState &&
+      canProcess &&
       (status === TicketStatus.WAITING || status === TicketStatus.CALLED),
 
     canRequeue:
