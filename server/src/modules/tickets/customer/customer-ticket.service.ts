@@ -223,8 +223,12 @@ export const cancelCustomerTicket = async (
   const databaseSession = await mongoose.startSession();
 
   try {
-    const result = await databaseSession.withTransaction(
+    return await databaseSession.withTransaction(
       async (): Promise<CancelCustomerTicketResponse> => {
+        // ----------------------------------------
+        // Validate ticket ownership
+        // ----------------------------------------
+
         const ticket = await findAuthorizedTicket(
           ticketId,
 
@@ -232,6 +236,10 @@ export const cancelCustomerTicket = async (
 
           databaseSession,
         );
+
+        // ----------------------------------------
+        // Handle repeated cancellation
+        // ----------------------------------------
 
         if (ticket.status === TicketStatus.CANCELLED) {
           const response = await buildCustomerTicketResponse(
@@ -247,6 +255,10 @@ export const cancelCustomerTicket = async (
           };
         }
 
+        // ----------------------------------------
+        // Validate cancellation eligibility
+        // ----------------------------------------
+
         if (!canCancelTicket(ticket.status)) {
           throw new ApiError(
             409,
@@ -259,7 +271,49 @@ export const cancelCustomerTicket = async (
           );
         }
 
-        const now = new Date();
+        // ----------------------------------------
+        // Update queue capacity and revision first
+        // ----------------------------------------
+
+        const queueUpdate = await Queue.updateOne(
+          {
+            _id: ticket.queueId,
+
+            businessId: ticket.businessId,
+
+            activeTicketCount: {
+              $gt: 0,
+            },
+          },
+
+          {
+            $inc: {
+              activeTicketCount: -1,
+
+              executionRevision: 1,
+            },
+          },
+
+          {
+            session: databaseSession,
+          },
+        );
+
+        if (queueUpdate.modifiedCount !== 1) {
+          throw new ApiError(
+            409,
+
+            "The queue could not be updated. Please contact the business.",
+
+            [],
+
+            CUSTOMER_TICKET_ERROR_CODES.QUEUE_COUNTER_CONFLICT,
+          );
+        }
+
+        // ----------------------------------------
+        // Update ticket status
+        // ----------------------------------------
 
         const updatedTicket = await Ticket.findOneAndUpdate(
           {
@@ -271,16 +325,14 @@ export const cancelCustomerTicket = async (
 
             accessTokenHash,
 
-            status: {
-              $in: CUSTOMER_CANCELLABLE_STATUSES,
-            },
+            status: ticket.status,
           },
 
           {
             $set: {
               status: TicketStatus.CANCELLED,
 
-              cancelledAt: now,
+              cancelledAt: new Date(),
             },
           },
 
@@ -305,39 +357,9 @@ export const cancelCustomerTicket = async (
           );
         }
 
-        const queueUpdate = await Queue.updateOne(
-          {
-            _id: ticket.queueId,
-
-            businessId: ticket.businessId,
-
-            activeTicketCount: {
-              $gt: 0,
-            },
-          },
-
-          {
-            $inc: {
-              activeTicketCount: -1,
-            },
-          },
-
-          {
-            session: databaseSession,
-          },
-        );
-
-        if (queueUpdate.modifiedCount !== 1) {
-          throw new ApiError(
-            409,
-
-            "The queue could not be updated. Please contact the business.",
-
-            [],
-
-            CUSTOMER_TICKET_ERROR_CODES.QUEUE_COUNTER_CONFLICT,
-          );
-        }
+        // ----------------------------------------
+        // Build updated customer response
+        // ----------------------------------------
 
         const response = await buildCustomerTicketResponse(
           updatedTicket,
@@ -364,8 +386,6 @@ export const cancelCustomerTicket = async (
         readPreference: "primary",
       },
     );
-
-    return result;
   } finally {
     await databaseSession.endSession();
   }

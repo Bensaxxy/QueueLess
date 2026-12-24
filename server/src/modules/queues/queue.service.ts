@@ -498,48 +498,91 @@ export const updateQueue = async (
     isActive: true,
 
     updatedAt: queue.updatedAt,
+
+    executionRevision: queue.executionRevision,
   };
 
   const updates: Record<string, unknown> = {};
 
-  if (input.name !== undefined) {
+  // ----------------------------------------
+  // Queue name
+  // ----------------------------------------
+
+  if (input.name !== undefined && input.name !== queue.name) {
     updates.name = input.name;
   }
 
-  if (input.description !== undefined) {
+  // ----------------------------------------
+  // Description
+  // ----------------------------------------
+
+  if (
+    input.description !== undefined &&
+    input.description !== (queue.description ?? null)
+  ) {
     updates.description = input.description;
   }
+
+  // ----------------------------------------
+  // Assigned services
+  // ----------------------------------------
 
   if (input.serviceIds !== undefined) {
     await validateAssignedServices(businessId, input.serviceIds);
 
-    updates.serviceIds = input.serviceIds.map((id) => new Types.ObjectId(id));
+    const currentServiceIds = queue.serviceIds.map((id) => id.toString());
+
+    const hasChanged =
+      currentServiceIds.length !== input.serviceIds.length ||
+      currentServiceIds.some((id, index) => id !== input.serviceIds![index]);
+
+    if (hasChanged) {
+      updates.serviceIds = input.serviceIds.map((id) => new Types.ObjectId(id));
+    }
   }
 
-  if (input.ticketPrefix !== undefined) {
-    if (input.ticketPrefix !== queue.ticketPrefix) {
-      if (queue.nextTicketNumber > 1) {
-        throw new ApiError(
-          409,
-          QUEUE_MESSAGES.PREFIX_LOCKED,
-          [],
-          QUEUE_ERROR_CODES.PREFIX_LOCKED,
-        );
-      }
+  // ----------------------------------------
+  // Ticket prefix
+  // ----------------------------------------
 
-      filter.nextTicketNumber = 1;
+  if (
+    input.ticketPrefix !== undefined &&
+    input.ticketPrefix !== queue.ticketPrefix
+  ) {
+    if (queue.nextTicketNumber > 1) {
+      throw new ApiError(
+        409,
+
+        QUEUE_MESSAGES.PREFIX_LOCKED,
+
+        [],
+
+        QUEUE_ERROR_CODES.PREFIX_LOCKED,
+      );
     }
+
+    filter.nextTicketNumber = 1;
 
     updates.ticketPrefix = input.ticketPrefix;
   }
 
-  if (input.maxCapacity !== undefined) {
+  // ----------------------------------------
+  // Maximum capacity
+  // ----------------------------------------
+
+  if (
+    input.maxCapacity !== undefined &&
+    input.maxCapacity !== queue.maxCapacity
+  ) {
     if (input.maxCapacity !== null) {
       if (input.maxCapacity < queue.activeTicketCount) {
         throw new ApiError(
           409,
+
           QUEUE_MESSAGES.CAPACITY_TOO_LOW,
+
           [],
+
           QUEUE_ERROR_CODES.CAPACITY_TOO_LOW,
         );
       }
@@ -552,13 +595,32 @@ export const updateQueue = async (
     updates.maxCapacity = input.maxCapacity;
   }
 
+  // ----------------------------------------
+  // Avoid unnecessary mutations
+  // ----------------------------------------
+
+  if (Object.keys(updates).length === 0) {
+    return serializeQueue(queue);
+  }
+
+  // ----------------------------------------
+  // Atomically update configuration
+  // ----------------------------------------
+
   const updatedQueue = await Queue.findOneAndUpdate(
     filter,
+
     {
       $set: updates,
+
+      $inc: {
+        executionRevision: 1,
+      },
     },
+
     {
       returnDocument: "after",
+
       runValidators: true,
     },
   );
@@ -585,13 +647,25 @@ export const updateQueueStatus = async (
 
   ensureQueueIsActive(queue);
 
+  // ----------------------------------------
+  // Validate assigned services
+  // ----------------------------------------
+
   if (status === QueueStatus.OPEN) {
     await ensureQueueHasActiveServices(queue);
   }
 
+  // ----------------------------------------
+  // Idempotent response
+  // ----------------------------------------
+
   if (queue.status === status) {
     return serializeQueue(queue);
   }
+
+  // ----------------------------------------
+  // Optimistic concurrency filter
+  // ----------------------------------------
 
   const filter: QueryFilter<IQueue> = {
     _id: queue._id,
@@ -603,14 +677,23 @@ export const updateQueueStatus = async (
     status: queue.status,
 
     updatedAt: queue.updatedAt,
+
+    executionRevision: queue.executionRevision,
   };
+
+  // ----------------------------------------
+  // Prevent closing an occupied queue
+  // ----------------------------------------
 
   if (status === QueueStatus.CLOSED) {
     if (queue.activeTicketCount > 0) {
       throw new ApiError(
         409,
+
         QUEUE_MESSAGES.ACTIVE_TICKETS,
+
         [],
+
         QUEUE_ERROR_CODES.ACTIVE_TICKETS,
       );
     }
@@ -618,19 +701,34 @@ export const updateQueueStatus = async (
     filter.activeTicketCount = 0;
   }
 
+  // ----------------------------------------
+  // Prevent invalid pause transition
+  // ----------------------------------------
+
   if (status === QueueStatus.PAUSED && queue.status === QueueStatus.CLOSED) {
     throw new ApiError(409, "Open this queue before pausing it.");
   }
 
+  // ----------------------------------------
+  // Update queue status and revision
+  // ----------------------------------------
+
   const updatedQueue = await Queue.findOneAndUpdate(
     filter,
+
     {
       $set: {
         status,
       },
+
+      $inc: {
+        executionRevision: 1,
+      },
     },
+
     {
       returnDocument: "after",
+
       runValidators: true,
     },
   );
@@ -657,24 +755,43 @@ export const updateQueueArchiveStatus = async (
 
   const nextIsActive = !isArchived;
 
+  // ----------------------------------------
+  // Idempotent response
+  // ----------------------------------------
+
   if (queue.isActive === nextIsActive) {
     return serializeQueue(queue);
   }
 
+  // ----------------------------------------
+  // Archive restrictions
+  // ----------------------------------------
+
   if (isArchived) {
     if (queue.status !== QueueStatus.CLOSED) {
-      throw new ApiError(409, QUEUE_MESSAGES.CLOSE_BEFORE_ARCHIVING);
+      throw new ApiError(
+        409,
+
+        QUEUE_MESSAGES.CLOSE_BEFORE_ARCHIVING,
+      );
     }
 
     if (queue.activeTicketCount > 0) {
       throw new ApiError(
         409,
+
         QUEUE_MESSAGES.ACTIVE_TICKETS,
+
         [],
+
         QUEUE_ERROR_CODES.ACTIVE_TICKETS,
       );
     }
   }
+
+  // ----------------------------------------
+  // Atomically archive or restore
+  // ----------------------------------------
 
   const updatedQueue = await Queue.findOneAndUpdate(
     {
@@ -686,22 +803,32 @@ export const updateQueueArchiveStatus = async (
 
       updatedAt: queue.updatedAt,
 
+      executionRevision: queue.executionRevision,
+
       ...(isArchived
         ? {
             status: QueueStatus.CLOSED,
+
             activeTicketCount: 0,
           }
         : {}),
     },
+
     {
       $set: {
         isActive: nextIsActive,
 
         status: QueueStatus.CLOSED,
       },
+
+      $inc: {
+        executionRevision: 1,
+      },
     },
+
     {
       returnDocument: "after",
+
       runValidators: true,
     },
   );
