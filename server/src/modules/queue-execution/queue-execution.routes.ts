@@ -21,6 +21,7 @@ import {
   completeCustomerServiceController,
   skipCustomerController,
   cancelBusinessTicketController,
+  requeueCustomerController,
 } from "./queue-execution.controller";
 
 const router = Router();
@@ -90,7 +91,7 @@ router.use(
 );
 
 // --------------------------------------------------
-// Read endpoints
+// Get queue execution overview
 // --------------------------------------------------
 
 router.get(
@@ -101,6 +102,10 @@ router.get(
   asyncHandler(getQueueExecutionOverviewController),
 );
 
+// --------------------------------------------------
+// Get queue tickets
+// --------------------------------------------------
+
 router.get(
   "/:queueId/tickets",
 
@@ -108,6 +113,10 @@ router.get(
 
   asyncHandler(getQueueTicketsController),
 );
+
+// --------------------------------------------------
+// Get individual ticket
+// --------------------------------------------------
 
 router.get(
   "/:queueId/tickets/:ticketId",
@@ -175,6 +184,18 @@ router.post(
   executionWriteLimiter,
 
   asyncHandler(cancelBusinessTicketController),
+);
+
+// --------------------------------------------------
+// Requeue customer
+// --------------------------------------------------
+
+router.post(
+  "/:queueId/tickets/:ticketId/requeue",
+
+  executionWriteLimiter,
+
+  asyncHandler(requeueCustomerController),
 );
 
 export default router;

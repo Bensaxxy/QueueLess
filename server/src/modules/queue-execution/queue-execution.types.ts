@@ -179,7 +179,8 @@ export type QueueExecutionAction =
   | "START_SERVICE"
   | "COMPLETE_SERVICE"
   | "SKIP_CUSTOMER"
-  | "CANCEL_TICKET";
+  | "CANCEL_TICKET"
+  | "REQUEUE_CUSTOMER";
 
 export interface QueueExecutionActionResponse {
   action: QueueExecutionAction;

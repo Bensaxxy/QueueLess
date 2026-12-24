@@ -806,3 +806,313 @@ export const cancelBusinessTicket = async (
     },
   );
 };
+
+// --------------------------------------------------
+// Reserve queue capacity
+// --------------------------------------------------
+
+const reserveQueueCapacity = async (
+  businessId: Types.ObjectId,
+
+  queue: ExecutableQueue,
+
+  session: ClientSession,
+) => {
+  const updatedQueue = await Queue.findOneAndUpdate(
+    {
+      _id: queue._id,
+
+      businessId,
+
+      isActive: true,
+
+      status: queue.status,
+
+      executionRevision: queue.executionRevision,
+
+      activeTicketCount: {
+        $gte: 0,
+      },
+
+      $or: [
+        {
+          maxCapacity: null,
+        },
+
+        {
+          $expr: {
+            $lt: ["$activeTicketCount", "$maxCapacity"],
+          },
+        },
+      ],
+    },
+
+    {
+      $inc: {
+        activeTicketCount: 1,
+      },
+    },
+
+    {
+      new: true,
+
+      session,
+
+      runValidators: true,
+    },
+  ).lean();
+
+  if (!updatedQueue) {
+    throw new ApiError(
+      409,
+
+      "Queue capacity could not be reserved. The queue may be full or its configuration may have changed.",
+
+      [],
+
+      QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
+    );
+  }
+
+  return updatedQueue;
+};
+
+// --------------------------------------------------
+// Requeue skipped customer
+// --------------------------------------------------
+
+export const requeueCustomer = async (
+  userId: string,
+
+  queueId: string,
+
+  ticketId: string,
+): Promise<QueueExecutionActionResponse> => {
+  return withExecutionTransaction(async (session) => {
+    // ----------------------------------------------
+    // Validate business ownership
+    // ----------------------------------------------
+
+    const { businessId, queue } = await getOwnedExecutionQueue(
+      userId,
+
+      queueId,
+
+      session,
+    );
+
+    // ----------------------------------------------
+    // Retrieve customer ticket
+    // ----------------------------------------------
+
+    const ticket = await findExecutionTicket(
+      businessId,
+
+      queue._id,
+
+      ticketId,
+
+      session,
+    );
+
+    // ----------------------------------------------
+    // Handle repeated requeue requests
+    // ----------------------------------------------
+
+    if (ticket.status === TicketStatus.WAITING) {
+      return buildExecutionActionResponse(
+        "REQUEUE_CUSTOMER",
+
+        businessId,
+
+        queue,
+
+        ticket._id,
+
+        true,
+
+        session,
+      );
+    }
+
+    // ----------------------------------------------
+    // Validate queue availability
+    // ----------------------------------------------
+
+    assertQueueExecutable(queue);
+
+    // ----------------------------------------------
+    // Validate ticket transition
+    // ----------------------------------------------
+
+    assertValidTicketTransition(
+      ticket.status,
+
+      TicketStatus.WAITING,
+    );
+
+    // ----------------------------------------------
+    // Acquire execution lock
+    // ----------------------------------------------
+
+    const lockedQueue = await acquireQueueExecutionLock(
+      businessId,
+
+      queue,
+
+      session,
+    );
+
+    // ----------------------------------------------
+    // Validate queue consistency
+    // ----------------------------------------------
+
+    const { context } = await getExecutionState(
+      businessId,
+
+      lockedQueue,
+
+      session,
+    );
+
+    assertConsistentQueue(context.hasConsistentState);
+
+    // ----------------------------------------------
+    // Validate available capacity
+    // ----------------------------------------------
+
+    if (!context.hasAvailableCapacity) {
+      throw new ApiError(
+        409,
+
+        "This queue has reached its maximum capacity. Free a space before requeueing this customer.",
+
+        [],
+
+        QUEUE_EXECUTION_ERROR_CODES.QUEUE_CAPACITY_REACHED,
+      );
+    }
+
+    // ----------------------------------------------
+    // Determine new queue entry time
+    // ----------------------------------------------
+
+    const lastWaitingTicket = await Ticket.findOne({
+      businessId,
+
+      queueId: lockedQueue._id,
+
+      status: TicketStatus.WAITING,
+    })
+      .select("queuedAt")
+      .sort({
+        queuedAt: -1,
+
+        ticketNumber: -1,
+
+        _id: -1,
+      })
+      .session(session)
+      .lean();
+
+    const currentTime = Date.now();
+
+    const lastQueuedTime = lastWaitingTicket?.queuedAt.getTime() ?? 0;
+
+    const newQueuedAt = new Date(
+      Math.max(
+        currentTime,
+
+        lastQueuedTime + 1,
+      ),
+    );
+
+    // ----------------------------------------------
+    // Reserve queue capacity
+    // ----------------------------------------------
+
+    const updatedQueue = await reserveQueueCapacity(
+      businessId,
+
+      lockedQueue,
+
+      session,
+    );
+
+    // ----------------------------------------------
+    // Return customer to waiting queue
+    // ----------------------------------------------
+
+    const updatedTicket = await Ticket.findOneAndUpdate(
+      {
+        _id: ticket._id,
+
+        businessId,
+
+        queueId: updatedQueue._id,
+
+        status: TicketStatus.SKIPPED,
+      },
+
+      {
+        $set: {
+          status: TicketStatus.WAITING,
+
+          queuedAt: newQueuedAt,
+        },
+
+        $unset: {
+          calledAt: 1,
+
+          startedAt: 1,
+
+          completedAt: 1,
+
+          skippedAt: 1,
+
+          cancelledAt: 1,
+        },
+      },
+
+      {
+        new: true,
+
+        session,
+
+        runValidators: true,
+      },
+    )
+      .select(TICKET_RESPONSE_FIELDS)
+      .lean();
+
+    if (!updatedTicket) {
+      throw new ApiError(
+        409,
+
+        "The customer's ticket has changed. Refresh and try again.",
+
+        [],
+
+        QUEUE_EXECUTION_ERROR_CODES.QUEUE_EXECUTION_CONFLICT,
+      );
+    }
+
+    // ----------------------------------------------
+    // Return updated execution response
+    // ----------------------------------------------
+
+    return buildExecutionActionResponse(
+      "REQUEUE_CUSTOMER",
+
+      businessId,
+
+      updatedQueue,
+
+      updatedTicket._id,
+
+      false,
+
+      session,
+    );
+  });
+};
