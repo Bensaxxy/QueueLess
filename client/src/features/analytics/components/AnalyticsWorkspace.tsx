@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { AlertCircle, BarChart3 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
 import { useAnalyticsFilters } from "../hooks/useAnalyticsFilters";
 
@@ -13,17 +13,12 @@ import {
   type AnalyticsResourceSource,
 } from "../hooks/useAnalyticsResourceOptions";
 
-import {
-  formatAnalyticsNumber,
-  formatAnalyticsDurationMetric,
-  formatAnalyticsPercentage,
-} from "../utils/analytics-format.utils";
-
 import AnalyticsHeader from "./AnalyticsHeader";
 import AnalyticsFilters from "./AnalyticsFilters";
 import AnalyticsReportingPeriod from "./AnalyticsReportingPeriod";
 import AnalyticsErrorState from "./AnalyticsErrorState";
 import AnalyticsSkeleton from "./AnalyticsSkeleton";
+import AnalyticsOverview from "./AnalyticsOverview";
 
 interface AnalyticsWorkspaceBusiness {
   id: string;
@@ -66,7 +61,7 @@ export default function AnalyticsWorkspace({
   });
 
   // ------------------------------------------------
-  // Resource filter options
+  // Resource options
   // ------------------------------------------------
 
   const resources = useAnalyticsResourceOptions({
@@ -95,7 +90,7 @@ export default function AnalyticsWorkspace({
   const refresh = useAnalyticsRefresh(business.id);
 
   // ------------------------------------------------
-  // Clear temporary feedback
+  // Clear temporary refresh feedback
   // ------------------------------------------------
 
   useEffect(() => {
@@ -109,7 +104,7 @@ export default function AnalyticsWorkspace({
   }, [refreshFeedback]);
 
   // ------------------------------------------------
-  // Manual refresh handler
+  // Manual refresh
   // ------------------------------------------------
 
   const handleRefresh = async () => {
@@ -146,10 +141,22 @@ export default function AnalyticsWorkspace({
     }
   };
 
+  // ------------------------------------------------
+  // Derived reporting state
+  // ------------------------------------------------
+
   const data = overview.data;
 
+  const isReportStale = overview.isError || overview.isPaused;
+
+  const isInitialLoading = !data && overview.isPending;
+
+  const isInitialError = !data && overview.isError;
+
+  const isWaitingForConnection = overview.fetchStatus === "paused";
+
   return (
-    <main className="mx-auto w-full max-w-[1600px] space-y-6">
+    <main className="mx-auto w-full min-w-0 max-w-[1600px] space-y-6">
       <AnalyticsHeader
         isRefreshing={refresh.isRefreshing}
         isFetching={overview.isFetching}
@@ -168,6 +175,8 @@ export default function AnalyticsWorkspace({
         onRetryResources={onRetryResources}
       />
 
+      {/* Refresh feedback */}
+
       {refreshFeedback && (
         <div
           role="status"
@@ -177,9 +186,10 @@ export default function AnalyticsWorkspace({
         </div>
       )}
 
-      {!data &&
-        overview.isPending &&
-        (overview.fetchStatus === "paused" ? (
+      {/* Initial loading */}
+
+      {isInitialLoading &&
+        (isWaitingForConnection ? (
           <div
             role="status"
             className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
@@ -190,7 +200,9 @@ export default function AnalyticsWorkspace({
           <AnalyticsSkeleton variant="overview" />
         ))}
 
-      {!data && overview.isError && (
+      {/* Initial request failure */}
+
+      {isInitialError && (
         <AnalyticsErrorState
           error={overview.error}
           isRetrying={overview.isFetching}
@@ -201,13 +213,17 @@ export default function AnalyticsWorkspace({
         />
       )}
 
+      {/* Analytics content */}
+
       {data && (
         <>
           <AnalyticsReportingPeriod
             metadata={data.metadata}
             isFetching={overview.isFetching}
-            isStale={overview.isError || overview.isPaused}
+            isStale={isReportStale}
           />
+
+          {/* Background refresh failure */}
 
           {overview.isError && (
             <div
@@ -223,6 +239,8 @@ export default function AnalyticsWorkspace({
             </div>
           )}
 
+          {/* Offline or paused requests */}
+
           {overview.isPaused && (
             <div
               role="status"
@@ -232,78 +250,21 @@ export default function AnalyticsWorkspace({
             </div>
           )}
 
-          {/* Temporary overview cards.
-              Replaced in Phase 4.8.6B. */}
+          {/* Complete analytics overview */}
 
-          <section
-            aria-label="Analytics overview"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-          >
-            <OverviewMetric
-              label="Total tickets"
-              value={formatAnalyticsNumber(data.metrics.totalTickets)}
-            />
+          <AnalyticsOverview data={data} isStale={isReportStale} />
 
-            <OverviewMetric
-              label="Completed tickets"
-              value={formatAnalyticsNumber(data.metrics.completedTickets)}
-            />
+          {/* Activity trends will be added
+              in Phase 4.8.7A. */}
 
-            <OverviewMetric
-              label="Average waiting time"
-              value={formatAnalyticsDurationMetric(
-                data.metrics.averageWaitingTime,
-              )}
-            />
+          {/* Status distribution and peak
+              hours will be added in
+              Phase 4.8.7B. */}
 
-            <OverviewMetric
-              label="Average service time"
-              value={formatAnalyticsDurationMetric(
-                data.metrics.averageServiceTime,
-              )}
-            />
-
-            <OverviewMetric
-              label="Completion rate"
-              value={formatAnalyticsPercentage(data.metrics.completionRate)}
-            />
-
-            <OverviewMetric
-              label="Cancelled tickets"
-              value={formatAnalyticsNumber(data.metrics.cancelledTickets)}
-            />
-          </section>
+          {/* Resource comparisons will be
+              added in Phase 4.8.7C. */}
         </>
       )}
     </main>
-  );
-}
-
-// --------------------------------------------------
-// Temporary overview metric
-// --------------------------------------------------
-
-interface OverviewMetricProps {
-  label: string;
-  value: string;
-}
-
-function OverviewMetric({ label, value }: OverviewMetricProps) {
-  return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-          {label}
-        </p>
-
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
-          <BarChart3 size={18} aria-hidden="true" />
-        </div>
-      </div>
-
-      <p className="mt-4 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-        {value}
-      </p>
-    </article>
   );
 }

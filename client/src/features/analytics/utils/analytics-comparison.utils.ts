@@ -1,125 +1,24 @@
-import {
-  ANALYTICS_CONFIG,
-  ANALYTICS_METRIC_DEFINITIONS,
-} from "../constants/analytics.constants";
+import type { AnalyticsMetricComparison } from "../types/analytics.types";
 
-import type {
-  AnalyticsMetricComparison,
-  AnalyticsMetricDefinition,
-  AnalyticsMetricDirection,
-  AnalyticsMetricKey,
-} from "../types/analytics.types";
+export type AnalyticsMetricPreference =
+  | "higher-is-better"
+  | "lower-is-better"
+  | "neutral";
 
-import {
-  ANALYTICS_EMPTY_VALUE,
-  formatAnalyticsDuration,
-} from "./analytics-format.utils";
+export type AnalyticsComparisonTone = "positive" | "negative" | "neutral";
 
-// --------------------------------------------------
-// Comparison sentiment
-// --------------------------------------------------
-
-export type AnalyticsComparisonSentiment =
-  | "positive"
-  | "negative"
-  | "neutral"
-  | "unavailable";
-
-// --------------------------------------------------
-// Comparison icon
-// --------------------------------------------------
-
-export type AnalyticsComparisonIcon = "trending-up" | "trending-down" | "minus";
-
-// --------------------------------------------------
-// Comparison presentation
-// --------------------------------------------------
+export type AnalyticsComparisonDisplay = "relative" | "percentage-points";
 
 export interface AnalyticsComparisonPresentation {
   label: string;
-
+  tone: AnalyticsComparisonTone;
   description: string;
-
-  direction: AnalyticsMetricDirection;
-
-  sentiment: AnalyticsComparisonSentiment;
-
-  icon: AnalyticsComparisonIcon;
-
-  isAvailable: boolean;
 }
 
-// --------------------------------------------------
-// Numeric validation
-// --------------------------------------------------
-
-const isValidNumber = (value: number | null | undefined): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-
-// --------------------------------------------------
-// Resolve comparison sentiment
-// --------------------------------------------------
-
-export const getAnalyticsComparisonSentiment = (
-  direction: AnalyticsMetricDirection,
-
-  definition: AnalyticsMetricDefinition,
-): AnalyticsComparisonSentiment => {
-  if (direction === "unavailable") {
-    return "unavailable";
-  }
-
-  if (direction === "unchanged" || definition.preference === "neutral") {
-    return "neutral";
-  }
-
-  if (definition.preference === "higher") {
-    return direction === "increase" ? "positive" : "negative";
-  }
-
-  return direction === "decrease" ? "positive" : "negative";
-};
-
-// --------------------------------------------------
-// Resolve comparison icon
-// --------------------------------------------------
-
-export const getAnalyticsComparisonIcon = (
-  direction: AnalyticsMetricDirection,
-): AnalyticsComparisonIcon => {
-  switch (direction) {
-    case "increase":
-      return "trending-up";
-
-    case "decrease":
-      return "trending-down";
-
-    case "unchanged":
-    case "unavailable":
-      return "minus";
-  }
-};
-
-// --------------------------------------------------
-// Format signed number
-// --------------------------------------------------
-
-export const formatAnalyticsSignedNumber = (
-  value: number,
-
-  decimalPlaces = 1,
-
-  locale = "en-US",
-): string => {
-  if (!Number.isFinite(value)) {
-    return ANALYTICS_EMPTY_VALUE;
-  }
-
-  const absoluteValue = Math.abs(value);
-
-  const formatted = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: decimalPlaces,
-  }).format(absoluteValue);
+const formatSignedNumber = (value: number): string => {
+  const formatted = new Intl.NumberFormat("en", {
+    maximumFractionDigits: 2,
+  }).format(Math.abs(value));
 
   if (value > 0) {
     return `+${formatted}`;
@@ -132,247 +31,90 @@ export const formatAnalyticsSignedNumber = (
   return formatted;
 };
 
-// --------------------------------------------------
-// Format relative percentage change
-// --------------------------------------------------
-
-export const formatAnalyticsPercentageChange = (
-  value: number | null,
-
-  locale = "en-US",
-): string => {
-  if (!isValidNumber(value)) {
-    return ANALYTICS_EMPTY_VALUE;
-  }
-
-  return (
-    formatAnalyticsSignedNumber(
-      value,
-      ANALYTICS_CONFIG.PERCENTAGE_DECIMAL_PLACES,
-      locale,
-    ) + "%"
-  );
-};
-
-// --------------------------------------------------
-// Format percentage-point difference
-// --------------------------------------------------
-
-export const formatAnalyticsPercentagePoints = (
-  difference: number | null,
-
-  locale = "en-US",
-): string => {
-  if (!isValidNumber(difference)) {
-    return ANALYTICS_EMPTY_VALUE;
-  }
-
-  return (
-    formatAnalyticsSignedNumber(
-      difference,
-      ANALYTICS_CONFIG.PERCENTAGE_DECIMAL_PLACES,
-      locale,
-    ) + " pp"
-  );
-};
-
-// --------------------------------------------------
-// Format absolute metric difference
-// --------------------------------------------------
-
-export const formatAnalyticsAbsoluteDifference = (
-  difference: number | null,
-
-  definition: AnalyticsMetricDefinition,
-
-  locale = "en-US",
-): string => {
-  if (!isValidNumber(difference)) {
-    return ANALYTICS_EMPTY_VALUE;
-  }
-
-  switch (definition.format) {
-    case "number":
-      return formatAnalyticsSignedNumber(difference, 0, locale);
-
-    case "percentage":
-      return formatAnalyticsPercentagePoints(difference, locale);
-
-    case "duration": {
-      const sign = difference > 0 ? "+" : difference < 0 ? "−" : "";
-
-      return sign + formatAnalyticsDuration(Math.abs(difference));
-    }
-  }
-};
-
-// --------------------------------------------------
-// Create comparison presentation
-// --------------------------------------------------
-
-export const createAnalyticsComparisonPresentation = (
-  key: AnalyticsMetricKey,
-
+export const resolveAnalyticsComparisonTone = (
   comparison: AnalyticsMetricComparison,
+  preference: AnalyticsMetricPreference,
+): AnalyticsComparisonTone => {
+  if (
+    preference === "neutral" ||
+    comparison.direction === "unchanged" ||
+    comparison.direction === "unavailable"
+  ) {
+    return "neutral";
+  }
 
-  locale = "en-US",
+  if (preference === "higher-is-better") {
+    return comparison.direction === "increase" ? "positive" : "negative";
+  }
+
+  return comparison.direction === "decrease" ? "positive" : "negative";
+};
+
+export const getAnalyticsComparisonPresentation = (
+  comparison: AnalyticsMetricComparison,
+  preference: AnalyticsMetricPreference,
+  display: AnalyticsComparisonDisplay = "relative",
 ): AnalyticsComparisonPresentation => {
-  const definition = ANALYTICS_METRIC_DEFINITIONS[key];
+  const tone = resolveAnalyticsComparisonTone(comparison, preference);
 
   if (
     comparison.direction === "unavailable" ||
     comparison.current === null ||
-    comparison.previous === null ||
-    !isValidNumber(comparison.difference)
+    comparison.previous === null
   ) {
     return {
-      label: ANALYTICS_EMPTY_VALUE,
-
-      description: "Insufficient data for comparison",
-
-      direction: "unavailable",
-
-      sentiment: "unavailable",
-
-      icon: "minus",
-
-      isAvailable: false,
+      label: "No comparison",
+      tone: "neutral",
+      description:
+        "Comparable data is unavailable for the previous reporting period.",
     };
   }
 
-  const sentiment = getAnalyticsComparisonSentiment(
-    comparison.direction,
-    definition,
-  );
-
-  const icon = getAnalyticsComparisonIcon(comparison.direction);
-
-  // Percentage metrics are displayed using
-  // absolute percentage-point differences.
-
-  if (definition.format === "percentage") {
+  if (comparison.direction === "unchanged") {
     return {
-      label: formatAnalyticsPercentagePoints(comparison.difference, locale),
-
-      description: "vs previous period",
-
-      direction: comparison.direction,
-
-      sentiment,
-      icon,
-
-      isAvailable: true,
+      label: "No change",
+      tone: "neutral",
+      description:
+        "This metric is unchanged compared with the previous reporting period.",
     };
   }
 
-  // Handle a previous value of zero without
-  // displaying an undefined percentage change.
-
-  if (comparison.previous === 0) {
-    if (comparison.current === 0) {
+  if (display === "percentage-points") {
+    if (
+      comparison.difference === null ||
+      !Number.isFinite(comparison.difference)
+    ) {
       return {
-        label: "No change",
-
-        description: "vs previous period",
-
-        direction: "unchanged",
-
-        sentiment: "neutral",
-
-        icon: "minus",
-
-        isAvailable: true,
+        label: "No comparison",
+        tone: "neutral",
+        description: "A percentage-point comparison is unavailable.",
       };
     }
 
     return {
-      label: formatAnalyticsAbsoluteDifference(
-        comparison.difference,
-        definition,
-        locale,
-      ),
-
-      description: "Previous period was zero",
-
-      direction: comparison.direction,
-
-      sentiment,
-      icon,
-
-      isAvailable: true,
+      label: `${formatSignedNumber(comparison.difference)} pp`,
+      tone,
+      description:
+        "Percentage-point change compared with the previous reporting period.",
     };
   }
 
-  // Use relative percentage change when available.
-
-  if (isValidNumber(comparison.percentageChange)) {
+  if (
+    comparison.percentageChange === null ||
+    !Number.isFinite(comparison.percentageChange)
+  ) {
     return {
-      label: formatAnalyticsPercentageChange(
-        comparison.percentageChange,
-        locale,
-      ),
-
-      description: "vs previous period",
-
-      direction: comparison.direction,
-
-      sentiment,
-      icon,
-
-      isAvailable: true,
+      label: comparison.direction === "increase" ? "Increased" : "Decreased",
+      tone,
+      description:
+        "A relative percentage change cannot be calculated from the previous value.",
     };
   }
-
-  // Fall back to the absolute difference.
 
   return {
-    label: formatAnalyticsAbsoluteDifference(
-      comparison.difference,
-      definition,
-      locale,
-    ),
-
-    description: "vs previous period",
-
-    direction: comparison.direction,
-
-    sentiment,
-    icon,
-
-    isAvailable: true,
+    label: `${formatSignedNumber(comparison.percentageChange)}%`,
+    tone,
+    description:
+      "Relative percentage change compared with the previous reporting period.",
   };
-};
-
-// --------------------------------------------------
-// Comparison text classes
-// --------------------------------------------------
-
-export const ANALYTICS_COMPARISON_TEXT_CLASSES: Record<
-  AnalyticsComparisonSentiment,
-  string
-> = {
-  positive: "text-emerald-600 dark:text-emerald-400",
-
-  negative: "text-red-600 dark:text-red-400",
-
-  neutral: "text-slate-600 dark:text-slate-400",
-
-  unavailable: "text-slate-500 dark:text-slate-400",
-};
-
-// --------------------------------------------------
-// Comparison background classes
-// --------------------------------------------------
-
-export const ANALYTICS_COMPARISON_BACKGROUND_CLASSES: Record<
-  AnalyticsComparisonSentiment,
-  string
-> = {
-  positive: "bg-emerald-50 dark:bg-emerald-500/10",
-
-  negative: "bg-red-50 dark:bg-red-500/10",
-
-  neutral: "bg-slate-100 dark:bg-slate-500/10",
-
-  unavailable: "bg-slate-100 dark:bg-slate-500/10",
 };
