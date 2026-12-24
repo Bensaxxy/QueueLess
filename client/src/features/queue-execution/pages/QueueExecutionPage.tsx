@@ -140,15 +140,18 @@ function QueueExecutionWorkspace({
   const overview = overviewQuery.data;
 
   const isStale = overview
-    ? isExecutionDataStale(overviewQuery.dataUpdatedAt, now)
+    ? isExecutionDataStale(
+        overviewQuery.dataUpdatedAt,
+        Math.max(now, Date.now()),
+      )
     : true;
-
   const hasUnreliableData =
     !overview ||
     !isOnline ||
     isStale ||
     overviewQuery.isError ||
-    overviewQuery.isPaused;
+    overviewQuery.isPaused ||
+    overviewQuery.isPlaceholderData;
 
   const canExecute = Boolean(
     overview &&
@@ -407,6 +410,38 @@ function QueueExecutionWorkspace({
         onDismiss={executionActions.dismissFeedback}
         onRetry={() => void executionActions.retryUncertainAction()}
       />
+
+      {executionActions.recoveryBlocked &&
+        !executionActions.hasUncertainRequest && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 p-4"
+          >
+            <h3 className="text-sm font-semibold text-red-800">
+              Customer execution is blocked
+            </h3>
+
+            <p className="mt-2 text-sm leading-6 text-red-700">
+              The previous execution request could not be recovered safely.
+              Review the customer records and resolve the recovery issue before
+              continuing.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                executionActions.refreshRecovery();
+
+                if (navigator.onLine) {
+                  void overviewQuery.refetch();
+                }
+              }}
+              className="mt-3 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
+            >
+              Check recovery status
+            </button>
+          </div>
+        )}
 
       {/* Queue statistics */}
 

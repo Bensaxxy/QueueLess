@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -13,11 +13,27 @@ import {
   isValidExecutionRevision,
 } from "../utils/execution-actions.utils";
 
+import {
+  readExecutionRequest,
+  saveExecutionRequest,
+  clearExecutionRequest,
+  publishExecutionSyncEvent,
+} from "../services/execution-storage.service";
+
+import {
+  getExecutionLockName,
+  isValidExecutionScope,
+} from "../utils/execution-sync.utils";
+
+import {
+  isValidResourceId,
+  getExecutionErrorCode,
+  getExecutionErrorStatus,
+} from "../utils/queue-execution.utils";
+
 import { EXECUTION_QUERY_KEYS } from "../constants/queue-execution.constants";
 
-import { CUSTOMER_RECORDS_QUERY_KEYS } from "../constants/customer-records.constants";
-
-import { QUEUE_QUERY_KEYS } from "../../queues/constants/queue.constants";
+import { useQueueExecutionSync } from "./useQueueExecutionSync";
 
 import type {
   ExecutionAction,
@@ -26,6 +42,87 @@ import type {
   ExecutionActionFeedback,
   ExecuteActionInput,
 } from "../types/execution-actions.types";
+
+import type { ExecutionRecoveryState } from "../types/execution-sync.types";
+
+import type { QueueExecutionOverview } from "../types/queue-execution.types";
+
+// --------------------------------------------------
+// Recovery feedback
+// --------------------------------------------------
+
+const getRecoveryFeedback = (
+  recovery: ExecutionRecoveryState,
+): ExecutionActionFeedback | null => {
+  switch (recovery.status) {
+    case "pending":
+      return {
+        type: "warning",
+
+        title: "Unconfirmed customer action",
+
+        message:
+          "A previous execution request could not be confirmed. Recover the original request before processing another customer.",
+      };
+
+    case "expired":
+      return {
+        type: "error",
+
+        title: "Recovery request expired",
+
+        message:
+          "The original request is outside the safe recovery period. Verify the customer record before resolving this request. Do not repeat the operation blindly.",
+      };
+
+    case "invalid":
+      return {
+        type: "error",
+
+        title: "Invalid recovery information",
+
+        message:
+          "The stored execution request could not be validated. Customer execution has been blocked to prevent unintended changes.",
+      };
+
+    case "unavailable":
+      return {
+        type: "error",
+
+        title: "Request storage unavailable",
+
+        message:
+          "Enable browser storage before processing customers. QueueLess needs to preserve execution requests safely.",
+      };
+
+    default:
+      return null;
+  }
+};
+
+// --------------------------------------------------
+// Errors that cannot safely resolve an old request
+// --------------------------------------------------
+
+const mustPreserveRecovery = (error: unknown): boolean => {
+  const status = getExecutionErrorStatus(error);
+
+  const code = getExecutionErrorCode(error);
+
+  return (
+    isUncertainExecutionError(error) ||
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    status === 429 ||
+    code === "IDEMPOTENCY_REQUEST_CONFLICT" ||
+    code === "IDEMPOTENCY_RESPONSE_UNAVAILABLE"
+  );
+};
+
+// --------------------------------------------------
+// Main execution hook
+// --------------------------------------------------
 
 export const useQueueExecutionActions = ({
   businessId,
@@ -38,7 +135,17 @@ export const useQueueExecutionActions = ({
 
   const executionLockRef = useRef(false);
 
-  const uncertainRequestRef = useRef<ExecutionActionRequest | null>(null);
+  const scope = {
+    businessId,
+
+    queueId,
+  };
+
+  const isValidScope = isValidExecutionScope(scope);
+
+  const [recovery, setRecovery] = useState<ExecutionRecoveryState>(() =>
+    isValidScope ? readExecutionRequest(scope) : { status: "empty" },
+  );
 
   const [isLocked, setIsLocked] = useState(false);
 
@@ -46,32 +153,60 @@ export const useQueueExecutionActions = ({
     null,
   );
 
-  const [uncertainRequest, setUncertainRequest] =
-    useState<ExecutionActionRequest | null>(null);
-
   const [feedback, setFeedback] = useState<ExecutionActionFeedback | null>(
     null,
   );
 
   // --------------------------------------------------
-  // Synchronize queue data
+  // Reload persisted recovery state
   // --------------------------------------------------
 
-  const synchronizeQueue = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: EXECUTION_QUERY_KEYS.all,
-      }),
+  const refreshRecovery = useCallback(() => {
+    const currentScope = {
+      businessId,
 
-      queryClient.invalidateQueries({
-        queryKey: CUSTOMER_RECORDS_QUERY_KEYS.queue(businessId, queueId),
-      }),
+      queueId,
+    };
 
-      queryClient.invalidateQueries({
-        queryKey: QUEUE_QUERY_KEYS.business(businessId),
-      }),
-    ]);
-  };
+    if (!isValidExecutionScope(currentScope)) {
+      setRecovery({
+        status: "empty",
+      });
+
+      return;
+    }
+
+    setRecovery(readExecutionRequest(currentScope));
+  }, [businessId, queueId]);
+
+  useEffect(() => {
+    refreshRecovery();
+  }, [refreshRecovery]);
+
+  // Reevaluate expiration while the page
+  // remains open.
+
+  useEffect(() => {
+    const interval = window.setInterval(refreshRecovery, 60_000);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [refreshRecovery]);
+
+  // --------------------------------------------------
+  // Queue synchronization
+  // --------------------------------------------------
+
+  const { synchronizeQueue } = useQueueExecutionSync({
+    businessId,
+
+    queueId,
+
+    enabled: isValidScope,
+
+    onRecoveryChanged: refreshRecovery,
+  });
 
   // --------------------------------------------------
   // Execution mutation
@@ -88,13 +223,13 @@ export const useQueueExecutionActions = ({
   });
 
   // --------------------------------------------------
-  // Submit an existing request
+  // Acquire a browser-wide queue lock
   // --------------------------------------------------
 
-  const submitRequest = async (
-    request: ExecutionActionRequest,
+  const withExecutionLock = async (
+    operation: () => Promise<void>,
   ): Promise<void> => {
-    if (executionLockRef.current || !isOnline) {
+    if (executionLockRef.current) {
       return;
     }
 
@@ -102,41 +237,178 @@ export const useQueueExecutionActions = ({
 
     setIsLocked(true);
 
+    try {
+      if (typeof navigator.locks !== "undefined") {
+        await navigator.locks.request(
+          getExecutionLockName(scope),
+
+          {
+            mode: "exclusive",
+
+            ifAvailable: true,
+          },
+
+          async (lock) => {
+            if (!lock) {
+              setFeedback({
+                type: "warning",
+
+                title: "Queue action in progress",
+
+                message:
+                  "Another browser tab is currently processing an action for this queue.",
+              });
+
+              refreshRecovery();
+
+              return;
+            }
+
+            await operation();
+          },
+        );
+      } else {
+        // Compatibility fallback.
+        // Backend revisions and idempotency
+        // remain authoritative.
+
+        await operation();
+      }
+    } catch {
+      setFeedback({
+        type: "error",
+
+        title: "Execution unavailable",
+
+        message:
+          "Unable to safely process this queue action. Refresh the queue and try again.",
+      });
+    } finally {
+      executionLockRef.current = false;
+
+      setIsLocked(false);
+
+      setPendingAction(null);
+
+      refreshRecovery();
+
+      mutation.reset();
+    }
+  };
+
+  // --------------------------------------------------
+  // Resolve a persisted request
+  // --------------------------------------------------
+
+  const resolveRequest = (request: ExecutionActionRequest): boolean => {
+    const cleared = clearExecutionRequest(
+      scope,
+
+      request.payload.requestId,
+    );
+
+    refreshRecovery();
+
+    if (cleared) {
+      publishExecutionSyncEvent(
+        scope,
+
+        "REQUEST_RESOLVED",
+      );
+    }
+
+    return cleared;
+  };
+
+  // --------------------------------------------------
+  // Submit an existing persisted request
+  // --------------------------------------------------
+
+  const submitRequest = async (
+    request: ExecutionActionRequest,
+
+    isRecovery: boolean,
+  ): Promise<void> => {
+    if (!navigator.onLine || !isOnline) {
+      refreshRecovery();
+
+      return;
+    }
+
     setPendingAction(request.action);
 
     setFeedback(null);
 
+    let shouldResolve = false;
+
     try {
       const response = await mutation.mutateAsync(request);
 
-      uncertainRequestRef.current = null;
+      if (response.requestId !== request.payload.requestId) {
+        setFeedback({
+          type: "warning",
 
-      setUncertainRequest(null);
+          title: "Unconfirmed response",
+
+          message:
+            "The server response could not be matched to the original execution request.",
+        });
+
+        return;
+      }
+
+      // Never replace the current queue cache
+      // with a potentially historical mutation
+      // response.
+
+      shouldResolve = true;
 
       setFeedback(getExecutionSuccessFeedback(response));
     } catch (error) {
-      if (isUncertainExecutionError(error)) {
-        uncertainRequestRef.current = request;
+      const preserve = mustPreserveRecovery(error);
 
-        setUncertainRequest(request);
-      } else {
-        uncertainRequestRef.current = null;
+      // For recovery attempts, an arbitrary
+      // error must not be treated as proof
+      // that the original request never ran.
 
-        setUncertainRequest(null);
-      }
+      const code = getExecutionErrorCode(error);
+
+      const confirmedStaleRecovery =
+        isRecovery &&
+        code === "STALE_EXECUTION_REQUEST" &&
+        getExecutionErrorStatus(error) === 409;
+
+      shouldResolve = !preserve && (!isRecovery || confirmedStaleRecovery);
 
       setFeedback(getExecutionErrorFeedback(error));
     } finally {
       try {
-        await synchronizeQueue();
+        if (navigator.onLine) {
+          await synchronizeQueue();
+        }
+
+        if (shouldResolve) {
+          const cleared = resolveRequest(request);
+
+          if (!cleared) {
+            setFeedback({
+              type: "warning",
+
+              title: "Recovery record retained",
+
+              message:
+                "The request received a response, but its recovery record could not be cleared safely.",
+            });
+          }
+        }
       } finally {
-        executionLockRef.current = false;
+        publishExecutionSyncEvent(
+          scope,
 
-        setIsLocked(false);
+          "QUEUE_CHANGED",
+        );
 
-        setPendingAction(null);
-
-        mutation.reset();
+        refreshRecovery();
       }
     }
   };
@@ -149,11 +421,11 @@ export const useQueueExecutionActions = ({
     action,
     ticket,
   }: ExecuteActionInput): Promise<void> => {
-    if (executionLockRef.current || uncertainRequestRef.current) {
+    if (!isValidScope || executionLockRef.current) {
       return;
     }
 
-    if (!isOnline) {
+    if (!isOnline || !navigator.onLine) {
       setFeedback({
         type: "warning",
 
@@ -177,7 +449,11 @@ export const useQueueExecutionActions = ({
       return;
     }
 
-    if (ticket.queueId !== queueId || ticket.businessId !== businessId) {
+    if (
+      ticket.queueId !== queueId ||
+      ticket.businessId !== businessId ||
+      !isValidResourceId(ticket.id)
+    ) {
       setFeedback({
         type: "error",
 
@@ -202,60 +478,179 @@ export const useQueueExecutionActions = ({
       return;
     }
 
-    let requestId: string;
+    await withExecutionLock(async () => {
+      // Read storage again after acquiring
+      // the cross-tab lock.
 
-    try {
-      requestId = generateExecutionRequestId();
-    } catch {
-      setFeedback({
-        type: "error",
+      const existing = readExecutionRequest(scope);
 
-        title: "Secure request unavailable",
+      if (existing.status !== "empty") {
+        setRecovery(existing);
 
-        message:
-          "Unable to generate a secure request identifier. Use a supported browser and secure connection.",
-      });
+        setFeedback(getRecoveryFeedback(existing));
 
-      return;
-    }
+        return;
+      }
 
-    const request: ExecutionActionRequest = {
-      queueId,
+      if (!navigator.onLine) {
+        return;
+      }
 
-      action,
+      // Check the latest available cached
+      // revision before creating the request.
 
-      ticketId: action === "CALL_NEXT" ? null : ticket.id,
+      const overviewKey = EXECUTION_QUERY_KEYS.overview(businessId, queueId);
 
-      payload: {
-        requestId,
+      const latestOverview =
+        queryClient.getQueryData<QueueExecutionOverview>(overviewKey);
 
-        expectedRevision: executionRevision,
-      },
-    };
+      const overviewState = queryClient.getQueryState(overviewKey);
 
-    await submitRequest(request);
+      if (
+        !latestOverview ||
+        !overviewState ||
+        overviewState.status !== "success" ||
+        overviewState.isInvalidated ||
+        latestOverview.queue.executionRevision !== executionRevision ||
+        !latestOverview.queue.isActive ||
+        !latestOverview.permissions.hasConsistentState ||
+        !latestOverview.permissions.canProcessTickets
+      ) {
+        setFeedback({
+          type: "warning",
+
+          title: "Queue information changed",
+
+          message:
+            "Review the latest queue information before performing this operation.",
+        });
+
+        await synchronizeQueue();
+
+        return;
+      }
+
+      if (
+        action === "CALL_NEXT" &&
+        (!latestOverview.permissions.canCallNext ||
+          latestOverview.nextCustomer?.id !== ticket.id)
+      ) {
+        setFeedback({
+          type: "warning",
+
+          title: "Next customer changed",
+
+          message: "Review the latest waiting customer before calling again.",
+        });
+
+        await synchronizeQueue();
+
+        return;
+      }
+
+      let requestId: string;
+
+      try {
+        requestId = generateExecutionRequestId();
+      } catch {
+        setFeedback({
+          type: "error",
+
+          title: "Secure request unavailable",
+
+          message: "Unable to generate a secure execution request identifier.",
+        });
+
+        return;
+      }
+
+      const request: ExecutionActionRequest = {
+        queueId,
+
+        action,
+
+        ticketId: action === "CALL_NEXT" ? null : ticket.id,
+
+        payload: {
+          requestId,
+
+          expectedRevision: executionRevision,
+        },
+      };
+
+      // Persist before sending any mutation.
+
+      try {
+        saveExecutionRequest(
+          scope,
+
+          request,
+        );
+      } catch {
+        refreshRecovery();
+
+        setFeedback({
+          type: "error",
+
+          title: "Unable to save request",
+
+          message:
+            "The operation was not submitted because its recovery information could not be saved safely.",
+        });
+
+        return;
+      }
+
+      refreshRecovery();
+
+      publishExecutionSyncEvent(
+        scope,
+
+        "REQUEST_SAVED",
+      );
+
+      await submitRequest(
+        request,
+
+        false,
+      );
+    });
   };
 
   // --------------------------------------------------
-  // Retry an uncertain operation
+  // Retry original uncertain request
   // --------------------------------------------------
 
   const retryUncertainAction = async (): Promise<void> => {
-    const request = uncertainRequestRef.current;
-
     if (
-      !request ||
-      request.queueId !== queueId ||
+      !isValidScope ||
       executionLockRef.current ||
-      !isOnline
+      !isOnline ||
+      !navigator.onLine
     ) {
       return;
     }
 
-    // Reuse the original request ID,
-    // action and expected revision.
+    await withExecutionLock(async () => {
+      const existing = readExecutionRequest(scope);
 
-    await submitRequest(request);
+      if (existing.status !== "pending") {
+        setRecovery(existing);
+
+        setFeedback(getRecoveryFeedback(existing));
+
+        return;
+      }
+
+      // Preserve the original UUID,
+      // action, ticket ID and revision.
+
+      await submitRequest(
+        existing.record.request,
+
+        true,
+      );
+    });
   };
 
   // --------------------------------------------------
@@ -263,12 +658,21 @@ export const useQueueExecutionActions = ({
   // --------------------------------------------------
 
   const dismissFeedback = () => {
-    if (uncertainRequestRef.current) {
+    const existing = readExecutionRequest(scope);
+
+    if (existing.status !== "empty") {
       return;
     }
 
     setFeedback(null);
   };
+
+  const uncertainRequest =
+    recovery.status === "pending" ? recovery.record.request : null;
+
+  const recoveryBlocked = recovery.status !== "empty";
+
+  const recoveryFeedback = getRecoveryFeedback(recovery);
 
   return {
     executeAction,
@@ -277,17 +681,22 @@ export const useQueueExecutionActions = ({
 
     dismissFeedback,
 
-    feedback,
+    refreshRecovery,
+
+    feedback: feedback ?? recoveryFeedback,
+
+    recovery,
+
+    recoveryBlocked,
 
     pendingAction,
 
     uncertainRequest,
 
-    hasUncertainRequest: uncertainRequest !== null,
+    hasUncertainRequest: recovery.status === "pending",
 
     isActionPending: isLocked || mutation.isPending,
 
-    isExecutionBlocked:
-      isLocked || mutation.isPending || uncertainRequest !== null,
+    isExecutionBlocked: isLocked || mutation.isPending || recoveryBlocked,
   };
 };

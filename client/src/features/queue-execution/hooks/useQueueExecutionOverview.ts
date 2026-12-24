@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   EXECUTION_QUERY_KEYS,
@@ -12,6 +12,8 @@ import {
   isValidResourceId,
 } from "../utils/queue-execution.utils";
 
+import type { QueueExecutionOverview } from "../types/queue-execution.types";
+
 export const useQueueExecutionOverview = (
   businessId: string,
 
@@ -19,24 +21,55 @@ export const useQueueExecutionOverview = (
 
   enabled = true,
 ) => {
+  const queryClient = useQueryClient();
+
+  const queryKey = EXECUTION_QUERY_KEYS.overview(
+    businessId,
+
+    queueId,
+  );
+
   return useQuery({
-    queryKey: EXECUTION_QUERY_KEYS.overview(
-      businessId,
+    queryKey,
 
-      queueId,
-    ),
-
-    queryFn: ({ signal }) =>
-      getQueueExecutionOverview(
+    queryFn: async ({ signal }) => {
+      const response = await getQueueExecutionOverview(
         queueId,
 
         signal,
-      ),
+      );
+
+      const cached = queryClient.getQueryData<QueueExecutionOverview>(queryKey);
+
+      if (
+        response.queue.id !== queueId ||
+        response.queue.businessId !== businessId ||
+        !Number.isSafeInteger(response.queue.executionRevision) ||
+        response.queue.executionRevision < 0
+      ) {
+        throw new Error("Invalid queue overview response.");
+      }
+
+      if (
+        cached &&
+        response.queue.executionRevision < cached.queue.executionRevision
+      ) {
+        // Reject rather than return cached data,
+        // because returning cached data would
+        // incorrectly renew its freshness time.
+
+        throw new Error("An outdated queue overview response was received.");
+      }
+
+      return response;
+    },
 
     enabled:
       enabled && isValidResourceId(businessId) && isValidResourceId(queueId),
 
     staleTime: QUEUE_EXECUTION_CONFIG.QUERY_STALE_TIME,
+
+    gcTime: 0,
 
     retry: false,
 

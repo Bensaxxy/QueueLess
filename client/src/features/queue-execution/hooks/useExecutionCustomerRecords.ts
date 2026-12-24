@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getExecutionCustomerRecords } from "../services/customer-records.service";
 
@@ -7,6 +7,8 @@ import {
   CUSTOMER_RECORDS_QUERY_KEYS,
 } from "../constants/customer-records.constants";
 
+import { EXECUTION_QUERY_KEYS } from "../constants/queue-execution.constants";
+
 import {
   isPermanentExecutionError,
   isValidResourceId,
@@ -14,27 +16,69 @@ import {
 
 import type { CustomerRecordsParams } from "../types/customer-records.types";
 
+import type { QueueExecutionOverview } from "../types/queue-execution.types";
+
+type CustomerRecordsResponse = Awaited<
+  ReturnType<typeof getExecutionCustomerRecords>
+>;
+
 export const useExecutionCustomerRecords = (
   businessId: string,
+
   queueId: string,
+
   params: CustomerRecordsParams,
+
   enabled = true,
 ) => {
+  const queryClient = useQueryClient();
+
+  const queryKey = CUSTOMER_RECORDS_QUERY_KEYS.list(
+    businessId,
+
+    queueId,
+
+    params,
+  );
+
   return useQuery({
-    queryKey: CUSTOMER_RECORDS_QUERY_KEYS.list(businessId, queueId, params),
+    queryKey,
 
     queryFn: async ({ signal }) => {
-      const result = await getExecutionCustomerRecords(queueId, params, signal);
+      const result = await getExecutionCustomerRecords(
+        queueId,
 
-      if (params.page > result.pagination.totalPages) {
-        return getExecutionCustomerRecords(
+        params,
+
+        signal,
+      );
+
+      const cached =
+        queryClient.getQueryData<CustomerRecordsResponse>(queryKey);
+
+      const overview = queryClient.getQueryData<QueueExecutionOverview>(
+        EXECUTION_QUERY_KEYS.overview(
+          businessId,
+
           queueId,
-          {
-            ...params,
-            page: Math.max(1, result.pagination.totalPages),
-          },
-          signal,
-        );
+        ),
+      );
+
+      if (
+        !Number.isSafeInteger(result.executionRevision) ||
+        result.executionRevision < 0
+      ) {
+        throw new Error("Invalid customer records revision.");
+      }
+
+      const minimumRevision = Math.max(
+        cached?.executionRevision ?? 0,
+
+        overview?.queue.executionRevision ?? 0,
+      );
+
+      if (result.executionRevision < minimumRevision) {
+        throw new Error("Outdated customer records were received.");
       }
 
       return result;
@@ -49,9 +93,11 @@ export const useExecutionCustomerRecords = (
 
     retry: false,
 
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: (query) =>
+      !isPermanentExecutionError(query.state.error),
 
-    refetchOnReconnect: true,
+    refetchOnReconnect: (query) =>
+      !isPermanentExecutionError(query.state.error),
 
     refetchIntervalInBackground: false,
 
