@@ -25,6 +25,11 @@ export const executionTicketParamsSchema = z
 
 export const executionActionBodySchema = z
   .object({
+    requestId: z
+      .string()
+      .uuid("Invalid execution request identifier.")
+      .transform((value) => value.toLowerCase()),
+
     expectedRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
   })
   .strict();

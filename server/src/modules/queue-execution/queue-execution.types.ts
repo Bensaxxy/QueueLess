@@ -193,6 +193,8 @@ export type QueueExecutionAction =
   | "REQUEUE_CUSTOMER";
 
 export interface QueueExecutionActionInput {
+  requestId: string;
+
   expectedRevision: number;
 }
 
@@ -208,4 +210,10 @@ export interface QueueExecutionActionResponse {
   alreadyApplied: boolean;
 
   executedAt: string;
+}
+
+export interface IdempotentExecutionActionResponse extends QueueExecutionActionResponse {
+  requestId: string;
+
+  replayed: boolean;
 }
