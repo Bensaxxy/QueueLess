@@ -9,11 +9,20 @@ export const useQueueRealtime = (queueId: string, businessId: string): void => {
 
   useEffect(() => {
     if (!socket || !isReady || !queueId || !businessId) return;
-    const syncQueue = (event?: { version?: number; data?: { queueId?: string } }) => {
-      if (event && (event.version !== 1 || event.data?.queueId !== queueId)) return;
-      void queryClient.invalidateQueries({ queryKey: EXECUTION_QUERY_KEYS.queue(businessId, queueId) });
+    const syncQueue = (event?: {
+      version?: number;
+      data?: { queueId?: string };
+    }) => {
+      if (event && (event.version !== 1 || event.data?.queueId !== queueId))
+        return;
+      void queryClient.invalidateQueries({
+        queryKey: EXECUTION_QUERY_KEYS.queue(businessId, queueId),
+      });
     };
-    const onQueueChanged = (event: { version: number; data: { queueId: string } }) => syncQueue(event);
+    const onQueueChanged = (event: {
+      version: number;
+      data: { queueId: string };
+    }) => syncQueue(event);
     socket.on("queue:changed", onQueueChanged);
     socket.emit("room:subscribe", { scope: "queue_management", queueId });
     syncQueue();
