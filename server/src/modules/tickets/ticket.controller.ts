@@ -45,7 +45,6 @@ export const joinQueueController = async (
 
     tokenResult.data,
   );
-
   const statusCode = result.alreadyCreated ? 200 : 201;
 
   const message = result.alreadyCreated

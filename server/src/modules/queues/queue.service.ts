@@ -29,6 +29,7 @@ import type {
   UpdateQueueInput,
   QueueListQuery,
 } from "./queue.validation";
+import { publishQueueChanged } from "../realtime/events";
 
 // ========================================
 // Business ownership
@@ -313,7 +314,9 @@ export const createQueue = async (
         isActive: true,
       });
 
-      return serializeQueue(queue);
+      const response = await serializeQueue(queue);
+      publishQueueChanged({ businessId: response.businessId, queueId: response.id, action: "queue.created" });
+      return response;
     } catch (error) {
       if (
         error instanceof mongoose.mongo.MongoServerError &&
@@ -629,7 +632,9 @@ export const updateQueue = async (
     return throwUpdateConflict();
   }
 
-  return serializeQueue(updatedQueue);
+  const response = await serializeQueue(updatedQueue);
+  publishQueueChanged({ businessId: response.businessId, queueId: response.id, action: "queue.updated" });
+  return response;
 };
 
 // ========================================
@@ -737,7 +742,13 @@ export const updateQueueStatus = async (
     return throwUpdateConflict();
   }
 
-  return serializeQueue(updatedQueue);
+  const response = await serializeQueue(updatedQueue);
+  publishQueueChanged({
+    businessId: response.businessId,
+    queueId: response.id,
+    action: status === QueueStatus.OPEN ? "queue.opened" : status === QueueStatus.PAUSED ? "queue.paused" : "queue.closed",
+  });
+  return response;
 };
 
 // ========================================
@@ -837,5 +848,7 @@ export const updateQueueArchiveStatus = async (
     return throwUpdateConflict();
   }
 
-  return serializeQueue(updatedQueue);
+  const response = await serializeQueue(updatedQueue);
+  publishQueueChanged({ businessId: response.businessId, queueId: response.id, action: isArchived ? "queue.archived" : "queue.restored" });
+  return response;
 };

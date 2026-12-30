@@ -25,6 +25,24 @@ import {
   cancelBusinessTicket,
   requeueCustomer,
 } from "./queue-execution-action.service";
+import { publishTicketExecutionChanged } from "../realtime/events";
+import type { IdempotentExecutionActionResponse } from "./queue-execution.types";
+
+const publishExecutionResult = (
+  response: IdempotentExecutionActionResponse,
+): void => {
+  if (response.replayed || response.alreadyApplied) return;
+  publishTicketExecutionChanged({
+    businessId: response.ticket.businessId,
+    queueId: response.ticket.queueId,
+    ticketId: response.ticket.id,
+    action: response.action,
+    executionRevision: response.executionRevision,
+    requestId: response.requestId,
+    replayed: response.replayed,
+    alreadyApplied: response.alreadyApplied,
+  });
+};
 
 // --------------------------------------------------
 // Authentication helper
@@ -168,6 +186,7 @@ export const callNextCustomerController = async (
 
     input,
   );
+  publishExecutionResult(result);
 
   res.status(200).json(
     new ApiResponse(
@@ -206,6 +225,7 @@ export const startCustomerServiceController = async (
 
     input,
   );
+  publishExecutionResult(result);
 
   res.status(200).json(
     new ApiResponse(
@@ -246,6 +266,7 @@ export const completeCustomerServiceController = async (
 
     input,
   );
+  publishExecutionResult(result);
 
   res.status(200).json(
     new ApiResponse(
@@ -286,6 +307,7 @@ export const skipCustomerController = async (
 
     input,
   );
+  publishExecutionResult(result);
 
   res.status(200).json(
     new ApiResponse(
@@ -326,6 +348,7 @@ export const cancelBusinessTicketController = async (
 
     input,
   );
+  publishExecutionResult(result);
 
   res.status(200).json(
     new ApiResponse(
@@ -366,6 +389,7 @@ export const requeueCustomerController = async (
 
     input,
   );
+  publishExecutionResult(result);
 
   res.status(200).json(
     new ApiResponse(

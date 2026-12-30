@@ -19,6 +19,7 @@ import { TICKET_CONFIG, TICKET_ERROR_CODES } from "./ticket.constants";
 import type { JoinQueueInput } from "./ticket.validation";
 
 import type { JoinQueueResponse } from "./ticket.types";
+import { publishTicketChanged } from "../realtime/events";
 
 const hashValue = (value: string): string => {
   return createHash("sha256").update(value).digest("hex");
@@ -85,6 +86,7 @@ export const joinQueue = async (
   const requestFingerprint = createRequestFingerprint(input);
 
   const databaseSession = await mongoose.startSession();
+  let committedScope: { businessId: string; queueId: string; ticketId: string; executionRevision: number } | undefined;
 
   try {
     const result = await databaseSession.withTransaction(
@@ -367,6 +369,12 @@ export const joinQueue = async (
         await ticket.save({
           session: databaseSession,
         });
+        committedScope = {
+          businessId: business._id.toString(),
+          queueId: queue._id.toString(),
+          ticketId: ticket._id.toString(),
+          executionRevision: queue.executionRevision + 1,
+        };
 
         return {
           ticket: {
@@ -420,6 +428,13 @@ export const joinQueue = async (
       },
     );
 
+    if (!result.alreadyCreated && committedScope) {
+      publishTicketChanged({
+        ...committedScope,
+        action: "ticket.created",
+        requestId: input.requestId,
+      });
+    }
     return result;
   } catch (error) {
     if (isDuplicateKeyError(error)) {

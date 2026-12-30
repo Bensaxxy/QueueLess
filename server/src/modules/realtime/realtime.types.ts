@@ -4,6 +4,16 @@ import type {
   RealtimeSocketIdentity,
   RealtimeAuthRevokedPayload,
 } from "./auth/realtime-auth.types";
+import type {
+  BusinessChangedEvent,
+  QueueChangedEvent,
+  CustomerQueueChangedEvent,
+  CustomerTicketChangedEvent,
+} from "./events/realtime-event.types";
+import type {
+  QueueManagementRoomRequest,
+  RoomSubscriptionAcknowledgement,
+} from "./rooms/realtime-room.types";
 
 export interface RealtimeServerReadyPayload {
   protocolVersion: number;
@@ -35,11 +45,29 @@ export interface ServerToClientEvents {
   "server:shutdown": (payload: RealtimeServerShutdownPayload) => void;
 
   "auth:revoked": (payload: RealtimeAuthRevokedPayload) => void;
+
+  "business:changed": (payload: BusinessChangedEvent) => void;
+
+  "queue:changed": (payload: QueueChangedEvent) => void;
+
+  "customer:queue:changed": (payload: CustomerQueueChangedEvent) => void;
+
+  "customer:ticket:changed": (payload: CustomerTicketChangedEvent) => void;
 }
 
 export interface ClientToServerEvents {
   "server:ping": (
     acknowledgement: (response: RealtimePingResponse) => void,
+  ) => void;
+
+  "room:subscribe": (
+    input: QueueManagementRoomRequest,
+    acknowledgement?: (response: RoomSubscriptionAcknowledgement) => void,
+  ) => void;
+
+  "room:unsubscribe": (
+    input: QueueManagementRoomRequest,
+    acknowledgement?: (response: RoomSubscriptionAcknowledgement) => void,
   ) => void;
 }
 

@@ -23,10 +23,46 @@ import {
 import type {
   RealtimeSocket,
 } from "../realtime.types";
+import { AUTH_COOKIES } from "../../auth/auth.constants";
+
+const getCookie = (cookieHeader: string | undefined, name: string): string | undefined => {
+  if (!cookieHeader) return undefined;
+  for (const entry of cookieHeader.split(";")) {
+    const separator = entry.indexOf("=");
+    if (separator < 0 || entry.slice(0, separator).trim() !== name) continue;
+    try {
+      return decodeURIComponent(entry.slice(separator + 1).trim());
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+};
 
 type MiddlewareNext = (
   error?: Error,
 ) => void;
+
+const authAttempts = new Map<string, number[]>();
+
+const allowAuthAttempt = (address: string): boolean => {
+  const now = Date.now();
+  const attempts = (authAttempts.get(address) ?? []).filter(
+    (timestamp) => now - timestamp < REALTIME_AUTH_CONFIG.AUTH_ATTEMPT_WINDOW_MS,
+  );
+  if (attempts.length >= REALTIME_AUTH_CONFIG.MAX_AUTH_ATTEMPTS_PER_MINUTE) {
+    authAttempts.set(address, attempts);
+    return false;
+  }
+  attempts.push(now);
+  authAttempts.set(address, attempts);
+  if (authAttempts.size > 10_000) {
+    for (const [key, timestamps] of authAttempts) {
+      if (timestamps.every((timestamp) => now - timestamp >= REALTIME_AUTH_CONFIG.AUTH_ATTEMPT_WINDOW_MS)) authAttempts.delete(key);
+    }
+  }
+  return true;
+};
 
 export const realtimeAuthMiddleware =
   async (
@@ -46,9 +82,24 @@ export const realtimeAuthMiddleware =
     socket.data.authorizationValid = false;
 
     try {
+      if (!allowAuthAttempt(socket.handshake.address)) {
+        throw new RealtimeAuthError(
+          "Too many real-time authentication attempts. Try again shortly.",
+          REALTIME_AUTH_ERROR_CODES.AUTHENTICATION_UNAVAILABLE,
+          true,
+        );
+      }
+      const authPayload = socket.handshake.auth;
+      if (authPayload && typeof authPayload === "object" && (authPayload as { type?: unknown }).type === "business") {
+        const auth = authPayload as { type: "business"; accessToken?: string };
+        if (!auth.accessToken) {
+          auth.accessToken = getCookie(socket.handshake.headers.cookie, AUTH_COOKIES.ACCESS_TOKEN);
+        }
+      }
+
       const parsed =
         parseRealtimeCredentials(
-          socket.handshake.auth,
+          authPayload,
         );
 
       // Do not retain credentials in

@@ -23,6 +23,7 @@ import type {
   CustomerTicketResponse,
   CancelCustomerTicketResponse,
 } from "./customer-ticket.types";
+import { publishTicketChanged } from "../../realtime/events";
 
 type CustomerTicketDocument = mongoose.HydratedDocument<ITicket>;
 
@@ -221,9 +222,10 @@ export const cancelCustomerTicket = async (
   const accessTokenHash = hashAccessToken(accessToken);
 
   const databaseSession = await mongoose.startSession();
+  let committedScope: { businessId: string; queueId: string; ticketId: string } | undefined;
 
   try {
-    return await databaseSession.withTransaction(
+    const result = await databaseSession.withTransaction(
       async (): Promise<CancelCustomerTicketResponse> => {
         // ----------------------------------------
         // Validate ticket ownership
@@ -356,6 +358,11 @@ export const cancelCustomerTicket = async (
             CUSTOMER_TICKET_ERROR_CODES.CANCELLATION_CONFLICT,
           );
         }
+        committedScope = {
+          businessId: updatedTicket.businessId.toString(),
+          queueId: updatedTicket.queueId.toString(),
+          ticketId: updatedTicket._id.toString(),
+        };
 
         // ----------------------------------------
         // Build updated customer response
@@ -386,6 +393,13 @@ export const cancelCustomerTicket = async (
         readPreference: "primary",
       },
     );
+    if (!result.alreadyCancelled && committedScope) {
+      publishTicketChanged({
+        ...committedScope,
+        action: "ticket.cancelled",
+      });
+    }
+    return result;
   } finally {
     await databaseSession.endSession();
   }

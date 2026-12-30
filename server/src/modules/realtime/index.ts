@@ -19,6 +19,9 @@ export { RealtimeError } from "./realtime.errors";
 
 export { realtimeLogger } from "./realtime.logger";
 
+export * from "./events";
+export * from "./rooms";
+
 export type {
   RealtimeServer,
   RealtimeSocket,

@@ -28,6 +28,12 @@ import type {
   RealtimeServer,
   RealtimeSocket,
 } from "./realtime.types";
+import {
+  joinIdentityRooms,
+} from "./rooms/realtime-room.service";
+import {
+  registerRealtimeRoomHandlers,
+} from "./rooms/realtime-room.handlers";
 
 const registerPingHandler = (
   socket: RealtimeSocket,
@@ -135,9 +141,9 @@ const registerDisconnectHandlers = (
   );
 };
 
-const handleConnection = (
+const handleConnection = async (
   socket: RealtimeSocket,
-): void => {
+): Promise<void> => {
   const identity =
     socket.data.identity;
 
@@ -164,6 +170,15 @@ const handleConnection = (
   registerRealtimeAuthLifecycle(
     socket,
   );
+
+  try {
+    await joinIdentityRooms(socket);
+    registerRealtimeRoomHandlers(socket);
+  } catch (error) {
+    const normalized = normalizeRealtimeAuthError(error);
+    revokeRealtimeSocket(socket, normalized.code);
+    return;
+  }
 
   if (!socket.connected) {
     return;

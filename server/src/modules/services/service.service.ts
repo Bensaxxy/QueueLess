@@ -31,6 +31,7 @@ import type {
 import {
   ApiError,
 } from "../../utils/api-error";
+import { publishServiceChanged } from "../realtime/events";
 
 // Convert a database document into a public response.
 
@@ -140,6 +141,12 @@ export const createService = async (
         input.estimatedDuration,
 
       isActive: input.isActive,
+    });
+
+    void publishServiceChanged({
+      businessId: service.businessId.toString(),
+      serviceId: service._id.toString(),
+      action: "service.created",
     });
 
     return toPublicService(service);
@@ -321,12 +328,21 @@ export const updateService = async (
     await getOwnedBusinessId(userId);
 
   try {
+    const current = await Service.findOne({ _id: serviceId, businessId });
+    if (!current) throw new ApiError(404, SERVICE_MESSAGES.NOT_FOUND);
+    const changed = Object.entries(input).some(([key, value]) =>
+      JSON.stringify(current.get(key) ?? null) !== JSON.stringify(value ?? null),
+    );
+    if (!changed) return toPublicService(current);
+
     const service =
       await Service.findOneAndUpdate(
         {
           _id: serviceId,
 
           businessId,
+
+          updatedAt: current.updatedAt,
         },
         {
           $set: input,
@@ -339,11 +355,16 @@ export const updateService = async (
       );
 
     if (!service) {
-      throw new ApiError(
-        404,
-        SERVICE_MESSAGES.NOT_FOUND
-      );
+      const latest = await Service.findOne({ _id: serviceId, businessId });
+      if (!latest) throw new ApiError(404, SERVICE_MESSAGES.NOT_FOUND);
+      return toPublicService(latest);
     }
+
+    void publishServiceChanged({
+      businessId: service.businessId.toString(),
+      serviceId: service._id.toString(),
+      action: "service.updated",
+    });
 
     return toPublicService(service);
   } catch (error) {
@@ -365,12 +386,18 @@ export const updateServiceStatus = async (
   const businessId =
     await getOwnedBusinessId(userId);
 
+  const current = await Service.findOne({ _id: serviceId, businessId });
+  if (!current) throw new ApiError(404, SERVICE_MESSAGES.NOT_FOUND);
+  if (current.isActive === input.isActive) return toPublicService(current);
+
   const service =
     await Service.findOneAndUpdate(
       {
         _id: serviceId,
 
         businessId,
+
+        isActive: current.isActive,
       },
       {
         $set: {
@@ -385,11 +412,16 @@ export const updateServiceStatus = async (
     );
 
   if (!service) {
-    throw new ApiError(
-      404,
-      SERVICE_MESSAGES.NOT_FOUND
-    );
+    const latest = await Service.findOne({ _id: serviceId, businessId });
+    if (!latest) throw new ApiError(404, SERVICE_MESSAGES.NOT_FOUND);
+    return toPublicService(latest);
   }
+
+  void publishServiceChanged({
+    businessId: service.businessId.toString(),
+    serviceId: service._id.toString(),
+    action: service.isActive ? "service.activated" : "service.deactivated",
+  });
 
   return toPublicService(service);
 };

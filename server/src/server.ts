@@ -6,10 +6,18 @@ import { env } from "./config/env";
 import { connectDatabase, disconnectDatabase } from "./config/database";
 
 import { initializeModels } from "./config/models";
+import { initializeRealtimeAuthentication } from "./config/realtime-auth.config";
+import {
+  validateBusinessSession,
+  validateCustomerSession,
+  verifyBusinessAccess,
+  verifyCustomerAccess,
+} from "./config/realtime-auth.adapters";
 import {
   initializeRealtimeServer,
   shutdownRealtimeServer,
   REALTIME_CONFIG,
+  isRealtimeEnabled,
 } from "./modules/realtime";
 
 const httpServer = createServer(app);
@@ -76,6 +84,15 @@ const startServer = async (): Promise<void> => {
     await connectDatabase();
 
     await initializeModels();
+
+    if (isRealtimeEnabled()) {
+      initializeRealtimeAuthentication({
+        verifyBusinessAccess,
+        verifyCustomerAccess,
+        validateBusinessSession,
+        validateCustomerSession,
+      });
+    }
 
     const realtimeServer = initializeRealtimeServer(httpServer);
 
