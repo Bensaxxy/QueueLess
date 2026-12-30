@@ -13,6 +13,7 @@ import {
 } from "../utils/queue-execution.utils";
 
 import type { QueueExecutionOverview } from "../types/queue-execution.types";
+import { useRealtimeConnection } from "../../../providers/RealtimeProvider";
 
 export const useQueueExecutionOverview = (
   businessId: string,
@@ -22,6 +23,7 @@ export const useQueueExecutionOverview = (
   enabled = true,
 ) => {
   const queryClient = useQueryClient();
+  const { isReady } = useRealtimeConnection();
 
   const queryKey = EXECUTION_QUERY_KEYS.overview(
     businessId,
@@ -82,7 +84,9 @@ export const useQueueExecutionOverview = (
         return QUEUE_EXECUTION_CONFIG.ERROR_POLLING_INTERVAL;
       }
 
-      return QUEUE_EXECUTION_CONFIG.OVERVIEW_POLLING_INTERVAL;
+      return isReady
+        ? Math.max(QUEUE_EXECUTION_CONFIG.OVERVIEW_POLLING_INTERVAL, 60_000)
+        : QUEUE_EXECUTION_CONFIG.OVERVIEW_POLLING_INTERVAL;
     },
 
     refetchIntervalInBackground: false,

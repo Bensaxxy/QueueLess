@@ -14,6 +14,7 @@ import DashboardSidebar from "../features/dashboard/components/DashboardSidebar"
 import DashboardHeader from "../features/dashboard/components/DashboardHeader";
 
 import NetworkStatusBanner from "../components/common/NetworkStatusBanner";
+import RealtimeStatusNotice from "../components/common/RealtimeStatusNotice";
 
 import { cn } from "../lib/utils";
 
@@ -247,6 +248,8 @@ const DashboardLayout = () => {
         >
           <div className="mx-auto w-full min-w-0 max-w-[1600px] px-3 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             <NetworkStatusBanner />
+
+            <RealtimeStatusNotice />
 
             <Outlet />
           </div>

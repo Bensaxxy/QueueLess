@@ -20,6 +20,7 @@ import AuthInitializer from "../features/auth/components/AuthInitializer";
 import SessionLifecycleProvider from "./SessionLifecycleProvider";
 
 import { useAuthStore } from "../features/auth/stores/auth.store";
+import RealtimeProvider from "./RealtimeProvider";
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -37,11 +38,12 @@ export default function AppProviders({
       <SessionLifecycleProvider
         clearAuthentication={clearAuthentication}
       >
-        <BrowserRouter>
-          <MotionConfig reducedMotion="user">
-            <AuthInitializer>
-              {children}
-            </AuthInitializer>
+        <RealtimeProvider>
+          <BrowserRouter>
+            <MotionConfig reducedMotion="user">
+              <AuthInitializer>
+                {children}
+              </AuthInitializer>
 
             <Toaster
               position="top-right"
@@ -56,8 +58,9 @@ export default function AppProviders({
                 },
               }}
             />
-          </MotionConfig>
-        </BrowserRouter>
+            </MotionConfig>
+          </BrowserRouter>
+        </RealtimeProvider>
       </SessionLifecycleProvider>
     </QueryClientProvider>
   );

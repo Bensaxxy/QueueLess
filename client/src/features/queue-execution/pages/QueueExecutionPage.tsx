@@ -51,6 +51,7 @@ import {
   isValidResourceId,
 } from "../utils/queue-execution.utils";
 import { EXECUTION_LAYOUT } from "../constants/execution-layout.constants";
+import { useQueueRealtime } from "../hooks/useQueueRealtime";
 
 interface QueueExecutionWorkspaceProps {
   businessId: string;
@@ -81,6 +82,7 @@ function QueueExecutionWorkspace({
   const confirmationLockRef = useRef(false);
 
   const overviewQuery = useQueueExecutionOverview(businessId, queueId, true);
+  useQueueRealtime(queueId, businessId);
 
   // --------------------------------------------------
   // Network connection monitoring

@@ -9,6 +9,7 @@ import {
 import {
   clearAllAnalyticsRefreshStates,
 } from "../../features/analytics/hooks/useAnalyticsRefresh";
+import { disconnectRealtime } from "../realtime/realtime-session";
 
 export const registerApplicationSessionCleanup =
   (): (() => void) => {
@@ -21,10 +22,14 @@ export const registerApplicationSessionCleanup =
       registerSessionCleanup(() => {
         clearAllAnalyticsRefreshStates();
       });
+    const unregisterRealtime = registerSessionCleanup(() => {
+      disconnectRealtime();
+    });
 
     return () => {
       unregisterRateLimits();
 
       unregisterRefreshStates();
+      unregisterRealtime();
     };
   };
