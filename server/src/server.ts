@@ -1,3 +1,5 @@
+import type {} from "./types/express";
+
 import { createServer } from "node:http";
 
 import app from "./app";
