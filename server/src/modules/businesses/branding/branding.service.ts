@@ -95,7 +95,23 @@ export const updateBusinessLogo = async (
 
       `${business._id.toString()}-${randomUUID()}`
     );
-  } catch {
+  } catch (error) {
+    const providerStatus =
+      typeof error === "object" &&
+      error !== null &&
+      "http_code" in error &&
+      typeof error.http_code === "number"
+        ? error.http_code
+        : undefined;
+
+    console.error("Business logo upload provider request failed.", {
+      errorType:
+        error instanceof Error
+          ? error.name
+          : "UnknownError",
+      providerStatus,
+    });
+
     throw new ApiError(
       503,
       BRANDING_MESSAGES.UPLOAD_FAILED
