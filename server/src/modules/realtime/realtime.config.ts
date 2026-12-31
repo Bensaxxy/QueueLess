@@ -84,34 +84,22 @@ const normalizeOrigin = (value: string): string => {
 };
 
 const readAllowedOrigins = (value: string | undefined): string[] => {
-  const configuredOrigins = (value ?? "")
+  const origins = (value ?? "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  if (configuredOrigins.includes("*")) {
+  if (origins.includes("*")) {
     return configurationError("Wildcard Socket.IO origins are not allowed.");
   }
 
-  if (
-    configuredOrigins.length === 0 &&
-    process.env.NODE_ENV === "production"
-  ) {
-    return configurationError(
-      "SOCKET_ALLOWED_ORIGINS is required in production.",
-    );
-  }
-
-  const clientOrigin = process.env.CLIENT_URL
-    ? new URL(process.env.CLIENT_URL).origin
-    : undefined;
-
-  const origins = [
-    ...(clientOrigin ? [clientOrigin] : []),
-    ...configuredOrigins,
-  ];
-
   if (origins.length === 0) {
+    if (process.env.NODE_ENV === "production") {
+      return configurationError(
+        "SOCKET_ALLOWED_ORIGINS is required in production.",
+      );
+    }
+
     return ["http://localhost:5173"];
   }
 
