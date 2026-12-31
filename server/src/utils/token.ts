@@ -41,6 +41,7 @@ export const generateAccessToken = (
   userId: string,
   sessionId: string,
   role: UserRole,
+  expiresInSeconds = durationToSeconds(env.JWT_ACCESS_EXPIRES_IN),
 ): string => {
   const payload: AccessTokenPayload = {
     sub: userId,
@@ -53,7 +54,7 @@ export const generateAccessToken = (
     algorithm: JWT_CONFIG.ALGORITHM,
     issuer: JWT_CONFIG.ISSUER,
     audience: JWT_CONFIG.AUDIENCE,
-    expiresIn: durationToSeconds(env.JWT_ACCESS_EXPIRES_IN),
+    expiresIn: expiresInSeconds,
   });
 };
 

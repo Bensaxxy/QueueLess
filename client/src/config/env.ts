@@ -29,18 +29,18 @@ if (!parsedEnv.success) {
   throw new Error("Invalid frontend environment configuration");
 }
 
+if (import.meta.env.PROD && !parsedEnv.data.VITE_SOCKET_URL) {
+  throw new Error("VITE_SOCKET_URL must point to the Socket.IO server in production");
+}
+
 export const env = {
-  // Production is served by Vercel and reaches Render through same-origin
-  // rewrites. This keeps auth cookies first-party on mobile browsers.
+  // Keep API requests on the Vercel origin so authentication cookies stay
+  // first-party. The realtime transport connects directly to Render.
   API_URL: import.meta.env.PROD
     ? "/api/v1"
     : parsedEnv.data.VITE_API_URL,
 
-  // When API traffic is proxied through the app origin, Socket.IO should
-  // use that same origin so mobile browsers can send the session cookie.
-  SOCKET_URL: import.meta.env.PROD || parsedEnv.data.VITE_API_URL.startsWith("/")
-    ? undefined
-    : parsedEnv.data.VITE_SOCKET_URL,
+  SOCKET_URL: parsedEnv.data.VITE_SOCKET_URL,
 
   SOCKET_PATH: parsedEnv.data.VITE_SOCKET_PATH.replace(/\/+$/, ""),
 

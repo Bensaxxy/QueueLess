@@ -21,6 +21,7 @@ import { requestEmailVerification } from "../email-verification/email-verificati
 
 import { ApiError } from "../../utils/api-error";
 import { ApiResponse } from "../../utils/api-response";
+import { generateAccessToken } from "../../utils/token";
 import { previewTeamInvitation } from "../team/team.service";
 
 // ========================================
@@ -229,6 +230,26 @@ export const me = async (
         user,
       },
     ),
+  );
+};
+
+export const realtimeToken = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  if (!req.user) {
+    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
+  }
+
+  res.setHeader("Cache-Control", "no-store");
+  res.status(200).json(
+    new ApiResponse(200, "Real-time access token created.", {
+      accessToken: generateAccessToken(
+        req.user.userId,
+        req.user.sessionId,
+        req.user.role,
+      ),
+    }),
   );
 };
 

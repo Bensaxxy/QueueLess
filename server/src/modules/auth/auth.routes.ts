@@ -7,6 +7,7 @@ import {
   refresh,
   logout,
   me,
+  realtimeToken,
   logoutAll,
 } from "./auth.controller";
 
@@ -104,6 +105,14 @@ router.get(
   authenticate,
 
   asyncHandler(me)
+);
+
+router.get(
+  "/realtime-token",
+
+  authenticate,
+
+  asyncHandler(realtimeToken)
 );
 
 // ========================================

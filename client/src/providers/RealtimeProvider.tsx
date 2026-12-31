@@ -10,6 +10,7 @@ import { scheduleBusinessCacheSync } from "../lib/synchronization/business-cache
 import { scheduleTicketExecutionSync, scheduleTicketLifecycleSync } from "../lib/synchronization/ticket-cache-sync";
 import type { BusinessChangedData, RealtimeEvent } from "../lib/realtime/realtime.types";
 import { refreshAccessToken } from "../services/refresh.service";
+import { getRealtimeAccessToken } from "../services/realtime-auth.service";
 import axios from "axios";
 import { QUEUE_QUERY_KEYS } from "../features/queues/constants/queue.constants";
 import { SERVICE_QUERY_KEYS } from "../features/services/constants/service.constants";
@@ -42,20 +43,28 @@ export default function RealtimeProvider({ children }: { children: ReactNode }) 
 
     const session = captureSession();
     if (!session) return;
-    const socket = createBusinessSocket();
+    const socket = createBusinessSocket("");
     socketRef.current = socket;
     const unregisterSocket = registerRealtimeSocket(socket);
     let refreshInProgress = false;
     let refreshFailures = 0;
     let refreshRetry: ReturnType<typeof setTimeout> | undefined;
-    const reconnectWithFreshCookie = async (): Promise<void> => {
+    const connectWithFreshToken = async (): Promise<void> => {
       if (refreshInProgress || !isCurrentSession(session.identity)) return;
       refreshInProgress = true;
       try {
         await refreshAccessToken();
+        const accessToken = await getRealtimeAccessToken();
         refreshFailures = 0;
         if (isCurrentSession(session.identity)) {
-          socket.auth = { type: "business" };
+          socket.auth = {
+            type: "business",
+            accessToken,
+            businessId: (() => {
+              try { return localStorage.getItem("queueless.activeBusinessId") ?? undefined; }
+              catch { return undefined; }
+            })(),
+          };
           socket.connect();
         }
       } catch (error) {
@@ -64,7 +73,7 @@ export default function RealtimeProvider({ children }: { children: ReactNode }) 
           void endSession("expired");
         } else if (refreshFailures < 3 && isCurrentSession(session.identity)) {
           refreshFailures += 1;
-          refreshRetry = setTimeout(() => void reconnectWithFreshCookie(), 5_000 * refreshFailures);
+          refreshRetry = setTimeout(() => void connectWithFreshToken(), 5_000 * refreshFailures);
         }
       } finally {
         refreshInProgress = false;
@@ -75,13 +84,14 @@ export default function RealtimeProvider({ children }: { children: ReactNode }) 
     const onReady = () => setIsReady(true);
     const onRevoked = (payload: { code: string }) => {
       if (payload.code === "REALTIME_TOKEN_EXPIRED") {
-        void reconnectWithFreshCookie();
+        void connectWithFreshToken();
       } else if (payload.code === "REALTIME_BUSINESS_ACCESS_REVOKED") {
         void queryClient.cancelQueries().finally(() => {
           queryClient.clear();
-          socket.auth = { type: "business" };
           window.setTimeout(() => {
-            if (isCurrentSession(session.identity)) socket.connect();
+            if (isCurrentSession(session.identity)) {
+              void connectWithFreshToken();
+            }
           }, 250);
         });
       } else {
@@ -91,7 +101,8 @@ export default function RealtimeProvider({ children }: { children: ReactNode }) 
     const onConnectError = (error: Error & { data?: { code?: string; retryable?: boolean } }) => {
       if (error.data?.retryable === false) {
         if (error.data.code === "REALTIME_TOKEN_EXPIRED") {
-          void reconnectWithFreshCookie();
+          socket.disconnect();
+          void connectWithFreshToken();
         } else if (error.data.code === "REALTIME_BUSINESS_ACCESS_REVOKED") {
           socket.disconnect();
         } else {
@@ -140,7 +151,7 @@ export default function RealtimeProvider({ children }: { children: ReactNode }) 
     socket.on("auth:revoked", onRevoked);
     socket.on("business:changed", onBusinessChanged);
     socket.on("connect_error", onConnectError);
-    socket.connect();
+    void connectWithFreshToken();
 
     return () => {
       socket.off("connect", onConnect);
