@@ -84,16 +84,16 @@ const normalizeOrigin = (value: string): string => {
 };
 
 const readAllowedOrigins = (value: string | undefined): string[] => {
-  const origins = (value ?? "")
+  const configuredOrigins = (value ?? "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  if (origins.includes("*")) {
+  if (configuredOrigins.includes("*")) {
     return configurationError("Wildcard Socket.IO origins are not allowed.");
   }
 
-  if (origins.length === 0) {
+  if (configuredOrigins.length === 0) {
     if (process.env.NODE_ENV === "production") {
       return configurationError(
         "SOCKET_ALLOWED_ORIGINS is required in production.",
@@ -101,6 +101,14 @@ const readAllowedOrigins = (value: string | undefined): string[] => {
     }
 
     return ["http://localhost:5173"];
+  }
+
+  // The same frontend origin is already trusted by the API's CORS and
+  // Origin middleware. Include it for Socket.IO too, even when the separate
+  // socket list was copied from an older deployment configuration.
+  const origins = [...configuredOrigins];
+  if (process.env.CLIENT_URL) {
+    origins.push(process.env.CLIENT_URL);
   }
 
   return [...new Set(origins.map(normalizeOrigin))];
