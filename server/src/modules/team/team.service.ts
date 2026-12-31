@@ -316,11 +316,14 @@ export const revokeTeamInvitation = async (userId: string, invitationId: string,
 export const resendTeamInvitation = async (userId: string, invitationId: string, requestId?: string) => {
   const access = await getTeamAccess(userId);
   requirePermission(access, "team.invite");
-  const invitation = await TeamInvitation.findOne({ _id: invitationId, businessId: access.business._id, status: "PENDING" });
+  const invitation = await TeamInvitation.findOne({ _id: invitationId, businessId: access.business._id, status: "PENDING" }).select("+tokenHash");
   if (!invitation || invitation.expiresAt.getTime() <= Date.now()) throw new ApiError(404, "Pending invitation not found.", [], "TEAM_INVITATION_NOT_FOUND");
+  const previousTokenHash = invitation.tokenHash;
+  const previousExpiresAt = invitation.expiresAt;
   const token = generateSecureToken();
   invitation.tokenHash = token.tokenHash;
-  invitation.expiresAt = new Date(Date.now() + TEAM_CONFIG.INVITATION_EXPIRY_DAYS * 86_400_000);
+  const nextExpiresAt = new Date(Date.now() + TEAM_CONFIG.INVITATION_EXPIRY_DAYS * 86_400_000);
+  invitation.expiresAt = nextExpiresAt;
   await invitation.save();
   const inviteUrl = new URL("/team/invitation", env.CLIENT_URL);
   inviteUrl.searchParams.set("token", token.token);
@@ -331,9 +334,29 @@ export const resendTeamInvitation = async (userId: string, invitationId: string,
     emailSent = true;
   } catch (error) {
     console.error("Team invitation resend email delivery failed", error instanceof Error ? error.message : "Unknown delivery error");
+    // A failed delivery must not invalidate the link the invitee already has.
+    await TeamInvitation.updateOne(
+      {
+        _id: invitation._id,
+        businessId: access.business._id,
+        status: "PENDING",
+        tokenHash: token.tokenHash,
+      },
+      {
+        $set: {
+          tokenHash: previousTokenHash,
+          expiresAt: previousExpiresAt,
+        },
+      },
+    );
   }
   await recordAudit(access, userId, "team.invitation.resent", "invitation", invitation._id.toString(), {}, requestId);
-  return { resent: emailSent, emailSent, expiresAt: invitation.expiresAt.toISOString() };
+  return {
+    resent: emailSent,
+    emailSent,
+    linkRotated: emailSent,
+    expiresAt: (emailSent ? nextExpiresAt : previousExpiresAt).toISOString(),
+  };
 };
 
 export const listTeamAudit = async (userId: string, page = 1, limit: number = TEAM_CONFIG.DEFAULT_PAGE_SIZE) => {

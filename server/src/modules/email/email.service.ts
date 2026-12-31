@@ -29,6 +29,51 @@ import {
 export const sendEmail = async (
   options: SendEmailOptions,
 ): Promise<SendEmailResult> => {
+  if (env.EMAIL_MODE === "smtp" && env.BREVO_API_KEY) {
+    const response = await fetch(
+      "https://api.brevo.com/v3/smtp/email",
+      {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "api-key": env.BREVO_API_KEY,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          sender: {
+            name: env.EMAIL_FROM_NAME,
+            email: env.EMAIL_FROM_ADDRESS,
+          },
+          to: [{ email: options.to }],
+          subject: options.subject,
+          htmlContent: options.html,
+          textContent: options.text,
+        }),
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Brevo email API returned HTTP ${response.status}.`,
+      );
+    }
+
+    const result = (await response.json()) as {
+      messageId?: string;
+    };
+    const messageId = result.messageId ?? "accepted-by-brevo-api";
+
+    console.log("Email accepted by Brevo API:", messageId);
+
+    return {
+      messageId,
+      accepted: [options.to],
+      rejected: [],
+      previewUrl: null,
+    };
+  }
+
   const transporter = await getEmailTransporter();
 
   const info = await transporter.sendMail({

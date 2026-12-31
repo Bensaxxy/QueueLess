@@ -66,6 +66,9 @@ const envSchema = z
 
     SMTP_PASS: z.string().default(""),
 
+    // Brevo's HTTPS API works on Render Free, where SMTP ports are blocked.
+    BREVO_API_KEY: z.string().trim().default(""),
+
     CLOUDINARY_CLOUD_NAME: z.string().trim().min(1),
     CLOUDINARY_API_KEY: z.string().trim().min(1),
     CLOUDINARY_API_SECRET: z.string().trim().min(1),

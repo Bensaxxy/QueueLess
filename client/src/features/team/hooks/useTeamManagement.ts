@@ -21,6 +21,6 @@ export const useTeamManagement = (search: string) => {
   const updateAssignments = useMutation({ mutationFn: ({ id, queueIds, serviceIds }: { id: string; queueIds: string[]; serviceIds: string[] }) => service.updateTeamMemberAssignments(id, queueIds, serviceIds), onSuccess: async () => { await refresh(); toast.success("Assignments saved."); } });
   const removeMember = useMutation({ mutationFn: service.removeTeamMember, onSuccess: async () => { await refresh(); toast.success("Member removed."); } });
   const cancelInvitation = useMutation({ mutationFn: service.cancelTeamInvitation, onSuccess: async () => { await refresh(); toast.success("Invitation cancelled."); } });
-  const resendInvitation = useMutation({ mutationFn: service.resendTeamInvitation, onSuccess: async (result) => { await refresh(); toast[result.emailSent ? "success" : "warning"](result.emailSent ? "Invitation resent." : "Invitation link rotated, but the email could not be sent. Try again."); } });
+  const resendInvitation = useMutation({ mutationFn: service.resendTeamInvitation, onSuccess: async (result) => { await refresh(); toast[result.emailSent ? "success" : "warning"](result.emailSent ? "Invitation resent." : "Email delivery failed. The existing invitation link is still valid."); } });
   return { membersQuery, invitationsQuery, auditQuery, createInvitation, updateRole, updateStatus, updateAssignments, removeMember, cancelInvitation, resendInvitation };
 };

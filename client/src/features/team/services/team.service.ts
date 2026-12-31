@@ -12,7 +12,7 @@ export const updateTeamMemberStatus = async (id: string, status: "ACTIVE" | "SUS
 export const updateTeamMemberAssignments = async (id: string, queueIds: string[], serviceIds: string[]): Promise<TeamMember> => (await api.patch<ApiResponse<TeamMember>>(`/team/members/${encodeURIComponent(id)}/assignments`, { queueIds, serviceIds })).data.data;
 export const removeTeamMember = async (id: string) => api.delete(`/team/members/${encodeURIComponent(id)}`);
 export const cancelTeamInvitation = async (id: string) => api.delete(`/team/invitations/${encodeURIComponent(id)}`);
-export const resendTeamInvitation = async (id: string): Promise<{ resent: boolean; emailSent: boolean; expiresAt: string }> => (await api.post<ApiResponse<{ resent: boolean; emailSent: boolean; expiresAt: string }>>(`/team/invitations/${encodeURIComponent(id)}/resend`)).data.data;
+export const resendTeamInvitation = async (id: string): Promise<{ resent: boolean; emailSent: boolean; linkRotated: boolean; expiresAt: string }> => (await api.post<ApiResponse<{ resent: boolean; emailSent: boolean; linkRotated: boolean; expiresAt: string }>>(`/team/invitations/${encodeURIComponent(id)}/resend`)).data.data;
 export const getTeamAudit = async (): Promise<TeamAuditResponse> => (await api.get<ApiResponse<TeamAuditResponse>>("/team/activity")).data.data;
 export const previewTeamInvitation = async (token: string) => (await api.get<ApiResponse<{ email: string; role: Exclude<TeamRole, "OWNER">; businessName: string; expiresAt: string }>>("/team/invitations/preview", { params: { token } })).data.data;
 export const acceptTeamInvitation = async (token: string) => api.post("/team/invitations/accept", { token });
