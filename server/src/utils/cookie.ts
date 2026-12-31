@@ -10,7 +10,9 @@ import type { AuthTokens } from "../modules/auth/auth.types";
 const baseCookieOptions: CookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: "lax",
+  // The frontend and API are hosted on different sites in production.
+  // Cross-site authentication cookies must use SameSite=None and Secure.
+  sameSite: env.NODE_ENV === "production" ? "none" : "lax",
 };
 
 const accessCookieOptions: CookieOptions = {
