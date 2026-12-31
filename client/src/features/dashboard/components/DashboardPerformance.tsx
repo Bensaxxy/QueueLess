@@ -75,7 +75,7 @@ export default function DashboardPerformance({
           title="Average waiting time"
           value={
             metrics.averageWaitingTime.averageSeconds === null
-              ? "Ã¢â‚¬â€"
+              ? "—"
               : formatAnalyticsDuration(
                   metrics.averageWaitingTime.averageSeconds,
                 )
@@ -93,7 +93,7 @@ export default function DashboardPerformance({
           title="Completion rate"
           value={
             metrics.completionRate === null
-              ? "Ã¢â‚¬â€"
+              ? "—"
               : formatAnalyticsPercentage(metrics.completionRate)
           }
           icon={ChartNoAxesCombined}

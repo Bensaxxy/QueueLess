@@ -2,6 +2,10 @@ import { useLocation } from "react-router-dom";
 
 import { Bell, Menu } from "lucide-react";
 
+import { useRealtimeConnection } from "../../../providers/RealtimeProvider";
+
+import { useNetworkStatus } from "../../../hooks/useNetworkStatus";
+
 import DashboardAccountMenu from "./DashboardAccountMenu";
 
 import { getDashboardPageTitle } from "../constants/navigation.constants";
@@ -12,8 +16,24 @@ interface DashboardHeaderProps {
 
 const DashboardHeader = ({ onOpenMobileMenu }: DashboardHeaderProps) => {
   const location = useLocation();
+  const { isReady, isConnected } = useRealtimeConnection();
+  const { isOnline } = useNetworkStatus();
 
   const pageTitle = getDashboardPageTitle(location.pathname);
+
+  const realtimeLabel = !isOnline
+    ? "Offline"
+    : isReady
+      ? "Online"
+      : isConnected
+        ? "Connecting"
+        : "Reconnecting";
+
+  const realtimeTone = !isOnline
+    ? "bg-red-500"
+    : isReady
+      ? "bg-emerald-500"
+      : "bg-amber-500";
 
   return (
     <header className="sticky top-0 z-30 flex h-20 shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
@@ -34,6 +54,19 @@ const DashboardHeader = ({ onOpenMobileMenu }: DashboardHeaderProps) => {
       </div>
 
       <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+        <span
+          role="status"
+          aria-live="polite"
+          className="inline-flex items-center gap-2 text-xs font-medium text-gray-600 sm:text-sm"
+          title={`QueueLess live updates: ${realtimeLabel.toLowerCase()}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`size-2 rounded-full ${realtimeTone} ${isReady ? "motion-safe:animate-pulse" : ""}`}
+          />
+          <span>{realtimeLabel}</span>
+        </span>
+
         {/* Notifications will be enabled in Phase 5 */}
 
         <button

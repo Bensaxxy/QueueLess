@@ -94,7 +94,7 @@ export default function AnalyticsPeakHoursChart({
               </div>
 
               <p className="mt-3 text-lg font-bold tabular-nums text-gray-900 ">
-                {peakHour ? formatAnalyticsHourRange(peakHour.hour) : "Ã¢â‚¬â€"}
+                {peakHour ? formatAnalyticsHourRange(peakHour.hour) : "—"}
               </p>
             </div>
 
@@ -108,7 +108,7 @@ export default function AnalyticsPeakHoursChart({
               <p className="mt-3 text-xl font-bold tabular-nums text-gray-900 ">
                 {peakHour
                   ? formatDistributionCount(peakHour.totalTickets)
-                  : "Ã¢â‚¬â€"}
+                  : "—"}
               </p>
             </div>
 

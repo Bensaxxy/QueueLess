@@ -29,7 +29,7 @@ interface QueueStatusItem {
 
 const formatShare = (count: number, total: number): string => {
   if (total === 0) {
-    return "Ã¢â‚¬â€";
+    return "—";
   }
 
   return new Intl.NumberFormat("en", {

@@ -16,6 +16,7 @@ import type {
 } from "../types/analytics.types";
 
 import {
+  ANALYTICS_EMPTY_VALUE,
   formatAnalyticsNumber,
   formatAnalyticsPercentage,
   formatAnalyticsDurationMetric,
@@ -33,7 +34,7 @@ interface AnalyticsKpiGridProps {
 
 const formatDuration = (metric: AnalyticsDurationMetric): string => {
   if (metric.averageSeconds === null) {
-    return "Ã¢â‚¬â€";
+    return ANALYTICS_EMPTY_VALUE;
   }
 
   return formatAnalyticsDurationMetric(metric);
@@ -41,7 +42,7 @@ const formatDuration = (metric: AnalyticsDurationMetric): string => {
 
 const formatRate = (value: number | null): string => {
   if (value === null) {
-    return "Ã¢â‚¬â€";
+    return ANALYTICS_EMPTY_VALUE;
   }
 
   return formatAnalyticsPercentage(value);
@@ -146,6 +147,7 @@ export default function AnalyticsKpiGrid({
           )}
           sampleCount={metrics.averageWaitingTime.sampleCount}
           isUnavailable={metrics.averageWaitingTime.averageSeconds === null}
+          unavailableMessage="No tickets started during this reporting period."
         />
 
         {/* Average service time */}
@@ -163,6 +165,7 @@ export default function AnalyticsKpiGrid({
           )}
           sampleCount={metrics.averageServiceTime.sampleCount}
           isUnavailable={metrics.averageServiceTime.averageSeconds === null}
+          unavailableMessage="No tickets completed during this reporting period."
         />
 
         {/* Average turnaround time */}
@@ -180,6 +183,7 @@ export default function AnalyticsKpiGrid({
           )}
           sampleCount={metrics.averageTurnaroundTime.sampleCount}
           isUnavailable={metrics.averageTurnaroundTime.averageSeconds === null}
+          unavailableMessage="No tickets completed during this reporting period."
         />
 
         {/* Completion rate */}
@@ -195,6 +199,8 @@ export default function AnalyticsKpiGrid({
           comparisonDisplay="percentage-points"
           previousValueLabel={formatRate(previousMetrics.completionRate)}
           isUnavailable={metrics.completionRate === null}
+          sampleCount={metrics.resolvedTickets}
+          unavailableMessage="No completed or cancelled tickets during this reporting period."
         />
 
         {/* Cancellation rate */}
@@ -210,6 +216,8 @@ export default function AnalyticsKpiGrid({
           comparisonDisplay="percentage-points"
           previousValueLabel={formatRate(previousMetrics.cancellationRate)}
           isUnavailable={metrics.cancellationRate === null}
+          sampleCount={metrics.resolvedTickets}
+          unavailableMessage="No completed or cancelled tickets during this reporting period."
         />
       </div>
 

@@ -50,6 +50,8 @@ interface AnalyticsMetricCardProps {
   sampleCount?: number;
 
   isUnavailable?: boolean;
+
+  unavailableMessage?: string;
 }
 
 const accentClasses: Record<
@@ -87,6 +89,7 @@ export default function AnalyticsMetricCard({
   previousValueLabel,
   sampleCount,
   isUnavailable = false,
+  unavailableMessage = "No matching records in this reporting period.",
 }: AnalyticsMetricCardProps) {
   const id = useId();
 
@@ -153,7 +156,7 @@ export default function AnalyticsMetricCard({
 
       {isUnavailable && (
         <p className="mt-2 text-xs text-gray-500 ">
-          Insufficient data
+          {unavailableMessage}
         </p>
       )}
 
