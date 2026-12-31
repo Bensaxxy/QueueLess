@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Building2, CircleAlert, UserCheck } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import type { TeamRole } from "../types/team.types";
 const roleTitle: Record<Exclude<TeamRole, "OWNER">, string> = { MANAGER: "Manager", STAFF: "Staff", VIEWER: "Viewer" };
 
 export default function TeamInvitationPage() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [token] = useState(() => {
     const fromUrl = searchParams.get("token");
@@ -28,7 +29,7 @@ export default function TeamInvitationPage() {
   const { endSession } = useAuthSessionLifecycle();
   const preview = useQuery({ queryKey: ["team", "invitation-preview", token], queryFn: () => previewTeamInvitation(token), enabled: Boolean(token), retry: false, staleTime: 0 });
   const clearInvitationToken = () => { try { sessionStorage.removeItem("queueless.team.invitationToken"); sessionStorage.removeItem("queueless.auth.returnTo"); } catch { /* The URL is cleared below. */ } };
-  const accept = useMutation({ mutationFn: () => acceptTeamInvitation(token), onSuccess: (response) => { const businessId = (response.data as { data?: { businessId?: string } } | undefined)?.data?.businessId; if (businessId) { try { localStorage.setItem("queueless.activeBusinessId", businessId); } catch { /* Backend will use the only active membership if storage is unavailable. */ } } clearInvitationToken(); toast.success("You joined the business team."); window.location.replace(APP_ROUTES.DASHBOARD); } });
+  const accept = useMutation({ mutationFn: () => acceptTeamInvitation(token), onSuccess: (response) => { const businessId = (response.data as { data?: { businessId?: string } } | undefined)?.data?.businessId; if (businessId) { try { localStorage.setItem("queueless.activeBusinessId", businessId); } catch { /* Backend will use the only active membership if storage is unavailable. */ } } clearInvitationToken(); toast.success("You joined the business team."); setSearchParams({}, { replace: true }); navigate(APP_ROUTES.DASHBOARD, { replace: true }); } });
   const decline = useMutation({ mutationFn: () => declineTeamInvitation(token), onSuccess: () => { clearInvitationToken(); toast.success("Invitation declined."); setSearchParams({}, { replace: true }); } });
   useEffect(() => { if (preview.data && searchParams.has("token")) setSearchParams({}, { replace: true }); }, [preview.data, searchParams, setSearchParams]);
   if (!token && !preview.data) return <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center p-6 text-center"><CircleAlert size={36} className="text-amber-600" /><h1 className="mt-4 text-xl font-semibold text-gray-900">Invitation link unavailable</h1><p className="mt-2 text-sm text-gray-500">This invitation link is invalid, expired, or has already been used.</p><Link className="mt-5 text-primary-700 underline" to={APP_ROUTES.HOME}>Return to QueueLess</Link></main>;
