@@ -2,13 +2,10 @@ import { Router, type Request } from "express";
 
 import { authenticate } from "../middleware/auth.middleware";
 
-import { authorize } from "../middleware/authorize.middleware";
-
-import { UserRole } from "../types/enums";
-
 import { ApiError } from "../utils/api-error";
-
 import { AUTH_MESSAGES } from "../modules/auth/auth.constants";
+import { requireBusinessPermission } from "../middleware/business-permission.middleware";
+import { TEAM_PERMISSIONS } from "../modules/team/team.constants";
 
 import { getMyBusiness } from "../modules/businesses/business.service";
 
@@ -32,24 +29,20 @@ import analyticsRoutes from "../modules/analytics/analytics.routes";
 import { createBusinessResourcesRouter } from "../modules/business/resources/business-resources.routes";
 import realtimeRoutes from "../modules/realtime/realtime.routes";
 import { businessNotificationsRouter, customerNotificationsRouter } from "../modules/notifications/notifications.routes";
+import teamRoutes from "../modules/team/team.routes";
 
-const authorizeBusinessOwner = authorize(UserRole.BUSINESS_OWNER);
+const authorizeCustomersRead = requireBusinessPermission(TEAM_PERMISSIONS.CUSTOMERS_READ);
 
 const resolveBusinessId = async (request: Request): Promise<string> => {
-  const ownerId = request.user?.userId;
-
-  if (!ownerId) {
-    throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
-  }
-
-  const business = await getMyBusiness(ownerId);
-
+  const userId = request.user?.userId;
+  if (!userId) throw new ApiError(401, AUTH_MESSAGES.UNAUTHORIZED);
+  const business = await getMyBusiness(userId, request.get("x-business-id") ?? undefined);
   return business.id;
 };
 
 const customersRoutes = createCustomersRouter({
   authenticate,
-  authorizeBusinessOwner,
+  authorizeBusiness: authorizeCustomersRead,
   resolveBusinessId,
 });
 
@@ -58,6 +51,7 @@ const router = Router();
 router.use("/health", healthRoutes);
 
 router.use("/auth", authRoutes);
+router.use("/team", teamRoutes);
 
 router.use("/businesses", businessRoutes);
 
@@ -80,7 +74,10 @@ router.use(
 
   createBusinessResourcesRouter({
     authenticate,
-    authorizeBusinessOwner,
+    authorizeBusiness: [
+      requireBusinessPermission(TEAM_PERMISSIONS.QUEUES_READ),
+      requireBusinessPermission(TEAM_PERMISSIONS.SERVICES_READ),
+    ],
     resolveBusinessId,
   }),
 );

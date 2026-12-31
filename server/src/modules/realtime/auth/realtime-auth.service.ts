@@ -65,14 +65,14 @@ export const authenticateRealtimeConnection =
           .verifyBusinessAccess(
             credentials.accessToken,
 
+            credentials.businessId,
+
             signal,
           );
 
       signal.throwIfAborted();
 
       if (
-        verified.role !==
-          "BUSINESS_OWNER" ||
         !isValidObjectId(
           verified.userId,
         ) ||
@@ -114,7 +114,11 @@ export const authenticateRealtimeConnection =
           businessId:
             verified.businessId.toLowerCase(),
 
-          role: "BUSINESS_OWNER",
+          role: verified.role,
+
+          membershipId: verified.membershipId,
+
+          queueIds: verified.queueIds,
 
           sessionId:
             verified.sessionId,
@@ -216,6 +220,13 @@ export const revalidateRealtimeIdentity =
     validateExpiration(
       identity.expiresAt,
     );
+
+    if (isValid === "business_access_revoked") {
+      throw new RealtimeAuthError(
+        "Your business membership or assignments changed.",
+        REALTIME_AUTH_ERROR_CODES.BUSINESS_ACCESS_REVOKED,
+      );
+    }
 
     if (!isValid) {
       throw new RealtimeAuthError(

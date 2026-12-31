@@ -2,17 +2,26 @@ import { Queue } from "../../queues/queue.model";
 
 import type { RealtimeSocket } from "../realtime.types";
 import type { BusinessSocketIdentity } from "../auth/realtime-auth.types";
+import { BusinessMembership } from "../../team/business-membership.model";
 
 export const canManageRealtimeQueue = async (
   identity: BusinessSocketIdentity,
   queueId: string,
 ): Promise<boolean> => {
-  const queue = await Queue.exists({
+  const query = {
     _id: queueId,
     businessId: identity.businessId,
-  });
-
-  return Boolean(queue);
+  };
+  const queue = await Queue.exists(query);
+  if (!queue) return false;
+  if (identity.role === "OWNER") return true;
+  return Boolean(identity.membershipId && await BusinessMembership.exists({
+    _id: identity.membershipId,
+    businessId: identity.businessId,
+    userId: identity.userId,
+    status: "ACTIVE",
+    queueIds: queueId,
+  }));
 };
 
 const managedQueues = new WeakMap<RealtimeSocket, Set<string>>();

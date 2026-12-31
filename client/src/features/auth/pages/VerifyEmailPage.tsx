@@ -48,6 +48,14 @@ const readVerificationToken = (): string | null => {
 
   const token = params.get("token");
 
+  const invitationToken = params.get("invitationToken");
+  if (invitationToken && TOKEN_PATTERN.test(invitationToken)) {
+    try {
+      sessionStorage.setItem("queueless.team.invitationToken", invitationToken);
+      sessionStorage.setItem("queueless.auth.returnTo", "/team/invitation");
+    } catch { /* The original invitation email remains available. */ }
+  }
+
   if (!token || !TOKEN_PATTERN.test(token)) {
     return null;
   }
@@ -71,6 +79,14 @@ export default function VerifyEmailPage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   const [countdown, setCountdown] = useState(REDIRECT_SECONDS);
+  const invitationReturnTo = (() => {
+    try {
+      const hashReturnTo = new URLSearchParams(window.location.hash.slice(1)).get("returnTo");
+      if (hashReturnTo === "/team/invitation") return hashReturnTo;
+      const value = sessionStorage.getItem("queueless.auth.returnTo");
+      return value?.startsWith("/") && !value.startsWith("//") ? value : undefined;
+    } catch { return undefined; }
+  })();
 
   // ========================================
   // REMOVE TOKEN FROM VISIBLE URL
@@ -114,6 +130,7 @@ export default function VerifyEmailPage() {
 
           state: {
             emailVerified: true,
+            returnTo: invitationReturnTo,
           },
         });
       },
@@ -185,6 +202,7 @@ export default function VerifyEmailPage() {
 
       state: {
         emailVerified: status === "success",
+        returnTo: invitationReturnTo,
       },
     });
   };

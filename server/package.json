@@ -17,7 +17,9 @@
     "test:unit": "npm run test:estimation && npm run test:execution",
     "migrate:execution-idempotency": "tsx src/scripts/migrate-execution-idempotency.ts",
     "test:execution-idempotency": "tsx --test src/modules/queue-execution/tests/queue-execution-idempotency.test.ts",
-    "migrate:analytics-indexes": "tsx src/scripts/migrate-analytics-indexes.ts"
+    "migrate:analytics-indexes": "tsx src/scripts/migrate-analytics-indexes.ts",
+    "migrate:team-memberships": "tsx src/scripts/migrate-team-memberships.ts",
+    "test:team-permissions": "tsx --test src/modules/team/team-permissions.test.ts"
   },
   "keywords": [],
   "author": "",

@@ -25,6 +25,9 @@ import BusinessRoute from "./BusinessRoute";
 import AnalyticsPage from "../pages/dashboard/AnalyticsPage";
 import CustomersPage from "../pages/dashboard/CustomersPage";
 import NotificationsPage from "../features/notifications/pages/NotificationsPage";
+import TeamPage from "../features/team/pages/TeamPage";
+import TeamInvitationPage from "../features/team/pages/TeamInvitationPage";
+import BusinessPermissionRoute from "./BusinessPermissionRoute";
 import {
   APP_ROUTES,
   ROUTE_PATTERNS,
@@ -51,6 +54,8 @@ export default function AppRoutes() {
         path={ROUTE_PATTERNS.CUSTOMER_TICKET}
         element={<CustomerTicketPage />}
       />
+
+      <Route path="/team/invitation" element={<TeamInvitationPage />} />
 
       {/* Guest-only authentication routes */}
 
@@ -97,44 +102,46 @@ export default function AppRoutes() {
           <Route path={APP_ROUTES.DASHBOARD} element={<DashboardLayout />}>
             {/* Dashboard */}
 
-            <Route index element={<DashboardPage />} />
+            <Route index element={<BusinessPermissionRoute permission="business.read"><DashboardPage /></BusinessPermissionRoute>} />
 
             {/* Queue configuration */}
 
             <Route
               path={DASHBOARD_ROUTE_SEGMENTS.QUEUES}
-              element={<QueuesPage />}
+              element={<BusinessPermissionRoute permission="queues.read"><QueuesPage /></BusinessPermissionRoute>}
             />
 
             {/* Queue execution */}
 
             <Route
               path={DASHBOARD_ROUTE_SEGMENTS.QUEUE_MANAGEMENT}
-              element={<QueueExecutionPage />}
+              element={<BusinessPermissionRoute permission="queues.read"><QueueExecutionPage /></BusinessPermissionRoute>}
             />
 
             {/* Services */}
 
             <Route
               path={DASHBOARD_ROUTE_SEGMENTS.SERVICES}
-              element={<ServicesPage />}
+              element={<BusinessPermissionRoute permission="services.read"><ServicesPage /></BusinessPermissionRoute>}
             />
 
             {/* Customers */}
 
             <Route
               path={DASHBOARD_ROUTE_SEGMENTS.CUSTOMERS}
-              element={<CustomersPage />}
+              element={<BusinessPermissionRoute permission="customers.read"><CustomersPage /></BusinessPermissionRoute>}
             />
 
             {/* Analytics */}
 
             <Route
               path={DASHBOARD_ROUTE_SEGMENTS.ANALYTICS}
-              element={<AnalyticsPage />}
+              element={<BusinessPermissionRoute permission="analytics.read"><AnalyticsPage /></BusinessPermissionRoute>}
             />
 
             <Route path="notifications" element={<NotificationsPage />} />
+
+            <Route path={DASHBOARD_ROUTE_SEGMENTS.TEAM} element={<BusinessPermissionRoute permission="team.read"><TeamPage /></BusinessPermissionRoute>} />
 
             {/* Settings */}
 

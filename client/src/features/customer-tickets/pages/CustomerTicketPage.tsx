@@ -34,6 +34,7 @@ import { TERMINAL_TICKET_STATUSES } from "../constants/customer-ticket.constants
 import CustomerNotificationHistory from "../../notifications/components/CustomerNotificationHistory";
 import EnablePushButton from "../../notifications/components/EnablePushButton";
 import NotificationPreferencesPanel from "../../notifications/components/NotificationPreferencesPanel";
+import ThemeQuickControl from "../../theme/ThemeQuickControl";
 
 const MAX_DATA_AGE = 45_000;
 
@@ -174,6 +175,7 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
           <Logo size="md" />
+          <ThemeQuickControl />
 
           <span className="text-xs font-medium text-gray-500">
             Digital ticket

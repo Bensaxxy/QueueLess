@@ -20,6 +20,7 @@ import avatarRoutes from "./avatar/avatar.routes";
 import passwordRoutes from "./password/password.routes";
 
 import accountSessionRoutes from "./sessions/account-session.routes";
+import { getThemePreferenceController, updateThemePreferenceController } from "./theme-preference.controller";
 
 const router = Router();
 
@@ -53,6 +54,9 @@ router.patch(
   validateBody(updateAccountProfileSchema),
   asyncHandler(updateAccountProfileController),
 );
+
+router.get("/me/preferences/theme", asyncHandler(getThemePreferenceController));
+router.patch("/me/preferences/theme", accountUpdateLimiter, asyncHandler(updateThemePreferenceController));
 
 router.use("/me/avatar", avatarRoutes);
 

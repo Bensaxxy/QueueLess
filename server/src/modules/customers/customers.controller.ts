@@ -59,6 +59,7 @@ export const createCustomersController = (
         await getBusinessCustomers(
           businessId,
           validation.data,
+          req.businessAccess,
         );
 
       res.setHeader(

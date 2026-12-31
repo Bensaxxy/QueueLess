@@ -2,14 +2,6 @@ import {
   configureRealtimeAuth,
 } from "../modules/realtime/auth/realtime-auth.dependencies";
 
-import {
-  RealtimeAuthError,
-} from "../modules/realtime/auth/realtime-auth.errors";
-
-import {
-  REALTIME_AUTH_ERROR_CODES,
-} from "../modules/realtime/auth/realtime-auth.constants";
-
 import type {
   VerifiedBusinessAccess,
   VerifiedCustomerAccess,
@@ -19,6 +11,8 @@ import type {
 export interface QueueLessAuthServices {
   verifyBusinessAccess: (
     accessToken: string,
+
+    businessId: string | undefined,
 
     signal: AbortSignal,
   ) => Promise<VerifiedBusinessAccess>;
@@ -38,7 +32,7 @@ export interface QueueLessAuthServices {
     >,
 
     signal: AbortSignal,
-  ) => Promise<boolean>;
+  ) => Promise<boolean | "business_access_revoked">;
 
   validateCustomerSession: (
     identity: Extract<
@@ -59,6 +53,8 @@ export const initializeRealtimeAuthentication =
         async (
           accessToken,
 
+          businessId,
+
           signal,
         ) => {
           signal.throwIfAborted();
@@ -68,22 +64,12 @@ export const initializeRealtimeAuthentication =
               .verifyBusinessAccess(
                 accessToken,
 
+                businessId,
+
                 signal,
               );
 
           signal.throwIfAborted();
-
-          if (
-            verified.role !==
-            "BUSINESS_OWNER"
-          ) {
-            throw new RealtimeAuthError(
-              "Business owner access is required.",
-
-              REALTIME_AUTH_ERROR_CODES
-                .ACCESS_DENIED,
-            );
-          }
 
           return verified;
         },

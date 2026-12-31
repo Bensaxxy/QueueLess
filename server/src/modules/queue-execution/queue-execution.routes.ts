@@ -4,9 +4,8 @@ import { rateLimit } from "express-rate-limit";
 
 import { authenticate } from "../../middleware/auth.middleware";
 
-import { authorize } from "../../middleware/authorize.middleware";
-
-import { UserRole } from "../../types/enums";
+import { requireBusinessPermission } from "../../middleware/business-permission.middleware";
+import { TEAM_PERMISSIONS } from "../team/team.constants";
 
 import { asyncHandler } from "../../utils/async-handler";
 
@@ -86,8 +85,6 @@ router.use((_req, res, next) => {
 
 router.use(
   authenticate,
-
-  authorize(UserRole.BUSINESS_OWNER),
 );
 
 // --------------------------------------------------
@@ -96,6 +93,8 @@ router.use(
 
 router.get(
   "/:queueId/overview",
+
+  requireBusinessPermission(TEAM_PERMISSIONS.QUEUES_READ, "queue"),
 
   executionReadLimiter,
 
@@ -109,6 +108,8 @@ router.get(
 router.get(
   "/:queueId/tickets",
 
+  requireBusinessPermission(TEAM_PERMISSIONS.TICKETS_READ, "queue"),
+
   executionReadLimiter,
 
   asyncHandler(getQueueTicketsController),
@@ -120,6 +121,8 @@ router.get(
 
 router.get(
   "/:queueId/tickets/:ticketId",
+
+  requireBusinessPermission(TEAM_PERMISSIONS.TICKETS_READ, "queue"),
 
   executionReadLimiter,
 
@@ -133,6 +136,8 @@ router.get(
 router.post(
   "/:queueId/call-next",
 
+  requireBusinessPermission(TEAM_PERMISSIONS.TICKETS_CALL, "queue"),
+
   executionWriteLimiter,
 
   asyncHandler(callNextCustomerController),
@@ -144,6 +149,8 @@ router.post(
 
 router.post(
   "/:queueId/tickets/:ticketId/start",
+
+  requireBusinessPermission(TEAM_PERMISSIONS.TICKETS_START, "queue"),
 
   executionWriteLimiter,
 
@@ -157,6 +164,8 @@ router.post(
 router.post(
   "/:queueId/tickets/:ticketId/complete",
 
+  requireBusinessPermission(TEAM_PERMISSIONS.TICKETS_COMPLETE, "queue"),
+
   executionWriteLimiter,
 
   asyncHandler(completeCustomerServiceController),
@@ -168,6 +177,8 @@ router.post(
 
 router.post(
   "/:queueId/tickets/:ticketId/skip",
+
+  requireBusinessPermission(TEAM_PERMISSIONS.TICKETS_SKIP, "queue"),
 
   executionWriteLimiter,
 
@@ -181,6 +192,8 @@ router.post(
 router.post(
   "/:queueId/tickets/:ticketId/cancel",
 
+  requireBusinessPermission(TEAM_PERMISSIONS.TICKETS_CANCEL, "queue"),
+
   executionWriteLimiter,
 
   asyncHandler(cancelBusinessTicketController),
@@ -192,6 +205,8 @@ router.post(
 
 router.post(
   "/:queueId/tickets/:ticketId/requeue",
+
+  requireBusinessPermission(TEAM_PERMISSIONS.TICKETS_REQUEUE, "queue"),
 
   executionWriteLimiter,
 

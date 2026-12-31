@@ -21,6 +21,7 @@ import SessionLifecycleProvider from "./SessionLifecycleProvider";
 
 import { useAuthStore } from "../features/auth/stores/auth.store";
 import RealtimeProvider from "./RealtimeProvider";
+import { ThemeProvider } from "../features/theme/ThemeProvider";
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -38,6 +39,7 @@ export default function AppProviders({
       <SessionLifecycleProvider
         clearAuthentication={clearAuthentication}
       >
+        <ThemeProvider>
         <RealtimeProvider>
           <BrowserRouter>
             <MotionConfig reducedMotion="user">
@@ -61,6 +63,7 @@ export default function AppProviders({
             </MotionConfig>
           </BrowserRouter>
         </RealtimeProvider>
+        </ThemeProvider>
       </SessionLifecycleProvider>
     </QueryClientProvider>
   );

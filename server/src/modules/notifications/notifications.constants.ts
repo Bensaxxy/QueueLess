@@ -23,6 +23,8 @@ export const NOTIFICATION_TYPES = {
   QUEUE_CLOSED: "queue.closed",
   QUEUE_ARCHIVED: "queue.archived",
   CUSTOMER_CANCELLED: "business.customer_cancelled",
+  TEAM_MEMBER_JOINED: "team.member_joined",
+  TEAM_MEMBER_UPDATED: "team.member_updated",
   CAPACITY_APPROACHING: "queue.capacity_approaching",
   CAPACITY_REACHED: "queue.capacity_reached",
 } as const;

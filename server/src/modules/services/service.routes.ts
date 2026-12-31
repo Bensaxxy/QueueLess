@@ -5,17 +5,13 @@ import {
   authenticate,
 } from "../../middleware/auth.middleware";
 
-import {
-  authorize,
-} from "../../middleware/authorize.middleware";
+import { requireBusinessPermission } from "../../middleware/business-permission.middleware";
+import { TEAM_PERMISSIONS } from "../team/team.constants";
 
 import {
   asyncHandler,
 } from "../../utils/async-handler";
 
-import {
-  UserRole,
-} from "../../types/enums";
 
 import {
   createServiceController,
@@ -31,8 +27,6 @@ const router = Router();
 
 router.use(
   authenticate,
-
-  authorize(UserRole.BUSINESS_OWNER)
 );
 
 // Prevent authenticated responses from being cached.
@@ -52,6 +46,7 @@ router.use(
 
 router.post(
   "/",
+  requireBusinessPermission(TEAM_PERMISSIONS.SERVICES_CREATE),
 
   asyncHandler(
     createServiceController
@@ -62,6 +57,7 @@ router.post(
 
 router.get(
   "/",
+  requireBusinessPermission(TEAM_PERMISSIONS.SERVICES_READ),
 
   asyncHandler(
     listServicesController
@@ -72,6 +68,7 @@ router.get(
 
 router.get(
   "/:serviceId",
+  requireBusinessPermission(TEAM_PERMISSIONS.SERVICES_READ, "service"),
 
   asyncHandler(
     getServiceController
@@ -82,6 +79,7 @@ router.get(
 
 router.patch(
   "/:serviceId",
+  requireBusinessPermission(TEAM_PERMISSIONS.SERVICES_UPDATE, "service"),
 
   asyncHandler(
     updateServiceController
@@ -92,6 +90,7 @@ router.patch(
 
 router.patch(
   "/:serviceId/status",
+  requireBusinessPermission(TEAM_PERMISSIONS.SERVICES_STATUS_MANAGE, "service"),
 
   asyncHandler(
     updateServiceStatusController

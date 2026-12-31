@@ -11,7 +11,7 @@ import {
 interface CustomersRouterOptions {
   authenticate: RequestHandler;
 
-  authorizeBusinessOwner: RequestHandler;
+  authorizeBusiness: RequestHandler;
 
   resolveBusinessId: (
     request: Request,
@@ -21,7 +21,7 @@ interface CustomersRouterOptions {
 export const createCustomersRouter = ({
   authenticate,
 
-  authorizeBusinessOwner,
+  authorizeBusiness,
 
   resolveBusinessId,
 }: CustomersRouterOptions) => {
@@ -29,7 +29,7 @@ export const createCustomersRouter = ({
 
   router.use(authenticate);
 
-  router.use(authorizeBusinessOwner);
+  router.use(authorizeBusiness);
 
   router.get(
     "/",

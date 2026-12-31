@@ -7,6 +7,7 @@ import { Queue } from "../queues/queue.model";
 import { Service } from "../services/service.model";
 
 import { CUSTOMER_LIST_CONFIG } from "./customers.constants";
+import { ApiError } from "../../utils/api-error";
 
 import type {
   CustomerListQuery,
@@ -43,16 +44,25 @@ export const getBusinessCustomers = async (
   businessId: string,
 
   query: CustomerListQuery,
+  access?: { role: string; queueIds: string[]; serviceIds: string[] },
 ): Promise<CustomerListResponse> => {
   const businessObjectId = new Types.ObjectId(businessId);
 
   const filter: Record<string, unknown> = {};
 
   if (query.queueId) {
+    if (access && access.role !== "OWNER" && !access.queueIds.includes(query.queueId)) {
+      throw new ApiError(403, "This queue is not assigned to your membership.", [], "RESOURCE_ASSIGNMENT_REQUIRED");
+    }
     filter.queueId = new Types.ObjectId(query.queueId);
+  } else if (access && access.role !== "OWNER") {
+    filter.queueId = { $in: access.queueIds.map((id) => new Types.ObjectId(id)) };
   }
 
   if (query.serviceId) {
+    if (access && access.role !== "OWNER" && !access.serviceIds.includes(query.serviceId)) {
+      throw new ApiError(403, "This service is not assigned to your membership.", [], "RESOURCE_ASSIGNMENT_REQUIRED");
+    }
     filter.serviceId = new Types.ObjectId(query.serviceId);
   }
 

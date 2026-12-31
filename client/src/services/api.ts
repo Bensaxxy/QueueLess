@@ -69,6 +69,13 @@ const isExcludedEndpoint = (config: AuthRequestConfig): boolean => {
 
 api.interceptors.request.use(
   (config: AuthRequestConfig) => {
+    try {
+      const businessId = localStorage.getItem("queueless.activeBusinessId");
+      if (businessId) config.headers.set("X-Business-ID", businessId);
+      else config.headers.delete("X-Business-ID");
+    } catch {
+      config.headers.delete("X-Business-ID");
+    }
     const pathname = new URL(
       config.url ?? "",
       "http://localhost",

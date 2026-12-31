@@ -3,6 +3,9 @@ import { NavLink } from "react-router-dom";
 import { cn } from "../../../lib/utils";
 
 import { DASHBOARD_NAVIGATION } from "../constants/navigation.constants";
+import { UsersRound } from "lucide-react";
+import { useTeamContext } from "../../team/hooks/useTeamManagement";
+import { APP_ROUTES } from "../../../routes/route.constants";
 
 interface DashboardNavigationProps {
   collapsed?: boolean;
@@ -14,12 +17,30 @@ export default function DashboardNavigation({
   collapsed = false,
   onNavigate,
 }: DashboardNavigationProps) {
+  const teamContext = useTeamContext();
+  const teamItems = teamContext.data?.permissions.includes("team.read")
+    ? [{ label: "Team", path: APP_ROUTES.TEAM, icon: UsersRound }]
+    : [];
+  const permissionForPath: Record<string, string> = {
+    "/dashboard": "business.read",
+    "/dashboard/queues": "queues.read",
+    "/dashboard/services": "services.read",
+    "/dashboard/customers": "customers.read",
+    "/dashboard/analytics": "analytics.read",
+  };
+  const navigation = DASHBOARD_NAVIGATION.map((group) => ({
+    ...group,
+    items: [...group.items, ...(group.label === "Management" ? teamItems : [])].filter((item) => {
+      const required = item.path === APP_ROUTES.TEAM ? "team.read" : permissionForPath[item.path];
+      return !required || !teamContext.data || teamContext.data.permissions.includes(required);
+    }),
+  })).filter((group) => group.items.length > 0);
   return (
     <nav
       aria-label="Dashboard navigation"
       className="min-h-0 flex-1 space-y-8 overflow-y-auto"
     >
-      {DASHBOARD_NAVIGATION.map((group) => (
+      {navigation.map((group) => (
         <div key={group.label}>
           {!collapsed ? (
             <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
@@ -37,7 +58,7 @@ export default function DashboardNavigation({
                 <NavLink
                   key={item.path}
                   to={item.path}
-                  end={item.end}
+                  end={"end" in item ? item.end : false}
                   onClick={onNavigate}
                   title={collapsed ? item.label : undefined}
                   aria-label={item.label}

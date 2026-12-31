@@ -29,6 +29,7 @@ import PublicQueueStatus from "../components/PublicQueueStatus";
 
 import PublicServiceCard from "../components/PublicServiceCard";
 import JoinQueueAction from "../../customer-tickets/components/JoinQueueAction";
+import ThemeQuickControl from "../../theme/ThemeQuickControl";
 
 export default function PublicQueuePage() {
   const { businessSlug, queueSlug } = useParams<{
@@ -70,10 +71,13 @@ export default function PublicQueuePage() {
         <div className="mx-auto flex h-20 max-w-5xl items-center justify-between px-5 sm:px-8">
           <Logo size="md" />
 
-          <span className="hidden items-center gap-2 text-xs text-gray-500 sm:flex">
-            <ShieldCheck className="size-4 text-emerald-600" />
-            No account required
-          </span>
+          <div className="flex items-center gap-3">
+            <ThemeQuickControl />
+            <span className="hidden items-center gap-2 text-xs text-gray-500 sm:flex">
+              <ShieldCheck className="size-4 text-emerald-600" />
+              No account required
+            </span>
+          </div>
         </div>
       </header>
 

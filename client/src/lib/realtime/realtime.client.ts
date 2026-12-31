@@ -12,7 +12,13 @@ export const createBusinessSocket = (): QueueLessSocket =>
     reconnectionAttempts: env.SOCKET_RECONNECTION_ATTEMPTS,
     reconnectionDelay: env.SOCKET_RECONNECTION_DELAY_MS,
     reconnectionDelayMax: env.SOCKET_RECONNECTION_DELAY_MAX_MS,
-    auth: { type: "business" },
+    auth: {
+      type: "business",
+      businessId: (() => {
+        try { return localStorage.getItem("queueless.activeBusinessId") ?? undefined; }
+        catch { return undefined; }
+      })(),
+    },
   });
 
 export const createCustomerSocket = (

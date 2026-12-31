@@ -158,6 +158,7 @@ function QueueExecutionWorkspace({
     !hasUnreliableData &&
     overview.queue.isActive &&
     overview.permissions.hasConsistentState &&
+    overview.permissions.canExecuteActions &&
     overview.permissions.canProcessTickets &&
     (overview.queue.status === "OPEN" || overview.queue.status === "PAUSED"),
   );

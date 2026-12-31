@@ -3,9 +3,6 @@ import mongoose, {
   type Types,
 } from "mongoose";
 
-import {
-  Business,
-} from "../businesses/business.model";
 
 import {
   Service,
@@ -32,6 +29,7 @@ import {
   ApiError,
 } from "../../utils/api-error";
 import { publishServiceChanged } from "../realtime/events";
+import { getBusinessAccessForUser } from "../team/team.service";
 
 // Convert a database document into a public response.
 
@@ -65,27 +63,8 @@ export const toPublicService = (
 const getOwnedBusinessId = async (
   userId: string
 ): Promise<Types.ObjectId> => {
-  const business = await Business
-    .findOne({
-      ownerId: userId,
-    })
-    .select("_id isActive");
-
-  if (!business) {
-    throw new ApiError(
-      404,
-      SERVICE_MESSAGES.BUSINESS_NOT_FOUND
-    );
-  }
-
-  if (!business.isActive) {
-    throw new ApiError(
-      403,
-      SERVICE_MESSAGES.BUSINESS_INACTIVE
-    );
-  }
-
-  return business._id;
+  const access = await getBusinessAccessForUser(userId);
+  return access.business._id;
 };
 
 // Prevent regex injection when searching.
@@ -125,8 +104,8 @@ export const createService = async (
 
   input: CreateServiceInput
 ): Promise<PublicService> => {
-  const businessId =
-    await getOwnedBusinessId(userId);
+  const access = await getBusinessAccessForUser(userId);
+  const businessId = access.business._id;
 
   try {
     const service = await Service.create({
@@ -164,8 +143,8 @@ export const listServices = async (
 
   query: ListServicesQuery
 ): Promise<ServiceListResponse> => {
-  const businessId =
-    await getOwnedBusinessId(userId);
+  const access = await getBusinessAccessForUser(userId);
+  const businessId = access.business._id;
 
   const {
     page,
@@ -180,6 +159,7 @@ export const listServices = async (
 
   const filter: {
     businessId: Types.ObjectId;
+    _id?: { $in: Types.ObjectId[] };
 
     isActive?: boolean;
 
@@ -191,6 +171,12 @@ export const listServices = async (
   } = {
     businessId,
   };
+
+  if (access.role !== "OWNER") {
+    filter._id = {
+      $in: access.membership?.serviceIds ?? [],
+    };
+  }
 
   if (status === "active") {
     filter.isActive = true;

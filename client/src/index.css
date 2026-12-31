@@ -1,6 +1,8 @@
 
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter Variable", Inter, sans-serif;
 
@@ -54,6 +56,19 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  :root.dark {
+    --color-background: #0b1220;
+    --color-surface: #111827;
+    --color-foreground: #f3f4f6;
+    --color-muted: #9ca3af;
+    --color-border: #273449;
+    --shadow-soft: 0 8px 28px -10px rgb(0 0 0 / 0.55);
+    --shadow-card: 0 14px 40px -14px rgb(0 0 0 / 0.65);
+    color: #e5e7eb;
+    background-color: #0b1220;
+    color-scheme: dark;
+  }
+
   html {
     scroll-behavior: smooth;
   }
@@ -92,6 +107,51 @@
     outline: 2px solid #059669;
     outline-offset: 3px;
   }
+}
+
+@layer utilities {
+  :root.dark .bg-gray-50 { background-color: #0b1220; }
+  :root.dark .bg-gray-100 { background-color: #111827; }
+  :root.dark .bg-white { background-color: #111827; }
+  :root.dark .text-gray-900 { color: #f3f4f6; }
+  :root.dark .text-gray-800 { color: #e5e7eb; }
+  :root.dark .text-gray-700 { color: #d1d5db; }
+  :root.dark .text-gray-600,
+  :root.dark .text-gray-500 { color: #9ca3af; }
+  :root.dark .border-gray-100 { border-color: #1f2937; }
+  :root.dark .border-gray-200 { border-color: #273449; }
+  :root.dark .border-gray-300 { border-color: #374151; }
+  :root.dark .bg-emerald-50 { background-color: rgb(6 78 59 / 0.3); }
+  :root.dark .bg-primary-50 { background-color: rgb(6 78 59 / 0.34); }
+  :root.dark .bg-primary-100 { background-color: rgb(6 78 59 / 0.48); }
+  :root.dark .text-primary-900,
+  :root.dark .text-primary-800,
+  :root.dark .text-primary-700 { color: #6ee7b7; }
+  :root.dark .border-primary-100,
+  :root.dark .border-primary-200 { border-color: rgb(52 211 153 / 0.3); }
+  :root.dark .bg-amber-50 { background-color: rgb(120 53 15 / 0.28); }
+  :root.dark .text-amber-900,
+  :root.dark .text-amber-800,
+  :root.dark .text-amber-700 { color: #fcd34d; }
+  :root.dark .border-amber-200 { border-color: rgb(245 158 11 / 0.35); }
+  :root.dark .bg-red-50,
+  :root.dark .bg-rose-50 { background-color: rgb(127 29 29 / 0.25); }
+  :root.dark .text-red-900,
+  :root.dark .text-red-800,
+  :root.dark .text-red-700,
+  :root.dark .text-rose-800 { color: #fca5a5; }
+  :root.dark .border-red-200,
+  :root.dark .border-rose-200 { border-color: rgb(248 113 113 / 0.35); }
+  :root.dark .bg-blue-50 { background-color: rgb(30 58 138 / 0.3); }
+  :root.dark .text-blue-800,
+  :root.dark .text-blue-700,
+  :root.dark .text-blue-600 { color: #93c5fd; }
+  :root.dark .border-blue-200 { border-color: rgb(96 165 250 / 0.35); }
+  :root.dark .text-emerald-700 { color: #6ee7b7; }
+  :root.dark .text-emerald-800 { color: #a7f3d0; }
+  :root.dark input,
+  :root.dark select,
+  :root.dark textarea { color-scheme: dark; }
 }
 
 @media (prefers-reduced-motion: reduce) {

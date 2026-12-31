@@ -237,6 +237,7 @@ export default function CheckYourEmailPage() {
 
             state: {
               email,
+              returnTo: state?.returnTo,
             },
           })
         }

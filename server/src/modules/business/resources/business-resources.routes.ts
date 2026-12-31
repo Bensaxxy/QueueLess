@@ -5,14 +5,14 @@ import { createBusinessResourcesController } from "./business-resources.controll
 interface BusinessResourcesRouterOptions {
   authenticate: RequestHandler;
 
-  authorizeBusinessOwner: RequestHandler;
+  authorizeBusiness: RequestHandler | RequestHandler[];
 
   resolveBusinessId: (request: Request) => Promise<string>;
 }
 
 export const createBusinessResourcesRouter = ({
   authenticate,
-  authorizeBusinessOwner,
+  authorizeBusiness,
   resolveBusinessId,
 }: BusinessResourcesRouterOptions) => {
   const router = Router();
@@ -22,7 +22,7 @@ export const createBusinessResourcesRouter = ({
 
     authenticate,
 
-    authorizeBusinessOwner,
+    ...(Array.isArray(authorizeBusiness) ? authorizeBusiness : [authorizeBusiness]),
 
     createBusinessResourcesController(resolveBusinessId),
   );

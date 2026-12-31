@@ -39,9 +39,11 @@ export interface RegisterResponse {
 export interface CheckEmailNavigationState {
   email: string;
   verificationEmailSent?: boolean;
+  returnTo?: string;
 }
 
 export interface LoginNavigationState {
   emailVerified?: boolean;
   email?: string;
+  returnTo?: string;
 }

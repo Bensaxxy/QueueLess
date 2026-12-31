@@ -1,6 +1,7 @@
 import type {
   REALTIME_AUTH_ERROR_CODES,
 } from "./realtime-auth.constants";
+import type { TeamRole } from "../../team/team.constants";
 
 export type RealtimeAuthType =
   | "business"
@@ -10,6 +11,8 @@ export interface BusinessSocketCredentials {
   type: "business";
 
   accessToken: string;
+
+  businessId?: string;
 }
 
 export interface CustomerSocketCredentials {
@@ -31,7 +34,11 @@ export interface BusinessSocketIdentity {
 
   businessId: string;
 
-  role: "BUSINESS_OWNER";
+  role: TeamRole;
+
+  membershipId: string | null;
+
+  queueIds: string[];
 
   sessionId: string | null;
 
@@ -74,7 +81,11 @@ export interface VerifiedBusinessAccess {
 
   businessId: string;
 
-  role: "BUSINESS_OWNER";
+  role: TeamRole;
+
+  membershipId: string | null;
+
+  queueIds: string[];
 
   sessionId: string | null;
 

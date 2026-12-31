@@ -76,6 +76,14 @@ export default function RealtimeProvider({ children }: { children: ReactNode }) 
     const onRevoked = (payload: { code: string }) => {
       if (payload.code === "REALTIME_TOKEN_EXPIRED") {
         void reconnectWithFreshCookie();
+      } else if (payload.code === "REALTIME_BUSINESS_ACCESS_REVOKED") {
+        void queryClient.cancelQueries().finally(() => {
+          queryClient.clear();
+          socket.auth = { type: "business" };
+          window.setTimeout(() => {
+            if (isCurrentSession(session.identity)) socket.connect();
+          }, 250);
+        });
       } else {
         void endSession("expired");
       }
@@ -84,6 +92,8 @@ export default function RealtimeProvider({ children }: { children: ReactNode }) 
       if (error.data?.retryable === false) {
         if (error.data.code === "REALTIME_TOKEN_EXPIRED") {
           void reconnectWithFreshCookie();
+        } else if (error.data.code === "REALTIME_BUSINESS_ACCESS_REVOKED") {
+          socket.disconnect();
         } else {
           socket.disconnect();
           void endSession("expired");

@@ -75,6 +75,7 @@ export const DASHBOARD_PAGE_TITLES: Record<string, string> = {
   "/dashboard/analytics": "Analytics",
   "/dashboard/settings": "Settings",
   "/dashboard/notifications": "Notifications",
+  "/dashboard/team": "Team",
 };
 
 export const getDashboardPageTitle = (pathname: string): string => {

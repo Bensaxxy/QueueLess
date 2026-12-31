@@ -16,9 +16,15 @@ import type {
 export const registerAccount = async (
   credentials: RegisterCredentials,
 ): Promise<RegisterResponse> => {
+  let invitationToken: string | undefined;
+  try {
+    invitationToken = sessionStorage.getItem("queueless.team.invitationToken") ?? undefined;
+  } catch {
+    invitationToken = undefined;
+  }
   const response = await api.post<ApiResponse<RegisterResponse>>(
     "/auth/register",
-    credentials,
+    invitationToken ? { ...credentials, invitationToken } : credentials,
   );
 
   return response.data.data;

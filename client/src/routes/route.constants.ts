@@ -32,6 +32,8 @@ export const APP_ROUTES = {
   NOTIFICATIONS: "/dashboard/notifications",
 
   SETTINGS: "/dashboard/settings",
+
+  TEAM: "/dashboard/team",
 } as const;
 
 export const ROUTE_PATTERNS = {
@@ -52,6 +54,8 @@ export const DASHBOARD_ROUTE_SEGMENTS = {
   ANALYTICS: "analytics",
 
   SETTINGS: "settings",
+
+  TEAM: "team",
 
   QUEUE_MANAGEMENT: "queues/:queueId/manage",
 } as const;

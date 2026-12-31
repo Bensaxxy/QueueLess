@@ -10,6 +10,7 @@ import { connectDatabase, disconnectDatabase } from "./config/database";
 import { initializeModels } from "./config/models";
 import { Notification, NotificationDelivery, NotificationOutbox, NotificationPreference, PushSubscription, startNotificationWorker, stopNotificationWorker } from "./modules/notifications";
 import { initializeRealtimeAuthentication } from "./config/realtime-auth.config";
+import { BusinessMembership, TeamInvitation, TeamAudit } from "./modules/team";
 import {
   validateBusinessSession,
   validateCustomerSession,
@@ -22,6 +23,7 @@ import {
   REALTIME_CONFIG,
   isRealtimeEnabled,
 } from "./modules/realtime";
+import { startRealtimeMemberRevocationStream, stopRealtimeMemberRevocationStream } from "./modules/realtime/auth/realtime-member-revocation-stream";
 
 const httpServer = createServer(app);
 
@@ -48,6 +50,7 @@ const shutdown = async (signal: string, exitCode = 0): Promise<void> => {
 
   try {
     await stopNotificationWorker();
+    await stopRealtimeMemberRevocationStream();
     await shutdownRealtimeServer();
 
     if (httpServer.listening) {
@@ -93,6 +96,10 @@ const startServer = async (): Promise<void> => {
       await Model.createIndexes();
     }
 
+    for (const Model of [BusinessMembership, TeamInvitation, TeamAudit]) {
+      await Model.createIndexes();
+    }
+
     if (isRealtimeEnabled()) {
       initializeRealtimeAuthentication({
         verifyBusinessAccess,
@@ -103,6 +110,7 @@ const startServer = async (): Promise<void> => {
     }
 
     const realtimeServer = initializeRealtimeServer(httpServer);
+    if (realtimeServer) startRealtimeMemberRevocationStream();
     startNotificationWorker();
 
     httpServer.listen(env.PORT, () => {

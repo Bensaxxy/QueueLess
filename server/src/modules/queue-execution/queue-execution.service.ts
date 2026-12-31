@@ -32,6 +32,8 @@ import type {
   QueueExecutionOverview,
   QueueTicketStatistics,
 } from "./queue-execution.types";
+import { getBusinessAccessForUser } from "../team/team.service";
+import { ROLE_PERMISSIONS } from "../team/team.constants";
 
 export const TICKET_RESPONSE_FIELDS = [
   "_id",
@@ -98,11 +100,11 @@ export const getOwnedExecutionQueue = async (
   queueId: string,
   session: ClientSession,
 ) => {
-  const business = await Business.findOne({
-    ownerId: userId,
-
-    isActive: true,
-  })
+  const access = await getBusinessAccessForUser(userId);
+  if (access.role !== "OWNER" && !access.membership?.queueIds.some((assignedId) => assignedId.toString() === queueId)) {
+    throw new ApiError(403, "This queue is not assigned to your membership.", [], "RESOURCE_ASSIGNMENT_REQUIRED");
+  }
+  const business = await Business.findById(access.business._id)
     .select("_id")
     .session(session)
     .lean();
@@ -137,6 +139,8 @@ export const getOwnedExecutionQueue = async (
     businessId: business._id,
 
     queue,
+
+    role: access.role,
   };
 };
 
@@ -292,7 +296,7 @@ export const getQueueExecutionOverview = async (
   queueId: string,
 ): Promise<QueueExecutionOverview> => {
   return withReadSnapshot(async (session) => {
-    const { businessId, queue } = await getOwnedExecutionQueue(
+    const { businessId, queue, role } = await getOwnedExecutionQueue(
       userId,
       queueId,
       session,
@@ -317,6 +321,8 @@ export const getQueueExecutionOverview = async (
     const canProcess =
       canProcessQueue(queue.status, queue.isActive) &&
       context.hasConsistentState;
+    const rolePermissions = ROLE_PERMISSIONS[role];
+    const canExecuteActions = ["tickets.call", "tickets.start", "tickets.complete", "tickets.skip", "tickets.requeue", "tickets.cancel"].some((permission) => rolePermissions.includes(permission as typeof rolePermissions[number]));
 
     const availableCapacity =
       queue.maxCapacity === null
@@ -366,9 +372,11 @@ export const getQueueExecutionOverview = async (
 
       permissions: {
         canCallNext:
-          canProcess && !context.hasActiveCustomer && Boolean(nextCustomer),
+          canExecuteActions && rolePermissions.includes("tickets.call") && canProcess && !context.hasActiveCustomer && Boolean(nextCustomer),
 
-        canProcessTickets: canProcess,
+        canExecuteActions,
+
+        canProcessTickets: canProcess && canExecuteActions,
 
         hasActiveCustomer: context.hasActiveCustomer,
 

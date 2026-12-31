@@ -62,7 +62,7 @@ export const publishBusinessChanged = (
 ): RealtimePublishResult =>
   publishRealtimeEvent(
     REALTIME_DOMAIN_EVENTS.BUSINESS_CHANGED,
-    [realtimeRoomNames.business(data.businessId)],
+    [realtimeRoomNames.businessOwner(data.businessId)],
     createRealtimeEvent(data),
     operationKey,
   );

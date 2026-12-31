@@ -1,10 +1,8 @@
 import { Router } from "express";
 
-import { UserRole } from "../../types/enums";
-
 import { authenticate } from "../../middleware/auth.middleware";
-
-import { authorize } from "../../middleware/authorize.middleware";
+import { requireBusinessPermission } from "../../middleware/business-permission.middleware";
+import { TEAM_PERMISSIONS } from "../team/team.constants";
 
 import {
   preventAnalyticsCaching,
@@ -35,7 +33,7 @@ router.use(preventAnalyticsCaching);
 
 router.use(authenticate);
 
-router.use(authorize(UserRole.BUSINESS_OWNER));
+router.use(requireBusinessPermission(TEAM_PERMISSIONS.ANALYTICS_READ));
 
 router.use(analyticsRateLimiter);
 

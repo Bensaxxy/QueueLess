@@ -3,15 +3,13 @@ import { Router } from "express";
 
 import { rateLimit } from "express-rate-limit";
 
-import { UserRole } from "../../types/enums";
 
 import {
   authenticate,
 } from "../../middleware/auth.middleware";
 
-import {
-  authorize,
-} from "../../middleware/authorize.middleware";
+import { requireBusinessPermission } from "../../middleware/business-permission.middleware";
+import { TEAM_PERMISSIONS } from "../team/team.constants";
 
 import {
   validateBody,
@@ -62,7 +60,6 @@ const queueMutationLimiter = rateLimit({
 
 router.use(
   authenticate,
-  authorize(UserRole.BUSINESS_OWNER)
 );
 
 router.use((_req, res, next) => {
@@ -76,6 +73,7 @@ router.use((_req, res, next) => {
 
 router.post(
   "/",
+  requireBusinessPermission(TEAM_PERMISSIONS.QUEUES_CREATE),
   queueMutationLimiter,
   validateBody(createQueueSchema),
   asyncHandler(createQueueController)
@@ -83,16 +81,19 @@ router.post(
 
 router.get(
   "/",
+  requireBusinessPermission(TEAM_PERMISSIONS.QUEUES_READ),
   asyncHandler(getQueuesController)
 );
 
 router.get(
   "/:queueId",
+  requireBusinessPermission(TEAM_PERMISSIONS.QUEUES_READ, "queue"),
   asyncHandler(getQueueController)
 );
 
 router.patch(
   "/:queueId",
+  requireBusinessPermission(TEAM_PERMISSIONS.QUEUES_UPDATE, "queue"),
   queueMutationLimiter,
   validateBody(updateQueueSchema),
   asyncHandler(updateQueueController)
@@ -100,6 +101,7 @@ router.patch(
 
 router.patch(
   "/:queueId/status",
+  requireBusinessPermission(TEAM_PERMISSIONS.QUEUES_STATUS_MANAGE, "queue"),
   queueMutationLimiter,
   validateBody(updateQueueStatusSchema),
   asyncHandler(
@@ -109,6 +111,7 @@ router.patch(
 
 router.patch(
   "/:queueId/archive",
+  requireBusinessPermission(TEAM_PERMISSIONS.QUEUES_ARCHIVE, "queue"),
   queueMutationLimiter,
   validateBody(updateQueueArchiveSchema),
   asyncHandler(

@@ -27,11 +27,24 @@ import {
 } from "./queue-execution-action.service";
 import { publishTicketExecutionChanged } from "../realtime/events";
 import type { IdempotentExecutionActionResponse } from "./queue-execution.types";
+import { recordBusinessAudit } from "../team/team.service";
 
 const publishExecutionResult = (
   response: IdempotentExecutionActionResponse,
+  userId: string,
 ): void => {
   if (response.replayed || response.alreadyApplied) return;
+  void recordBusinessAudit(
+    userId,
+    response.ticket.businessId,
+    `ticket.${response.action.toLowerCase()}`,
+    "ticket",
+    response.ticket.id,
+    { queueId: response.ticket.queueId, executionRevision: response.executionRevision },
+    response.requestId,
+  ).catch(() => {
+    // Auditing must not turn an already committed ticket action into a failed response.
+  });
   publishTicketExecutionChanged({
     businessId: response.ticket.businessId,
     queueId: response.ticket.queueId,
@@ -186,7 +199,7 @@ export const callNextCustomerController = async (
 
     input,
   );
-  publishExecutionResult(result);
+  publishExecutionResult(result, userId);
 
   res.status(200).json(
     new ApiResponse(
@@ -225,7 +238,7 @@ export const startCustomerServiceController = async (
 
     input,
   );
-  publishExecutionResult(result);
+  publishExecutionResult(result, userId);
 
   res.status(200).json(
     new ApiResponse(
@@ -266,7 +279,7 @@ export const completeCustomerServiceController = async (
 
     input,
   );
-  publishExecutionResult(result);
+  publishExecutionResult(result, userId);
 
   res.status(200).json(
     new ApiResponse(
@@ -307,7 +320,7 @@ export const skipCustomerController = async (
 
     input,
   );
-  publishExecutionResult(result);
+  publishExecutionResult(result, userId);
 
   res.status(200).json(
     new ApiResponse(
@@ -348,7 +361,7 @@ export const cancelBusinessTicketController = async (
 
     input,
   );
-  publishExecutionResult(result);
+  publishExecutionResult(result, userId);
 
   res.status(200).json(
     new ApiResponse(
@@ -389,7 +402,7 @@ export const requeueCustomerController = async (
 
     input,
   );
-  publishExecutionResult(result);
+  publishExecutionResult(result, userId);
 
   res.status(200).json(
     new ApiResponse(

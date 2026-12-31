@@ -4,6 +4,9 @@ export const realtimeRoomNames = {
   business: (businessId: string): string =>
     `business:${normalizeId(businessId)}`,
 
+  businessOwner: (businessId: string): string =>
+    `business:owner:${normalizeId(businessId)}`,
+
   notificationUser: (userId: string): string =>
     `notification:user:${normalizeId(userId)}`,
 

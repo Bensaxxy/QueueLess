@@ -17,7 +17,13 @@ export const createBusinessResourcesController = (
     try {
       const businessId = await resolveBusinessId(req);
 
-      const resources = await getBusinessResources(businessId);
+      const access = req.businessAccess;
+      const restricted = !access || access.role !== "OWNER";
+      const resources = await getBusinessResources(
+        businessId,
+        restricted ? access?.queueIds ?? [] : undefined,
+        restricted ? access?.serviceIds ?? [] : undefined,
+      );
 
       res.setHeader("Cache-Control", "private, no-store");
 

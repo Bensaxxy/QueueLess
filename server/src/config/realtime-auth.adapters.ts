@@ -13,6 +13,7 @@ import { findSessionById } from "../modules/sessions/session.service";
 import { findUserById } from "../modules/users/user.service";
 
 import { UserRole } from "../types/enums";
+import { BusinessMembership } from "../modules/team/business-membership.model";
 
 import { verifyAccessToken } from "../utils/token";
 
@@ -64,6 +65,7 @@ const isSessionActive = (
 
 export const verifyBusinessAccess = async (
   accessToken: string,
+  selectedBusinessId: string | undefined,
   signal: AbortSignal,
 ): Promise<VerifiedBusinessAccess> => {
   throwIfAborted(signal);
@@ -95,10 +97,15 @@ export const verifyBusinessAccess = async (
     );
   }
 
-  const [session, user, business] = await Promise.all([
+  if (selectedBusinessId && !/^[a-f\d]{24}$/i.test(selectedBusinessId)) {
+    throw new RealtimeAuthError("Invalid business workspace.", REALTIME_AUTH_ERROR_CODES.ACCESS_DENIED);
+  }
+
+  const [session, user, ownedBusiness, memberships] = await Promise.all([
     findSessionById(payload.sessionId),
     findUserById(payload.sub),
-    Business.findOne({ ownerId: payload.sub }),
+    Business.findOne({ ownerId: payload.sub, ...(selectedBusinessId ? { _id: selectedBusinessId } : {}) }),
+    BusinessMembership.find({ userId: payload.sub, status: "ACTIVE", ...(selectedBusinessId ? { businessId: selectedBusinessId } : {}) }).limit(2),
   ]);
 
   throwIfAborted(signal);
@@ -122,7 +129,15 @@ export const verifyBusinessAccess = async (
     );
   }
 
-  if (!business || !business.isActive) {
+  if (!selectedBusinessId && !ownedBusiness && memberships.length > 1) {
+    throw new RealtimeAuthError("Choose one business workspace before connecting.", REALTIME_AUTH_ERROR_CODES.ACCESS_DENIED);
+  }
+  const membership = ownedBusiness ? null : memberships[0] ?? null;
+  if (!ownedBusiness && !membership) {
+    throw new RealtimeAuthError("An active business membership is required.", REALTIME_AUTH_ERROR_CODES.BUSINESS_ACCESS_REVOKED);
+  }
+  const business = ownedBusiness ?? (membership ? await Business.findById(membership.businessId) : null);
+  if (!business || !business.isActive || (!ownedBusiness && !membership)) {
     throw new RealtimeAuthError(
       "The business associated with this account is unavailable.",
       REALTIME_AUTH_ERROR_CODES.BUSINESS_NOT_FOUND,
@@ -132,7 +147,9 @@ export const verifyBusinessAccess = async (
   return {
     userId: user._id.toString(),
     businessId: business._id.toString(),
-    role: "BUSINESS_OWNER",
+    role: ownedBusiness ? "OWNER" : membership!.role,
+    membershipId: ownedBusiness ? null : membership!._id.toString(),
+    queueIds: ownedBusiness ? [] : membership!.queueIds.map(String),
     sessionId: session._id.toString(),
     expiresAt: Math.min(expiresAt, session.expiresAt.getTime()),
   };
@@ -191,14 +208,14 @@ export const verifyCustomerAccess = async (
 export const validateBusinessSession = async (
   identity: Extract<RealtimeSocketIdentity, { type: "business" }>,
   signal: AbortSignal,
-): Promise<boolean> => {
+): Promise<boolean | "business_access_revoked"> => {
   throwIfAborted(signal);
 
   if (!identity.sessionId) {
     return false;
   }
 
-  const [session, user, business] = await Promise.all([
+  const [session, user, ownedBusiness, membership] = await Promise.all([
     findSessionById(identity.sessionId),
     findUserById(identity.userId),
     Business.findOne({
@@ -206,18 +223,16 @@ export const validateBusinessSession = async (
       ownerId: identity.userId,
       isActive: true,
     }).select("_id"),
+    identity.membershipId ? BusinessMembership.findOne({ _id: identity.membershipId, businessId: identity.businessId, userId: identity.userId, status: "ACTIVE" }).select("_id role queueIds") : Promise.resolve(null),
   ]);
 
   throwIfAborted(signal);
 
-  return Boolean(
-    isSessionActive(session, identity.userId) &&
-    user &&
-    user.isActive &&
-    user.isEmailVerified &&
-    user.role === UserRole.BUSINESS_OWNER &&
-    business,
-  );
+  const sessionIsValid = Boolean(isSessionActive(session, identity.userId) && user && user.isActive && user.isEmailVerified && user.role === UserRole.BUSINESS_OWNER);
+  if (!sessionIsValid) return false;
+  return identity.role === "OWNER"
+    ? Boolean(ownedBusiness) || "business_access_revoked"
+    : membership?.role === identity.role || "business_access_revoked";
 };
 
 export const validateCustomerSession = async (

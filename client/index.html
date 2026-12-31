@@ -20,6 +20,20 @@
       content="#047857"
     />
 
+    <script>
+      (() => {
+        try {
+          const lastUserId = localStorage.getItem("queueless.theme.lastUserId");
+          const preference = (lastUserId ? localStorage.getItem(`queueless.theme.user.${lastUserId}`) : null) || localStorage.getItem("queueless.theme.guest") || "SYSTEM";
+          const dark = preference === "DARK" || (preference === "SYSTEM" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch {
+          // The application applies the system theme after startup.
+        }
+      })();
+    </script>
+
     <meta
       name="description"
       content="QueueLess helps businesses manage queues and customers save time. Skip the waiting, not your turn."

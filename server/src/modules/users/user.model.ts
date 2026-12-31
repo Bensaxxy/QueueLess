@@ -21,6 +21,8 @@ export interface IUser {
 
   authVersion: number;
 
+  themePreference: "LIGHT" | "DARK" | "SYSTEM";
+
   lastLoginAt?: Date;
 
   createdAt: Date;
@@ -112,6 +114,13 @@ const userSchema = new Schema<IUser>(
       min: 0,
 
       validate: Number.isSafeInteger,
+    },
+
+    themePreference: {
+      type: String,
+      enum: ["LIGHT", "DARK", "SYSTEM"],
+      default: "SYSTEM",
+      required: true,
     },
 
     lastLoginAt: {

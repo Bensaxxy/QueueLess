@@ -31,6 +31,13 @@ import {
   updateService,
   updateServiceStatus,
 } from "./service.service";
+import { recordBusinessAudit } from "../team/team.service";
+
+const auditServiceAction = (request: Request, businessId: string, serviceId: string, action: string, metadata: Record<string, unknown> = {}): void => {
+  const actorId = request.user?.userId;
+  if (!actorId) return;
+  void recordBusinessAudit(actorId, businessId, action, "service", serviceId, metadata, request.get("x-request-id")?.slice(0, 100)).catch(() => undefined);
+};
 
 const getAuthenticatedUserId = (
   request: Request
@@ -63,6 +70,7 @@ export const createServiceController =
       userId,
       input
     );
+    auditServiceAction(request, service.businessId, service.id, "service.created", { name: service.name });
 
     response
       .status(201)
@@ -167,6 +175,7 @@ export const updateServiceController =
 
       input
     );
+    auditServiceAction(request, service.businessId, service.id, "service.updated", { name: service.name });
 
     response
       .status(200)
@@ -208,6 +217,7 @@ export const updateServiceStatusController =
 
         input
       );
+    auditServiceAction(request, service.businessId, service.id, service.isActive ? "service.activated" : "service.deactivated", { isActive: service.isActive });
 
     const message = service.isActive
       ? SERVICE_MESSAGES.ACTIVATED

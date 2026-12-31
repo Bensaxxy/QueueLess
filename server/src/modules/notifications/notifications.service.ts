@@ -2,7 +2,6 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { Types } from "mongoose";
 import { env } from "../../config/env";
 
-import { Business } from "../businesses/business.model";
 import { Ticket } from "../tickets/ticket.model";
 import { User } from "../users/user.model";
 import { ApiError } from "../../utils/api-error";
@@ -22,6 +21,7 @@ import type { NotificationPreferenceRecord, NotificationRecord } from "./notific
 import { getOptionalRealtimeServer } from "../realtime/realtime.server";
 import { realtimeRoomNames } from "../realtime/rooms/realtime-room.names";
 import { REALTIME_EVENTS } from "../realtime/realtime.constants";
+import { getBusinessAccessForUser } from "../team/team.service";
 
 export interface NotificationIdentity {
   recipientType: "business" | "customer";
@@ -49,18 +49,18 @@ const equalHash = (first: string, second: string): boolean => {
 
 export const resolveBusinessNotificationIdentity = async (userId: string): Promise<NotificationIdentity> => {
   if (!Types.ObjectId.isValid(userId)) throw new ApiError(401, "Authentication required.");
-  const [business, user] = await Promise.all([
-    Business.findOne({ ownerId: userId, isActive: true }).select("_id").lean(),
+  const [access, user] = await Promise.all([
+    getBusinessAccessForUser(userId),
     User.findById(userId).select("_id email isActive isEmailVerified").lean(),
   ]);
-  if (!business || !user || !user.isActive || !user.isEmailVerified) {
+  if (!access || !user || !user.isActive || !user.isEmailVerified) {
     throw new ApiError(403, "Business notification access is unavailable.");
   }
   return {
     recipientType: "business",
     recipientKey: `business:${user._id.toString()}`,
     recipientUserId: user._id,
-    businessId: business._id,
+    businessId: access.business._id,
     hasEmail: Boolean(user.email),
   };
 };

@@ -13,7 +13,7 @@ import {
   getMyBusiness,
 } from "../services/business.service";
 
-export const useBusiness = () => {
+export const useBusiness = (options: { enabled?: boolean } = {}) => {
   const user = useAuthStore(
     (state) => state.user
   );
@@ -33,7 +33,8 @@ export const useBusiness = () => {
     enabled:
       status === "authenticated" &&
       Boolean(user?.id) &&
-      user?.isEmailVerified === true,
+      user?.isEmailVerified === true &&
+      options.enabled !== false,
 
     staleTime: 60_000,
 

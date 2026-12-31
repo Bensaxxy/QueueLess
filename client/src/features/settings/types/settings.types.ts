@@ -46,4 +46,5 @@ export type SettingsTab =
   | "business"
   | "branding"
   | "account"
-  | "notifications";
+  | "notifications"
+  | "appearance";

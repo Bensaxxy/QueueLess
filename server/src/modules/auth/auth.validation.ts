@@ -30,6 +30,8 @@ export const registerSchema = z
 
     email: emailSchema,
 
+    invitationToken: z.string().regex(/^[a-f\d]{64}$/i).optional(),
+
     password: registrationPasswordSchema,
 
     confirmPassword: z.string(),

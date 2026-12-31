@@ -1,8 +1,10 @@
 
 import {
   Link,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
+import { useEffect } from "react";
 import { APP_ROUTES } from "../../../routes/route.constants";
 
 import {
@@ -51,6 +53,15 @@ import PasswordStrength from "../../../components/PasswordStrength";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const registrationState = location.state as { returnTo?: unknown; email?: unknown } | null;
+  const candidateReturnTo = typeof registrationState?.returnTo === "string" ? registrationState.returnTo : undefined;
+  const returnTo = candidateReturnTo?.startsWith("/") && !candidateReturnTo.startsWith("//") ? candidateReturnTo : undefined;
+  const invitedEmail = typeof registrationState?.email === "string" ? registrationState.email : "";
+  useEffect(() => {
+    if (!returnTo) return;
+    try { sessionStorage.setItem("queueless.auth.returnTo", returnTo); } catch { /* Navigation can still complete in memory. */ }
+  }, [returnTo]);
 
   const registerMutation =
     useRegister();
@@ -70,7 +81,7 @@ export default function RegisterPage() {
     defaultValues: {
       firstName: "",
       lastName: "",
-      email: "",
+      email: invitedEmail,
       password: "",
       confirmPassword: "",
     },
@@ -107,6 +118,7 @@ export default function RegisterPage() {
 
           verificationEmailSent:
             result.verificationEmailSent,
+          returnTo,
         },
       });
     } catch (error) {

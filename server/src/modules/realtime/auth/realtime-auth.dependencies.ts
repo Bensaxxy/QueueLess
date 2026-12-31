@@ -16,6 +16,8 @@ export interface RealtimeAuthDependencies {
   verifyBusinessAccess: (
     accessToken: string,
 
+    businessId: string | undefined,
+
     signal: AbortSignal,
   ) => Promise<VerifiedBusinessAccess>;
 
@@ -31,7 +33,7 @@ export interface RealtimeAuthDependencies {
     identity: RealtimeSocketIdentity,
 
     signal: AbortSignal,
-  ) => Promise<boolean>;
+  ) => Promise<boolean | "business_access_revoked">;
 }
 
 let dependencies:

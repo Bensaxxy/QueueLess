@@ -18,6 +18,7 @@ import type {
 import { ApiError } from "../../utils/api-error";
 
 import { generateSlug, generateSlugSuffix } from "../../utils/slug";
+import { BusinessMembership } from "../team/business-membership.model";
 
 const MAX_SLUG_ATTEMPTS = 5;
 
@@ -167,8 +168,20 @@ export const createBusiness = async (
 
 export const getMyBusiness = async (
   ownerId: string,
+  selectedBusinessId?: string,
 ): Promise<BusinessResponse> => {
-  const business = await findBusinessByOwnerId(ownerId);
+  const owned = await findBusinessByOwnerId(ownerId);
+  let business = owned && (!selectedBusinessId || owned._id.toString() === selectedBusinessId) ? owned : null;
+
+  if (!business) {
+    const memberships = await BusinessMembership.find({ userId: ownerId, status: "ACTIVE", ...(selectedBusinessId ? { businessId: selectedBusinessId } : {}) }).limit(2).lean();
+    if (memberships.length > 1) {
+      throw new ApiError(409, "Select a business workspace before continuing.", [], "BUSINESS_SELECTION_REQUIRED");
+    }
+    if (memberships.length === 1) {
+      business = await Business.findOne({ _id: memberships[0].businessId, isActive: true });
+    }
+  }
 
   if (!business) {
     throw new ApiError(

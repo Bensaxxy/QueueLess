@@ -33,11 +33,17 @@ export const useAuthStore = create<AuthState>((set) => ({
   error: null,
 
   setUser: (user) =>
-    set({
+    (set({
       user,
       status: "authenticated",
       error: null,
     }),
+    (() => { try {
+      const previousUserId = localStorage.getItem("queueless.activeBusinessUserId");
+      if (previousUserId && previousUserId !== user.id) localStorage.removeItem("queueless.activeBusinessId");
+      localStorage.setItem("queueless.activeBusinessUserId", user.id);
+      localStorage.setItem("queueless.theme.lastUserId", user.id);
+    } catch { /* Theme and workspace caches are optional. */ } })()),
 
   setLoading: () =>
     set({
@@ -47,11 +53,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     }),
 
   clearAuth: () =>
-    set({
+    (set({
       user: null,
       status: "unauthenticated",
       error: null,
     }),
+    (() => { try {
+      localStorage.removeItem("queueless.theme.lastUserId");
+      localStorage.removeItem("queueless.activeBusinessId");
+      localStorage.removeItem("queueless.activeBusinessUserId");
+    } catch { /* Theme and workspace caches are optional. */ } })()),
 
   setError: (message) =>
     set({

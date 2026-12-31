@@ -70,7 +70,10 @@ export default function LoginPage() {
 
       toast.success("Welcome back!");
 
-      navigate("/welcome", {
+      const returnTo = typeof state?.returnTo === "string" && state.returnTo.startsWith("/") && !state.returnTo.startsWith("//")
+        ? state.returnTo
+        : "/welcome";
+      navigate(returnTo, {
         replace: true,
       });
     } catch (error) {

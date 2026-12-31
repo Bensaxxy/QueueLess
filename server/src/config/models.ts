@@ -8,6 +8,9 @@ import { Ticket } from "../modules/tickets/ticket.model";
 import { Session } from "../modules/sessions/session.model";
 import { PasswordReset } from "../modules/password-reset/password-reset.model";
 import { EmailVerification } from "../modules/email-verification/email-verification.model";
+import { BusinessMembership } from "../modules/team/business-membership.model";
+import { TeamInvitation } from "../modules/team/team-invitation.model";
+import { TeamAudit } from "../modules/team/team-audit.model";
 
 export const initializeModels = async (): Promise<void> => {
   if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
@@ -29,6 +32,9 @@ export const initializeModels = async (): Promise<void> => {
     Session,
     PasswordReset,
     EmailVerification,
+    BusinessMembership,
+    TeamInvitation,
+    TeamAudit,
   ];
 
   for (const Model of models) {

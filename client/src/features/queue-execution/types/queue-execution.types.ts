@@ -151,6 +151,8 @@ export interface ExecutionQueue {
 export interface QueueExecutionPermissions {
   canCallNext: boolean;
 
+  canExecuteActions: boolean;
+
   canProcessTickets: boolean;
 
   hasActiveCustomer: boolean;

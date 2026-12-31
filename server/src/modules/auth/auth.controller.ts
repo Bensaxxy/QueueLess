@@ -21,6 +21,7 @@ import { requestEmailVerification } from "../email-verification/email-verificati
 
 import { ApiError } from "../../utils/api-error";
 import { ApiResponse } from "../../utils/api-response";
+import { previewTeamInvitation } from "../team/team.service";
 
 // ========================================
 // SESSION METADATA
@@ -67,12 +68,20 @@ export const register = async (
 
   const input = req.body as RegisterInput;
 
-  const result = await registerUser(input);
+  if (input.invitationToken) {
+    const invitation = await previewTeamInvitation(input.invitationToken);
+    if (invitation.email.trim().toLowerCase() !== input.email.trim().toLowerCase()) {
+      throw new ApiError(403, "Register with the email address that received this invitation.", [], "TEAM_INVITATION_EMAIL_MISMATCH");
+    }
+  }
+
+  const { invitationToken, ...registrationInput } = input;
+  const result = await registerUser(registrationInput);
 
   let verificationEmailSent = false;
 
   try {
-    const verificationResult = await requestEmailVerification(result.user.id);
+    const verificationResult = await requestEmailVerification(result.user.id, invitationToken);
 
     verificationEmailSent = !verificationResult.alreadyVerified;
   } catch {

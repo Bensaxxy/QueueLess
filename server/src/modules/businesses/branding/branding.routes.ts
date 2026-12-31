@@ -6,6 +6,8 @@ import { rateLimit } from "express-rate-limit";
 import {
   uploadBusinessLogo,
 } from "../../../middleware/upload.middleware";
+import { requireBusinessPermission } from "../../../middleware/business-permission.middleware";
+import { TEAM_PERMISSIONS } from "../../team/team.constants";
 
 import {
   asyncHandler,
@@ -38,6 +40,7 @@ const brandingRateLimiter = rateLimit({
 
 router.post(
   "/logo",
+  requireBusinessPermission(TEAM_PERMISSIONS.BUSINESS_UPDATE),
   brandingRateLimiter,
   uploadBusinessLogo,
   asyncHandler(uploadLogoController)
@@ -45,6 +48,7 @@ router.post(
 
 router.delete(
   "/logo",
+  requireBusinessPermission(TEAM_PERMISSIONS.BUSINESS_UPDATE),
   brandingRateLimiter,
   asyncHandler(removeLogoController)
 );

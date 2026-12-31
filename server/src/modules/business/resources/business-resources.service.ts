@@ -55,12 +55,15 @@ const normalizeService = (
 
 export const getBusinessResources = async (
   businessId: string,
+  assignedQueueIds?: readonly string[],
+  assignedServiceIds?: readonly string[],
 ): Promise<BusinessResourcesResponse> => {
   const businessObjectId = new Types.ObjectId(businessId);
 
   const [queues, services] = await Promise.all([
     Queue.find({
       businessId: businessObjectId,
+      ...(assignedQueueIds ? { _id: { $in: assignedQueueIds.map((id) => new Types.ObjectId(id)) } } : {}),
     })
       .select("_id name isArchived")
       .maxTimeMS(BUSINESS_RESOURCES_CONFIG.QUERY_TIMEOUT_MS)
@@ -69,6 +72,7 @@ export const getBusinessResources = async (
 
     Service.find({
       businessId: businessObjectId,
+      ...(assignedServiceIds ? { _id: { $in: assignedServiceIds.map((id) => new Types.ObjectId(id)) } } : {}),
     })
       .select("_id name isActive")
       .maxTimeMS(BUSINESS_RESOURCES_CONFIG.QUERY_TIMEOUT_MS)

@@ -10,6 +10,10 @@ import DashboardAccountMenu from "./DashboardAccountMenu";
 
 import { getDashboardPageTitle } from "../constants/navigation.constants";
 import NotificationBell from "../../notifications/components/NotificationBell";
+import { useEffect } from "react";
+import { useBusinessWorkspaces } from "../../team/hooks/useTeamManagement";
+
+const ACTIVE_BUSINESS_KEY = "queueless.activeBusinessId";
 
 interface DashboardHeaderProps {
   onOpenMobileMenu: () => void;
@@ -19,6 +23,28 @@ const DashboardHeader = ({ onOpenMobileMenu }: DashboardHeaderProps) => {
   const location = useLocation();
   const { isReady, isConnected } = useRealtimeConnection();
   const { isOnline } = useNetworkStatus();
+  const workspacesQuery = useBusinessWorkspaces();
+  const workspaces = workspacesQuery.data ?? [];
+  let storedBusinessId: string | null = null;
+  try { storedBusinessId = localStorage.getItem(ACTIVE_BUSINESS_KEY); } catch { /* Selector still works in memory. */ }
+  const selectedBusinessId = (storedBusinessId && workspaces.some((workspace) => workspace.id === storedBusinessId)
+    ? storedBusinessId
+    : workspaces[0]?.id) ?? "";
+
+  useEffect(() => {
+    if (selectedBusinessId && selectedBusinessId !== storedBusinessId) {
+      try {
+        localStorage.setItem(ACTIVE_BUSINESS_KEY, selectedBusinessId);
+        window.location.reload();
+      } catch { /* Server chooses its safe default. */ }
+    }
+  }, [selectedBusinessId, storedBusinessId]);
+
+  const changeWorkspace = (businessId: string) => {
+    if (!businessId || businessId === selectedBusinessId) return;
+    try { localStorage.setItem(ACTIVE_BUSINESS_KEY, businessId); } catch { /* Reload still changes server context when storage is available. */ }
+    window.location.reload();
+  };
 
   const pageTitle = getDashboardPageTitle(location.pathname);
 
@@ -55,6 +81,20 @@ const DashboardHeader = ({ onOpenMobileMenu }: DashboardHeaderProps) => {
       </div>
 
       <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+        {workspaces.length > 1 && (
+          <label className="sr-only" htmlFor="business-workspace-select">Business workspace</label>
+        )}
+        {workspaces.length > 1 && (
+          <select
+            id="business-workspace-select"
+            aria-label="Business workspace"
+            value={selectedBusinessId}
+            onChange={(event) => changeWorkspace(event.target.value)}
+            className="max-w-36 rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs font-medium text-gray-700 sm:max-w-56 sm:px-3 sm:text-sm"
+          >
+            {workspaces.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}
+          </select>
+        )}
         <span
           role="status"
           aria-live="polite"

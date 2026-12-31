@@ -31,6 +31,13 @@ import {
 import {
   QUEUE_MESSAGES,
 } from "./queue.constants";
+import { recordBusinessAudit } from "../team/team.service";
+
+const auditQueueAction = (req: Request, businessId: string, queueId: string, action: string, metadata: Record<string, unknown> = {}): void => {
+  const actorId = req.user?.userId;
+  if (!actorId) return;
+  void recordBusinessAudit(actorId, businessId, action, "queue", queueId, metadata, req.get("x-request-id")?.slice(0, 100)).catch(() => undefined);
+};
 
 const getOwnerId = (
   req: Request
@@ -59,6 +66,7 @@ export const createQueueController =
       ownerId,
       input
     );
+    auditQueueAction(req, queue.businessId, queue.id, "queue.created", { name: queue.name });
 
     res.status(201).json(
       new ApiResponse(
@@ -141,6 +149,7 @@ export const updateQueueController =
       queueId,
       input
     );
+    auditQueueAction(req, queue.businessId, queue.id, "queue.updated", { name: queue.name });
 
     res.status(200).json(
       new ApiResponse(
@@ -171,6 +180,7 @@ export const updateQueueStatusController =
       queueId,
       status
     );
+    auditQueueAction(req, queue.businessId, queue.id, "queue.status_changed", { status });
 
     const messages = {
       [QueueStatus.OPEN]:
@@ -213,6 +223,7 @@ export const updateQueueArchiveController =
         queueId,
         isArchived
       );
+    auditQueueAction(req, queue.businessId, queue.id, isArchived ? "queue.archived" : "queue.restored", { isArchived });
 
     res.status(200).json(
       new ApiResponse(

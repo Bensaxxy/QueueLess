@@ -3,6 +3,8 @@ import { Router } from "express";
 import { authenticate } from "../../middleware/auth.middleware";
 
 import { authorize } from "../../middleware/authorize.middleware";
+import { requireBusinessPermission } from "../../middleware/business-permission.middleware";
+import { TEAM_PERMISSIONS } from "../team/team.constants";
 
 import { validateBody } from "../../middleware/validate.middleware";
 
@@ -27,10 +29,9 @@ const router = Router();
 
 router.use(authenticate);
 
-router.use(authorize(UserRole.BUSINESS_OWNER));
-
 router.post(
   "/",
+  authorize(UserRole.BUSINESS_OWNER),
   validateBody(createBusinessSchema),
   asyncHandler(createBusinessController),
 );
@@ -39,6 +40,7 @@ router.get("/me", asyncHandler(getMyBusinessController));
 
 router.patch(
   "/me",
+  requireBusinessPermission(TEAM_PERMISSIONS.BUSINESS_UPDATE),
   validateBody(updateBusinessSchema),
   asyncHandler(updateMyBusinessController),
 );

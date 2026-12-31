@@ -27,6 +27,8 @@ const businessCredentialsSchema =
         REALTIME_AUTH_CONFIG
           .MAX_ACCESS_TOKEN_LENGTH,
       ),
+
+    businessId: objectIdSchema.optional(),
   }).strict();
 
 const customerCredentialsSchema =

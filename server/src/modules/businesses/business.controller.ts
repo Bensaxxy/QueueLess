@@ -80,7 +80,7 @@ export const getMyBusinessController = async (
 ): Promise<void> => {
   const ownerId = getOwnerId(req);
 
-  const business = await getMyBusiness(ownerId);
+  const business = await getMyBusiness(ownerId, req.get("x-business-id") ?? undefined);
 
   res.setHeader(
     "Cache-Control",

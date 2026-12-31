@@ -39,6 +39,7 @@ interface VerificationRequestResult {
 
 export const requestEmailVerification = async (
   userId: string,
+  invitationToken?: string,
 ): Promise<VerificationRequestResult> => {
   const user = await User.findById(userId);
 
@@ -130,6 +131,7 @@ export const requestEmailVerification = async (
 
   verificationUrl.hash = new URLSearchParams({
     token,
+    ...(invitationToken ? { invitationToken, returnTo: "/team/invitation" } : {}),
   }).toString();
 
   // Send verification email.

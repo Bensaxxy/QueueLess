@@ -2,7 +2,6 @@ import mongoose, { Types, type QueryFilter } from "mongoose";
 
 import { randomBytes } from "node:crypto";
 
-import { Business } from "../businesses/business.model";
 
 import { Service } from "../services/service.model";
 
@@ -31,25 +30,15 @@ import type {
 } from "./queue.validation";
 import { publishQueueChanged } from "../realtime/events";
 import { recordNotificationEvent } from "../notifications/notification-events";
+import { getBusinessAccessForUser } from "../team/team.service";
 
 // ========================================
 // Business ownership
 // ========================================
 
 const getOwnedBusinessId = async (ownerId: string): Promise<Types.ObjectId> => {
-  const business = await Business.findOne({
-    ownerId,
-  }).select("_id isActive");
-
-  if (!business) {
-    throw new ApiError(404, QUEUE_MESSAGES.BUSINESS_NOT_FOUND);
-  }
-
-  if (!business.isActive) {
-    throw new ApiError(403, QUEUE_MESSAGES.BUSINESS_INACTIVE);
-  }
-
-  return business._id;
+  const access = await getBusinessAccessForUser(ownerId);
+  return access.business._id;
 };
 
 // ========================================
@@ -281,7 +270,8 @@ export const createQueue = async (
   ownerId: string,
   input: CreateQueueInput,
 ): Promise<PublicQueue> => {
-  const businessId = await getOwnedBusinessId(ownerId);
+  const access = await getBusinessAccessForUser(ownerId);
+  const businessId = access.business._id;
 
   await validateAssignedServices(businessId, input.serviceIds);
 
@@ -342,11 +332,16 @@ export const getQueues = async (
   ownerId: string,
   query: QueueListQuery,
 ): Promise<QueueListResponse> => {
-  const businessId = await getOwnedBusinessId(ownerId);
+  const access = await getBusinessAccessForUser(ownerId);
+  const businessId = access.business._id;
 
   const filter: QueryFilter<IQueue> = {
     businessId,
   };
+
+  if (access.role !== "OWNER") {
+    filter._id = { $in: access.membership?.queueIds ?? [] };
+  }
 
   if (query.archive === "active") {
     filter.isActive = true;

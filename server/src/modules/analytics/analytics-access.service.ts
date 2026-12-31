@@ -23,6 +23,7 @@ import type {
   AnalyticsAuthorizedService,
   AnalyticsResourceFilters,
 } from "./analytics-access.types";
+import { getBusinessAccessForUser } from "../team/team.service";
 
 // --------------------------------------------------
 // Resource projection fields
@@ -120,11 +121,8 @@ export const getAuthorizedAnalyticsBusiness = async (
     );
   }
 
-  const business = await Business.findOne({
-    ownerId: new Types.ObjectId(userId),
-
-    isActive: true,
-  })
+  const access = await getBusinessAccessForUser(userId);
+  const business = await Business.findById(access.business._id)
     .select(BUSINESS_PROJECTION)
     .maxTimeMS(ANALYTICS_CONFIG.MAX_AGGREGATION_TIME_MS)
     .lean<AnalyticsAuthorizedBusiness>()
