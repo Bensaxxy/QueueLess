@@ -1,9 +1,11 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  VITE_API_URL: z.string().url(),
+  VITE_API_URL: z
+    .union([z.string().url(), z.string().startsWith("/")])
+    .default("/api/v1"),
 
-  VITE_SOCKET_URL: z.string().url(),
+  VITE_SOCKET_URL: z.string().url().optional(),
 
   VITE_SOCKET_PATH: z.string().regex(/^\/[a-zA-Z0-9/._-]+$/).default("/socket.io"),
 
@@ -28,9 +30,17 @@ if (!parsedEnv.success) {
 }
 
 export const env = {
-  API_URL: parsedEnv.data.VITE_API_URL,
+  // Production is served by Vercel and reaches Render through same-origin
+  // rewrites. This keeps auth cookies first-party on mobile browsers.
+  API_URL: import.meta.env.PROD
+    ? "/api/v1"
+    : parsedEnv.data.VITE_API_URL,
 
-  SOCKET_URL: parsedEnv.data.VITE_SOCKET_URL,
+  // When API traffic is proxied through the app origin, Socket.IO should
+  // use that same origin so mobile browsers can send the session cookie.
+  SOCKET_URL: import.meta.env.PROD || parsedEnv.data.VITE_API_URL.startsWith("/")
+    ? undefined
+    : parsedEnv.data.VITE_SOCKET_URL,
 
   SOCKET_PATH: parsedEnv.data.VITE_SOCKET_PATH.replace(/\/+$/, ""),
 

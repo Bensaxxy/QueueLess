@@ -1,4 +1,5 @@
 import axios from "axios";
+import { env } from "../../../config/env";
 
 import type { ApiResponse } from "../../../types/api.types";
 
@@ -12,7 +13,7 @@ import type {
 } from "../types/customer-ticket.types";
 
 const customerTicketApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: env.API_URL,
 
   timeout: CUSTOMER_TICKET_CONFIG.REQUEST_TIMEOUT,
 
