@@ -6,6 +6,10 @@
       "destination": "https://queueless-server-04xw.onrender.com/api/v1/:path*"
     },
     {
+      "source": "/socket.io",
+      "destination": "https://queueless-server-04xw.onrender.com/socket.io"
+    },
+    {
       "source": "/socket.io/:path*",
       "destination": "https://queueless-server-04xw.onrender.com/socket.io/:path*"
     },
