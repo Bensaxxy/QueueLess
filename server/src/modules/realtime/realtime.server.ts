@@ -20,7 +20,7 @@ import { realtimeAuthMiddleware } from "./auth/realtime-auth.middleware";
 
 import { isRealtimeAuthConfigured } from "./auth/realtime-auth.dependencies";
 import { clearRealtimeEventRegistry } from "./events/realtime-event.registry";
-import { AUTH_COOKIES } from "../auth/auth.constants";
+import { isRealtimeRequestAllowed } from "./realtime-request-policy";
 
 import type {
   RealtimeServer,
@@ -149,19 +149,17 @@ export const initializeRealtimeServer = (
     ) => {
       const origin = request.headers.origin;
 
-      const hasAccessCookie = (request.headers.cookie ?? "")
-        .split(";")
-        .some((entry) => entry.trim().startsWith(`${AUTH_COOKIES.ACCESS_TOKEN}=`));
-
-      if (!origin && hasAccessCookie) {
-        callback("Cookie-authenticated socket connections require an allowed Origin.", false);
-        return;
-      }
-
-      const allowed = isOriginAllowed(origin);
+      const allowed = isRealtimeRequestAllowed(
+        request,
+        allowedOrigins,
+      );
 
       callback(
-        allowed ? null : "Origin not allowed",
+        allowed
+          ? null
+          : origin
+            ? "Origin not allowed"
+            : "Cookie-authenticated websocket connections require an allowed Origin.",
 
         allowed,
       );
