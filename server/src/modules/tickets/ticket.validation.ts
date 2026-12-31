@@ -22,6 +22,8 @@ export const joinQueueSchema = z.strictObject({
     .transform((value) => value.toLowerCase())
     .optional(),
 
+  emailNotifications: z.boolean().default(false),
+
   customerPhone: z
     .string()
     .trim()

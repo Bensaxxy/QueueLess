@@ -66,6 +66,7 @@ const JoinQueueForm = ({
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<JoinQueueFormValues>({
     resolver: zodResolver(joinQueueFormSchema),
@@ -76,8 +77,10 @@ const JoinQueueForm = ({
       customerEmail: pendingRequest?.payload.customerEmail ?? "",
 
       customerPhone: pendingRequest?.payload.customerPhone ?? "",
+      emailNotifications: pendingRequest?.payload.emailNotifications ?? false,
     },
   });
+  const emailAddress = watch("customerEmail");
 
   const onSubmit = async (values: JoinQueueFormValues) => {
     if (joinMutation.isPending) {
@@ -98,6 +101,8 @@ const JoinQueueForm = ({
           customerEmail: values.customerEmail.trim().toLowerCase() || undefined,
 
           customerPhone: values.customerPhone.trim() || undefined,
+
+          emailNotifications: values.emailNotifications,
 
           serviceId: service.id,
         },
@@ -209,6 +214,16 @@ const JoinQueueForm = ({
         disabled={isBusy}
         {...register("customerPhone")}
       />
+
+      <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-3 text-sm text-gray-700">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-emerald-600"
+          disabled={isBusy || hasPendingRequest || !emailAddress.trim()}
+          {...register("emailNotifications")}
+        />
+        <span>Send me ticket updates by email. Email is optional and this is off by default.</span>
+      </label>
 
       <div className="flex items-start gap-3 rounded-xl bg-gray-50 p-4">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-600" />

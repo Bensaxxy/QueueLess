@@ -31,6 +31,9 @@ import { useCustomerTicket } from "../hooks/useCustomerTicket";
 import { getStoredCustomerTicket } from "../utils/ticket-storage";
 
 import { TERMINAL_TICKET_STATUSES } from "../constants/customer-ticket.constants";
+import CustomerNotificationHistory from "../../notifications/components/CustomerNotificationHistory";
+import EnablePushButton from "../../notifications/components/EnablePushButton";
+import NotificationPreferencesPanel from "../../notifications/components/NotificationPreferencesPanel";
 
 const MAX_DATA_AGE = 45_000;
 
@@ -281,6 +284,10 @@ const CustomerTicketContent = ({ ticketId }: { ticketId: string }) => {
             )}
 
             <DigitalTicket data={data} isStale={isStale} />
+
+            {credential && <CustomerNotificationHistory ticketId={ticketId} accessToken={credential.accessToken} />}
+            {credential && <EnablePushButton ticketId={ticketId} accessToken={credential.accessToken} />}
+            {credential && <NotificationPreferencesPanel ticketId={ticketId} accessToken={credential.accessToken} />}
 
             <Button
               fullWidth

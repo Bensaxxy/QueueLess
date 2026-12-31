@@ -44,6 +44,7 @@ export interface JoinQueuePayload {
   customerName: string;
   customerEmail?: string;
   customerPhone?: string;
+  emailNotifications: boolean;
   serviceId: string;
   requestId: string;
 }

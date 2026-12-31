@@ -1,0 +1,28 @@
+import api from "../../../services/api";
+import axios from "axios";
+import { env } from "../../../config/env";
+import type { ApiResponse } from "../../../types/api.types";
+import type { NotificationItem, NotificationListResponse, NotificationPreferences } from "../types/notification.types";
+
+const businessPath = "/notifications";
+const customerPath = (ticketId: string) => `/public/tickets/${encodeURIComponent(ticketId)}/notifications`;
+const customerApi = axios.create({ baseURL: env.API_URL, timeout: 30_000, withCredentials: false, headers: { "Content-Type": "application/json" } });
+const params = (page: number, status: string) => ({ page, status, limit: 30 });
+export const listBusinessNotifications = async (page = 1, status = "all") => (await api.get<ApiResponse<NotificationListResponse>>(businessPath, { params: params(page, status) })).data.data;
+export const listCustomerNotifications = async (ticketId: string, token: string, page = 1) => (await customerApi.get<ApiResponse<NotificationListResponse>>(customerPath(ticketId), { params: params(page, "all"), headers: { "X-Ticket-Access-Token": token } })).data.data;
+export const getBusinessUnread = async () => (await api.get<ApiResponse<{ count: number }>>(`${businessPath}/unread-count`)).data.data.count;
+export const getCustomerUnread = async (ticketId: string, token: string) => (await customerApi.get<ApiResponse<{ count: number }>>(`${customerPath(ticketId)}/unread-count`, { headers: { "X-Ticket-Access-Token": token } })).data.data.count;
+export const getBusinessPreferences = async () => (await api.get<ApiResponse<NotificationPreferences>>(`${businessPath}/preferences`)).data.data;
+export const getCustomerPreferences = async (ticketId: string, token: string) => (await customerApi.get<ApiResponse<NotificationPreferences>>(`${customerPath(ticketId)}/preferences`, { headers: { "X-Ticket-Access-Token": token } })).data.data;
+export const updateBusinessPreferences = async (value: Partial<NotificationPreferences>) => (await api.patch<ApiResponse<NotificationPreferences>>(`${businessPath}/preferences`, value)).data.data;
+export const updateCustomerPreferences = async (ticketId: string, token: string, value: Partial<NotificationPreferences>) => (await customerApi.patch<ApiResponse<NotificationPreferences>>(`${customerPath(ticketId)}/preferences`, value, { headers: { "X-Ticket-Access-Token": token } })).data.data;
+export const markBusinessNotification = async (id: string, read: boolean) => (await api.request<ApiResponse<NotificationItem>>({ method: read ? "POST" : "DELETE", url: `${businessPath}/${encodeURIComponent(id)}/read` })).data.data;
+export const markCustomerNotification = async (ticketId: string, token: string, id: string, read: boolean) => (await customerApi.request<ApiResponse<NotificationItem>>({ method: read ? "POST" : "DELETE", url: `${customerPath(ticketId)}/${encodeURIComponent(id)}/read`, headers: { "X-Ticket-Access-Token": token } })).data.data;
+export const markAllBusinessNotifications = async () => api.post(`${businessPath}/read-all`);
+export const markAllCustomerNotifications = async (ticketId: string, token: string) => customerApi.post(`${customerPath(ticketId)}/read-all`, undefined, { headers: { "X-Ticket-Access-Token": token } });
+export const archiveBusinessNotification = async (id: string) => api.post(`${businessPath}/${encodeURIComponent(id)}/archive`);
+export const archiveCustomerNotification = async (ticketId: string, token: string, id: string) => customerApi.post(`${customerPath(ticketId)}/${encodeURIComponent(id)}/archive`, undefined, { headers: { "X-Ticket-Access-Token": token } });
+export const savePushSubscription = async (subscription: PushSubscriptionJSON) => api.post(`${businessPath}/push-subscriptions`, subscription);
+export const saveCustomerPushSubscription = async (ticketId: string, token: string, subscription: PushSubscriptionJSON) => customerApi.post(`${customerPath(ticketId)}/push-subscriptions`, subscription, { headers: { "X-Ticket-Access-Token": token } });
+export const removeBusinessPushSubscription = async (endpointHash: string) => api.delete(`${businessPath}/push-subscriptions`, { data: { endpointHash } });
+export const removeCustomerPushSubscription = async (ticketId: string, token: string, endpointHash: string) => customerApi.delete(`${customerPath(ticketId)}/push-subscriptions`, { data: { endpointHash }, headers: { "X-Ticket-Access-Token": token } });

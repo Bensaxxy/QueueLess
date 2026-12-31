@@ -69,6 +69,14 @@ const envSchema = z
     CLOUDINARY_CLOUD_NAME: z.string().trim().min(1),
     CLOUDINARY_API_KEY: z.string().trim().min(1),
     CLOUDINARY_API_SECRET: z.string().trim().min(1),
+
+    WEB_PUSH_ENABLED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+    WEB_PUSH_VAPID_PUBLIC_KEY: z.string().default(""),
+    WEB_PUSH_VAPID_PRIVATE_KEY: z.string().default(""),
+    WEB_PUSH_VAPID_SUBJECT: z.string().default(""),
   })
   .superRefine((data, context) => {
     if (data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET) {
@@ -89,6 +97,35 @@ const envSchema = z
 
         message: "Production requires SMTP email delivery",
       });
+    }
+
+    if (data.WEB_PUSH_ENABLED) {
+      const pushFields = [
+        ["WEB_PUSH_VAPID_PUBLIC_KEY", data.WEB_PUSH_VAPID_PUBLIC_KEY],
+        ["WEB_PUSH_VAPID_PRIVATE_KEY", data.WEB_PUSH_VAPID_PRIVATE_KEY],
+        ["WEB_PUSH_VAPID_SUBJECT", data.WEB_PUSH_VAPID_SUBJECT],
+      ] as const;
+
+      for (const [field, value] of pushFields) {
+        if (!value.trim()) {
+          context.addIssue({
+            code: "custom",
+            path: [field],
+            message: `${field} is required when Web Push is enabled`,
+          });
+        }
+      }
+
+      if (
+        data.WEB_PUSH_VAPID_SUBJECT &&
+        !/^mailto:.+@.+$|^https:\/\//.test(data.WEB_PUSH_VAPID_SUBJECT)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["WEB_PUSH_VAPID_SUBJECT"],
+          message: "WEB_PUSH_VAPID_SUBJECT must be a mailto: or https: URL",
+        });
+      }
     }
 
     if (data.EMAIL_MODE === "smtp") {

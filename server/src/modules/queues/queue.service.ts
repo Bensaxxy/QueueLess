@@ -30,6 +30,7 @@ import type {
   QueueListQuery,
 } from "./queue.validation";
 import { publishQueueChanged } from "../realtime/events";
+import { recordNotificationEvent } from "../notifications/notification-events";
 
 // ========================================
 // Business ownership
@@ -748,6 +749,8 @@ export const updateQueueStatus = async (
     queueId: response.id,
     action: status === QueueStatus.OPEN ? "queue.opened" : status === QueueStatus.PAUSED ? "queue.paused" : "queue.closed",
   });
+  const notificationEvent = status === QueueStatus.PAUSED ? "queue.paused" : status === QueueStatus.OPEN ? "queue.resumed" : "queue.closed";
+  await recordNotificationEvent({ eventType: notificationEvent, businessId, queueId: updatedQueue._id, actorType: "business" }).catch((error) => console.error("Queue notification outbox write failed", error));
   return response;
 };
 
@@ -850,5 +853,6 @@ export const updateQueueArchiveStatus = async (
 
   const response = await serializeQueue(updatedQueue);
   publishQueueChanged({ businessId: response.businessId, queueId: response.id, action: isArchived ? "queue.archived" : "queue.restored" });
+  if (isArchived) await recordNotificationEvent({ eventType: "queue.archived", businessId, queueId: updatedQueue._id, actorType: "business" }).catch((error) => console.error("Queue notification outbox write failed", error));
   return response;
 };

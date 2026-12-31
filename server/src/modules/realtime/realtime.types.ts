@@ -46,6 +46,8 @@ export interface ServerToClientEvents {
 
   "auth:revoked": (payload: RealtimeAuthRevokedPayload) => void;
 
+  "notification:changed": (payload: { recipientType: "business" | "customer"; recipientId: string; notificationId?: string; occurredAt: string }) => void;
+
   "business:changed": (payload: BusinessChangedEvent) => void;
 
   "queue:changed": (payload: QueueChangedEvent) => void;

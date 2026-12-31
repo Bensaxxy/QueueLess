@@ -38,6 +38,8 @@ export const joinQueueFormSchema = z.object({
 
       "Please enter a valid phone number.",
     ),
+
+  emailNotifications: z.boolean(),
 });
 
 export type JoinQueueFormValues = z.infer<typeof joinQueueFormSchema>;

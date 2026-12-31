@@ -1,6 +1,6 @@
 import { useLocation } from "react-router-dom";
 
-import { Bell, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 
 import { useRealtimeConnection } from "../../../providers/RealtimeProvider";
 
@@ -9,6 +9,7 @@ import { useNetworkStatus } from "../../../hooks/useNetworkStatus";
 import DashboardAccountMenu from "./DashboardAccountMenu";
 
 import { getDashboardPageTitle } from "../constants/navigation.constants";
+import NotificationBell from "../../notifications/components/NotificationBell";
 
 interface DashboardHeaderProps {
   onOpenMobileMenu: () => void;
@@ -67,17 +68,7 @@ const DashboardHeader = ({ onOpenMobileMenu }: DashboardHeaderProps) => {
           <span>{realtimeLabel}</span>
         </span>
 
-        {/* Notifications will be enabled in Phase 5 */}
-
-        <button
-          type="button"
-          disabled
-          title="Notifications coming soon"
-          aria-label="Notifications coming soon"
-          className="flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-xl text-gray-400"
-        >
-          <Bell size={21} strokeWidth={1.8} />
-        </button>
+        <NotificationBell />
 
         <div className="h-8 w-px bg-gray-200" />
 

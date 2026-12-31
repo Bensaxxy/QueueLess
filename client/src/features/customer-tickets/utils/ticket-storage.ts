@@ -29,6 +29,7 @@ const pendingRequestSchema = z.object({
     customerName: z.string(),
     customerEmail: z.string().optional(),
     customerPhone: z.string().optional(),
+    emailNotifications: z.boolean().default(false),
     serviceId: z.string(),
     requestId: z.string().uuid(),
   }),
@@ -192,6 +193,8 @@ export const prepareJoinRequest = (
       customerEmail: existing.payload.customerEmail,
 
       customerPhone: existing.payload.customerPhone,
+
+      emailNotifications: existing.payload.emailNotifications,
 
       serviceId: existing.payload.serviceId,
     };

@@ -24,6 +24,7 @@ import type {
   CancelCustomerTicketResponse,
 } from "./customer-ticket.types";
 import { publishTicketChanged } from "../../realtime/events";
+import { recordNotificationEvent } from "../../notifications/notification-events";
 
 type CustomerTicketDocument = mongoose.HydratedDocument<ITicket>;
 
@@ -358,6 +359,14 @@ export const cancelCustomerTicket = async (
             CUSTOMER_TICKET_ERROR_CODES.CANCELLATION_CONFLICT,
           );
         }
+        await recordNotificationEvent({
+          eventType: "ticket.cancelled",
+          businessId: updatedTicket.businessId,
+          queueId: updatedTicket.queueId,
+          ticketId: updatedTicket._id,
+          actorType: "customer",
+          sourceEventId: `${updatedTicket._id.toString()}:${updatedTicket.updatedAt?.getTime() ?? Date.now()}`,
+        }, databaseSession);
         committedScope = {
           businessId: updatedTicket.businessId.toString(),
           queueId: updatedTicket.queueId.toString(),

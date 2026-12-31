@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import axios from "axios";
@@ -15,6 +15,7 @@ import type { StoredTicket } from "../types/customer-ticket.types";
 import { createCustomerSocket } from "../../../lib/realtime/realtime.client";
 import { registerRealtimeSocket } from "../../../lib/realtime/realtime-session";
 import type { RealtimeEvent } from "../../../lib/realtime/realtime.types";
+import { NOTIFICATION_QUERY_KEYS } from "../../notifications/constants/notification.constants";
 
 const isPermanentTicketError = (error: unknown): boolean => {
   if (!axios.isAxiosError(error)) {
@@ -30,6 +31,7 @@ export const useCustomerTicket = (
   ticketId: string,
   credential: StoredTicket | null,
 ) => {
+  const queryClient = useQueryClient();
   const [realtimeReady, setRealtimeReady] = useState(false);
   const query = useQuery({
     queryKey: TICKET_QUERY_KEYS.detail(ticketId),
@@ -82,6 +84,10 @@ export const useCustomerTicket = (
       void query.refetch();
     };
     const onDisconnect = () => setRealtimeReady(false);
+    const onNotification = (event: { recipientType: string; recipientId: string }) => {
+      if (event.recipientType !== "customer" || event.recipientId !== ticketId) return;
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATION_QUERY_KEYS.customer(ticketId) });
+    };
     const refresh = (event: RealtimeEvent<{ ticketId?: string; queueId?: string }>) => {
       if (event.version !== 1) return;
       if (event.data.ticketId && event.data.ticketId !== ticketId) return;
@@ -91,17 +97,19 @@ export const useCustomerTicket = (
     socket.on("disconnect", onDisconnect);
     socket.on("customer:ticket:changed", refresh);
     socket.on("customer:queue:changed", refresh);
+    socket.on("notification:changed", onNotification);
     socket.connect();
     return () => {
       socket.off("server:ready", onReady);
       socket.off("disconnect", onDisconnect);
       socket.off("customer:ticket:changed", refresh);
       socket.off("customer:queue:changed", refresh);
+      socket.off("notification:changed", onNotification);
       socket.disconnect();
       unregister();
       setRealtimeReady(false);
     };
-  }, [credential, isTerminal, query.refetch, ticketId]);
+  }, [credential, isTerminal, query.refetch, queryClient, ticketId]);
 
   return query;
 };

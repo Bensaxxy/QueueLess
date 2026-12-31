@@ -24,6 +24,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import BusinessRoute from "./BusinessRoute";
 import AnalyticsPage from "../pages/dashboard/AnalyticsPage";
 import CustomersPage from "../pages/dashboard/CustomersPage";
+import NotificationsPage from "../features/notifications/pages/NotificationsPage";
 import {
   APP_ROUTES,
   ROUTE_PATTERNS,
@@ -132,6 +133,8 @@ export default function AppRoutes() {
               path={DASHBOARD_ROUTE_SEGMENTS.ANALYTICS}
               element={<AnalyticsPage />}
             />
+
+            <Route path="notifications" element={<NotificationsPage />} />
 
             {/* Settings */}
 

@@ -31,6 +31,7 @@ import queueExecutionRoutes from "../modules/queue-execution/queue-execution.rou
 import analyticsRoutes from "../modules/analytics/analytics.routes";
 import { createBusinessResourcesRouter } from "../modules/business/resources/business-resources.routes";
 import realtimeRoutes from "../modules/realtime/realtime.routes";
+import { businessNotificationsRouter, customerNotificationsRouter } from "../modules/notifications/notifications.routes";
 
 const authorizeBusinessOwner = authorize(UserRole.BUSINESS_OWNER);
 
@@ -70,6 +71,8 @@ router.use("/public/tickets", customerTicketRoutes);
 router.use("/queue-execution", queueExecutionRoutes);
 
 router.use("/analytics", analyticsRoutes);
+router.use("/notifications", businessNotificationsRouter);
+router.use("/public/tickets/:ticketId/notifications", customerNotificationsRouter);
 
 router.use("/customers", customersRoutes);
 router.use(

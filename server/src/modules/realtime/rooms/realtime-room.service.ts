@@ -15,7 +15,10 @@ import type { QueueManagementRoomRequest, RoomSubscriptionAcknowledgement } from
 export const joinIdentityRooms = async (socket: RealtimeSocket): Promise<void> => {
   const identity = requireRealtimeIdentity(socket);
   if (identity.type === "business") {
-    await socket.join(realtimeRoomNames.business(identity.businessId));
+    await socket.join([
+      realtimeRoomNames.business(identity.businessId),
+      realtimeRoomNames.notificationUser(identity.userId),
+    ]);
     return;
   }
   await socket.join([

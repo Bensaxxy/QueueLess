@@ -5,6 +5,7 @@ import {
   UsersRound,
   ChartNoAxesCombined,
   Settings,
+  Bell,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -56,6 +57,7 @@ export const DASHBOARD_NAVIGATION: NavigationGroup[] = [
         path: "/dashboard/analytics",
         icon: ChartNoAxesCombined,
       },
+      { label: "Notifications", path: "/dashboard/notifications", icon: Bell },
       {
         label: "Settings",
         path: "/dashboard/settings",
@@ -72,6 +74,7 @@ export const DASHBOARD_PAGE_TITLES: Record<string, string> = {
   "/dashboard/customers": "Customers",
   "/dashboard/analytics": "Analytics",
   "/dashboard/settings": "Settings",
+  "/dashboard/notifications": "Notifications",
 };
 
 export const getDashboardPageTitle = (pathname: string): string => {

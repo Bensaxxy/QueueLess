@@ -8,6 +8,7 @@ import { env } from "./config/env";
 import { connectDatabase, disconnectDatabase } from "./config/database";
 
 import { initializeModels } from "./config/models";
+import { Notification, NotificationDelivery, NotificationOutbox, NotificationPreference, PushSubscription, startNotificationWorker, stopNotificationWorker } from "./modules/notifications";
 import { initializeRealtimeAuthentication } from "./config/realtime-auth.config";
 import {
   validateBusinessSession,
@@ -46,6 +47,7 @@ const shutdown = async (signal: string, exitCode = 0): Promise<void> => {
   forceShutdown.unref();
 
   try {
+    await stopNotificationWorker();
     await shutdownRealtimeServer();
 
     if (httpServer.listening) {
@@ -87,6 +89,10 @@ const startServer = async (): Promise<void> => {
 
     await initializeModels();
 
+    for (const Model of [Notification, NotificationPreference, NotificationDelivery, NotificationOutbox, PushSubscription]) {
+      await Model.createIndexes();
+    }
+
     if (isRealtimeEnabled()) {
       initializeRealtimeAuthentication({
         verifyBusinessAccess,
@@ -97,6 +103,7 @@ const startServer = async (): Promise<void> => {
     }
 
     const realtimeServer = initializeRealtimeServer(httpServer);
+    startNotificationWorker();
 
     httpServer.listen(env.PORT, () => {
       console.log("");

@@ -23,6 +23,8 @@ import BusinessProfileForm from "../components/BusinessProfileForm";
 import BusinessBrandingForm from "../components/BusinessBrandingForm";
 
 import type { SettingsTab } from "../types/settings.types";
+import NotificationPreferencesPanel from "../../notifications/components/NotificationPreferencesPanel";
+import EnablePushButton from "../../notifications/components/EnablePushButton";
 
 const SettingsSkeleton = () => {
   return (
@@ -75,6 +77,7 @@ const SettingsPage = () => {
   const business = businessQuery.data;
 
   const isAccountTab = activeTab === "account";
+  const isNotificationsTab = activeTab === "notifications";
 
   return (
     <div className="space-y-6">
@@ -89,9 +92,9 @@ const SettingsPage = () => {
         disabled={businessQuery.isPending || !business}
       />
 
-      {!isAccountTab && businessQuery.isPending && <SettingsSkeleton />}
+      {!isAccountTab && !isNotificationsTab && businessQuery.isPending && <SettingsSkeleton />}
 
-      {!isAccountTab && !business && businessQuery.isError && (
+      {!isAccountTab && !isNotificationsTab && !business && businessQuery.isError && (
         <section className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500">
             <AlertCircle size={30} />
@@ -119,7 +122,7 @@ const SettingsPage = () => {
         </section>
       )}
 
-      {!isAccountTab && businessQuery.isSuccess && !business && (
+      {!isAccountTab && !isNotificationsTab && businessQuery.isSuccess && !business && (
         <section className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
             <Building2 size={30} />
@@ -142,7 +145,7 @@ const SettingsPage = () => {
         </section>
       )}
 
-      {!isAccountTab && business && businessQuery.isError && (
+      {!isAccountTab && !isNotificationsTab && business && businessQuery.isError && (
         <div
           role="alert"
           className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
@@ -168,6 +171,11 @@ const SettingsPage = () => {
 
       <div hidden={!isAccountTab}>
         <AccountSettings />
+      </div>
+
+      <div hidden={!isNotificationsTab} className="space-y-4">
+        <NotificationPreferencesPanel />
+        <EnablePushButton />
       </div>
     </div>
   );

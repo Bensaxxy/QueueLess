@@ -24,6 +24,8 @@ import type {
   QueueExecutionActionResponse,
   IdempotentExecutionActionResponse,
 } from "./queue-execution.types";
+import { recordNotificationEvent } from "../notifications/notification-events";
+import type { NotificationOutboxEventType } from "../notifications/notifications.constants";
 
 interface IdempotentExecutionOptions {
   userId: string;
@@ -161,6 +163,29 @@ const executeRequestTransaction = async (
     }
 
     const response = await execute(session);
+
+    const notificationEvent: Record<QueueExecutionAction, NotificationOutboxEventType> = {
+      CALL_NEXT: "ticket.called",
+      START_SERVICE: "ticket.started",
+      COMPLETE_SERVICE: "ticket.completed",
+      SKIP_CUSTOMER: "ticket.skipped",
+      CANCEL_TICKET: "ticket.cancelled",
+      REQUEUE_CUSTOMER: "ticket.requeued",
+    };
+    const eventType = notificationEvent[options.action];
+    const eventTicketId = response.ticket?.id && Types.ObjectId.isValid(response.ticket.id)
+      ? new Types.ObjectId(response.ticket.id)
+      : ticketId;
+    if (eventTicketId) {
+      await recordNotificationEvent({
+        eventType,
+        businessId,
+        queueId: queue._id,
+        ticketId: eventTicketId,
+        actorType: "business",
+        sourceEventId: requestId,
+      }, session);
+    }
 
     const expiresAt = new Date(
       Date.now() + QUEUE_EXECUTION_CONFIG.IDEMPOTENCY_RETENTION_MS,

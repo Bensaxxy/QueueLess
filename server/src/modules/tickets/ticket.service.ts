@@ -20,6 +20,8 @@ import type { JoinQueueInput } from "./ticket.validation";
 
 import type { JoinQueueResponse } from "./ticket.types";
 import { publishTicketChanged } from "../realtime/events";
+import { recordNotificationEvent } from "../notifications/notification-events";
+import { NotificationPreference } from "../notifications/notification-preference.model";
 
 const hashValue = (value: string): string => {
   return createHash("sha256").update(value).digest("hex");
@@ -43,6 +45,8 @@ const createRequestFingerprint = (input: JoinQueueInput): string => {
       customerName: input.customerName,
 
       customerEmail: input.customerEmail ?? null,
+
+      emailNotifications: input.emailNotifications,
 
       customerPhone: input.customerPhone ?? null,
 
@@ -369,6 +373,43 @@ export const joinQueue = async (
         await ticket.save({
           session: databaseSession,
         });
+        await recordNotificationEvent({
+          eventType: "ticket.created",
+          businessId: business._id,
+          queueId: queue._id,
+          ticketId: ticket._id,
+          actorType: "customer",
+          sourceEventId: input.requestId,
+        }, databaseSession);
+        if (queue.maxCapacity != null) {
+          const nextActiveCount = queue.activeTicketCount + 1;
+          const threshold = Math.ceil(queue.maxCapacity * 0.8);
+          const reachedCapacity = queue.activeTicketCount < queue.maxCapacity && nextActiveCount >= queue.maxCapacity;
+          const crossedApproachingThreshold = queue.activeTicketCount < threshold && nextActiveCount >= threshold;
+          if (reachedCapacity || crossedApproachingThreshold) {
+            await recordNotificationEvent({
+              eventType: reachedCapacity ? "queue.capacity_reached" : "queue.capacity_approaching",
+              businessId: business._id,
+              queueId: queue._id,
+              sourceEventId: `${input.requestId}:capacity:${reachedCapacity ? "full" : "approaching"}`,
+            }, databaseSession);
+          }
+        }
+        if (input.emailNotifications && input.customerEmail) {
+          await NotificationPreference.updateOne(
+            { recipientKey: `customer:${ticket._id.toString()}` },
+            {
+              $setOnInsert: {
+                recipientType: "customer",
+                recipientKey: `customer:${ticket._id.toString()}`,
+                recipientTicketId: ticket._id,
+                businessId: business._id,
+                channels: { inApp: true, email: true, push: false },
+              },
+            },
+            { upsert: true, session: databaseSession, runValidators: true },
+          );
+        }
         committedScope = {
           businessId: business._id.toString(),
           queueId: queue._id.toString(),

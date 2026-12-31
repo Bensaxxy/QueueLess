@@ -40,6 +40,7 @@ export const REALTIME_EVENTS = {
   SERVER_SHUTDOWN: "server:shutdown",
 
   AUTH_REVOKED: "auth:revoked",
+  NOTIFICATION_CHANGED: "notification:changed",
 } as const;
 
 export const REALTIME_ERROR_CODES = {

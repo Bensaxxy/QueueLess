@@ -29,6 +29,8 @@ export const APP_ROUTES = {
 
   ANALYTICS: "/dashboard/analytics",
 
+  NOTIFICATIONS: "/dashboard/notifications",
+
   SETTINGS: "/dashboard/settings",
 } as const;
 

@@ -42,6 +42,7 @@ export interface ServerToClientEvents {
   "server:ready": (payload: { protocolVersion: number; connectedAt: string; authenticated: boolean; authType: "business" | "customer" }) => void;
   "server:shutdown": (payload: { reason: "server_shutdown"; occurredAt: string }) => void;
   "auth:revoked": (payload: { code: string; occurredAt: string }) => void;
+  "notification:changed": (payload: { recipientType: "business" | "customer"; recipientId: string; notificationId?: string; occurredAt: string }) => void;
   "business:changed": (event: RealtimeEvent<BusinessChangedData>) => void;
   "queue:changed": (event: RealtimeEvent<QueueChangedData>) => void;
   "customer:queue:changed": (event: RealtimeEvent<CustomerQueueChangedData>) => void;

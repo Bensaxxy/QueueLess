@@ -1,4 +1,4 @@
-import { Building2, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bell, Building2, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
 
 import { cn } from "../../../lib/utils";
 
@@ -32,6 +32,7 @@ const navigationItems: {
     value: "account",
     icon: ShieldCheck,
   },
+  { label: "Notifications", value: "notifications", icon: Bell },
 ];
 
 const SettingsNavigation = ({
@@ -53,7 +54,7 @@ const SettingsNavigation = ({
           <button
             key={item.value}
             type="button"
-            disabled={disabled && item.value !== "account"}
+            disabled={disabled && item.value !== "account" && item.value !== "notifications"}
             aria-current={isActive ? "page" : undefined}
             onClick={() => onChange(item.value)}
             className={cn(
